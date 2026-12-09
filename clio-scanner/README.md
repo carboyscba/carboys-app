@@ -38,12 +38,13 @@ Ya tenés el ESP32. Falta muy poco:
 |---|---|---|
 | 1 | Transistor NPN **BC547** (o 2N2222, BC337) | Cualquiera sirve. |
 | 1 | Resistencia **10 kΩ** | Base del transistor. |
-| 1 | Resistencia **4,7 kΩ** | Pull-up al ESP32. |
+| 2 | Resistencia **4,7 kΩ** | Una de pull-up al ESP32 (R2) y otra de pull-up de la línea de datos a +12 V (R4). |
 | 1 | Resistencia **100 kΩ** | Base a masa (antirruido, opcional). |
 | 1 | Diodo **1N4148** | Protección de la base (opcional pero recomendado). |
 | 1 | Placa perforada chica o protoboard + cables dupont | |
 | 2 | Terminales para la ficha de 12 pines | Pines dupont macho o terminales faston de 2,8 mm entran bien. Ver foto de tu ficha. |
-| 1 | Cargador USB de auto (12 V a USB) + cable USB del ESP32 | Alimenta el ESP32 desde el encendedor. |
+| 1 | Cargador USB de auto (12 V a USB) + cable USB del ESP32 | Alimenta el ESP32 desde el encendedor (opción A). |
+| 1 | *(opcional)* Módulo reductor MP1584 o LM2596 a 5 V + fusible 1 A | Para alimentar desde el pin 6 de la ficha (opción B), sin cable al encendedor. |
 
 Total: unos pocos miles de pesos de componentes. Nada raro, todo se consigue en cualquier casa de electrónica.
 
@@ -58,7 +59,7 @@ crudas por USB, así que hacemos la primera prueba directamente con él.
 
 ### 1. Armar el adaptador (15 minutos)
 
-Seguí `docs/CIRCUITO.md`. Es un transistor, tres resistencias y un diodo.
+Seguí `docs/CIRCUITO.md` o la guía interactiva `docs/circuito.html`. Es un transistor, cuatro resistencias y un diodo.
 Comprobá con el multímetro, antes de conectar la ECU, que entre el GPIO16 y
 masa del ESP32 haya 3,3 V con la entrada al aire (pull-up funcionando).
 
@@ -93,8 +94,8 @@ Con el ESP32 enchufado por USB:
 
 ### 4. Conectar al auto
 
-1. Motor apagado. Conectá **pin 2** de la ficha a masa del circuito y
-   **pin 9** a la entrada del adaptador (ver numeración en `docs/CIRCUITO.md`;
+1. Motor apagado. Conectá **pin 2** de la ficha a masa del circuito,
+   **pin 9** a la entrada del adaptador y **pin 6** (+12 V) a la resistencia R4 (ver numeración en `docs/CIRCUITO.md`;
    mandame foto de tu ficha si tiene otra forma).
 2. Alimentá el ESP32 con el cargador USB del encendedor.
 3. Llave en contacto (sin arrancar). El LED azul de la placa tiene que pasar

@@ -111,11 +111,20 @@ code{background:#0e141b;padding:1px 6px;border-radius:5px;font-size:14px}
 
   <!-- ===== CABLES Y COMPONENTES (ocultos hasta su paso) ===== -->
   <!-- Paso 2: masa -->
-  <path id="w_gnd" class="wire hid" stroke="#222" d="M135 150 V 470 H 700" data-info="masa"/>
-  <path id="w_gnd_dark" class="wire hid" stroke="#555" stroke-width="2" d="M135 150 V 470 H 700" pointer-events="none"/>
+  <path id="w_gnd" class="wire hid" stroke="#222" d="M135 166 V 176 H 55 V 470 H 700" data-info="masa"/>
+  <path id="w_gnd_dark" class="wire hid" stroke="#555" stroke-width="2" d="M135 166 V 176 H 55 V 470 H 700" pointer-events="none"/>
+
+  <!-- Paso 4: R4 pull-up de la linea a +12 V (pin 6) -->
+  <path id="w_r4a" class="wire hid" stroke="#ff4d4d" d="M201 200 H 250 V 212"/>
+  <g id="r4" class="comp hid" data-info="r4">
+    <rect x="238" y="212" width="24" height="32" rx="10" fill="url(#gRes)" stroke="#8a6a3a" stroke-width="2"/>
+    <rect x="238" y="218" width="24" height="5" fill="#ffd60a"/><rect x="238" y="226" width="24" height="5" fill="#7b00b3"/><rect x="238" y="234" width="24" height="5" fill="#e00"/>
+    <text x="262" y="206" class="lbl b">R4 · 4,7 kΩ</text>
+  </g>
+  <path id="w_r4b" class="wire hid" stroke="#ff4d4d" d="M250 244 V 250"/>
 
   <!-- Paso 3: R1 10k desde pin 9 a nodo A -->
-  <path id="w_r1a" class="wire hid" stroke="#ff8c42" d="M185 250 H 300"/>
+  <path id="w_r1a" class="wire hid" stroke="#ff8c42" d="M201 250 H 300"/>
   <g id="r1" class="comp hid" data-info="r1">
     <rect x="300" y="238" width="80" height="24" rx="10" fill="url(#gRes)" stroke="#8a6a3a" stroke-width="2"/>
     <rect x="316" y="238" width="8" height="24" fill="#7b3f00"/><rect x="332" y="238" width="8" height="24" fill="#000"/><rect x="348" y="238" width="8" height="24" fill="#ff8c00"/><rect x="366" y="238" width="6" height="24" fill="#d4af37"/>
@@ -190,9 +199,9 @@ code{background:#0e141b;padding:1px 6px;border-radius:5px;font-size:14px}
 
   <!-- Señal animada (paso final) -->
   <g id="signal" class="hid">
-    <circle r="6" class="dot"><animateMotion dur="2.2s" repeatCount="indefinite" path="M185 250 H 430 H 530 M560 225 V 185 H 630 V 260 H 700"/></circle>
-    <circle r="6" class="dot"><animateMotion dur="2.2s" begin="0.7s" repeatCount="indefinite" path="M185 250 H 430 H 530 M560 225 V 185 H 630 V 260 H 700"/></circle>
-    <circle r="6" class="dot"><animateMotion dur="2.2s" begin="1.4s" repeatCount="indefinite" path="M185 250 H 430 H 530 M560 225 V 185 H 630 V 260 H 700"/></circle>
+    <circle r="6" class="dot"><animateMotion dur="2.2s" repeatCount="indefinite" path="M201 250 H 430 H 530 M560 225 V 185 H 630 V 260 H 700"/></circle>
+    <circle r="6" class="dot"><animateMotion dur="2.2s" begin="0.7s" repeatCount="indefinite" path="M201 250 H 430 H 530 M560 225 V 185 H 630 V 260 H 700"/></circle>
+    <circle r="6" class="dot"><animateMotion dur="2.2s" begin="1.4s" repeatCount="indefinite" path="M201 250 H 430 H 530 M560 225 V 185 H 630 V 260 H 700"/></circle>
   </g>
 </svg>
 </div>
@@ -216,8 +225,9 @@ code{background:#0e141b;padding:1px 6px;border-radius:5px;font-size:14px}
   <div class="card"><h3>¿El tablero es una app?</h3><p>No hay que instalar nada. Es una <b>página web que vive adentro del ESP32</b>. El ESP32 crea su propia red WiFi (<code>CLIO-WILLIAMS</code>); te conectás desde el celular como a cualquier WiFi, abrís Chrome y vas a <code>192.168.4.1</code>. Si en Chrome tocás "Agregar a pantalla de inicio", te queda un ícono como si fuera una app.</p></div>
   <div class="card"><h3>¿Qué es "grabar el firmware"?</h3><p>El ESP32 viene vacío. "Grabar" (o "flashear") es <b>copiarle el programa</b> por el cable USB, una sola vez, como instalarle el sistema. Se hace desde una página web en la PC (<code>espressif.github.io/esptool-js</code>): conectás el ESP32, elegís el archivo <code>.bin</code> y apretás Program. Dos minutos.</p></div>
   <div class="card"><h3>¿Qué es un BC547?</h3><p>Un <b>transistor</b>: una llave electrónica de tres patas, del tamaño de un grano de arroz, cuesta centavos. Cuando le llega tensión por la pata del medio (base), deja pasar corriente entre las otras dos. Lo usamos para que los 12 V del auto nunca toquen al ESP32, que solo aguanta 3,3 V.</p></div>
+  <div class="card"><h3>¿Puedo alimentar el ESP32 desde la ficha?</h3><p>Sí. El <b>pin 6</b> trae +12 V de batería. Hace falta un módulo reductor a 5 V (MP1584 o LM2596, cuestan poco) al pin VIN del ESP32, más un fusible de 1 A en el cable. Ojo: es 12 V permanente, no corta con la llave, así que conviene un interruptor o la versión del firmware que se duerme sola cuando la ECU deja de transmitir.</p></div>
   <div class="card"><h3>¿Puedo romper la ECU?</h3><p>No. El circuito solo <b>escucha</b> el pin de datos a través de una resistencia de 10 kΩ; no le manda nada a la ECU. Lo peor que puede pasar es no leer nada.</p></div>
-  <div class="card"><h3>¿En qué lo armo?</h3><p>En una <b>protoboard</b> (sin soldar, para probar) o en una placa perforada chica (soldado, para dejarlo fijo). Son 5 componentes: entra en 3 × 3 cm.</p></div>
+  <div class="card"><h3>¿En qué lo armo?</h3><p>En una <b>protoboard</b> (sin soldar, para probar) o en una placa perforada chica (soldado, para dejarlo fijo). Son 6 componentes: entra en 3 × 3 cm.</p></div>
   <div class="card"><h3>¿Y si no funciona?</h3><p>Mirá el LED azul del ESP32: titila = sin señal, fijo = sincronizado. Si titila, en el tablero → Config → "Invertir polaridad" → Guardar. Si sigue, revisá pin 9 y masa con el multímetro, y mandame una foto del armado.</p></div>
 </div>
 </main>
@@ -234,19 +244,21 @@ PIN_LAYOUT.forEach((row,ri)=>row.forEach((n,ci)=>{
   const cx=40+45+ci*50, cy=110+40+ri*50;
   if(!n){const k=document.createElementNS('http://www.w3.org/2000/svg','rect');k.setAttribute('x',cx-8);k.setAttribute('y',cy-5);k.setAttribute('width',16);k.setAttribute('height',10);k.setAttribute('fill','#4a5b6e');pinsG.appendChild(k);return;}
   const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
-  c.setAttribute('cx',cx);c.setAttribute('cy',cy);c.setAttribute('r',16);c.setAttribute('fill',n===2?'#3ddc84':(n===9?'#ffd60a':'#8d97a3'));c.setAttribute('stroke','#0b0f14');c.setAttribute('stroke-width','2');c.id='pin'+n;c.setAttribute('class','comp');c.dataset.info=n===2?'pin2':(n===9?'pin9':'pinx');
+  c.setAttribute('cx',cx);c.setAttribute('cy',cy);c.setAttribute('r',16);c.setAttribute('fill',n===2?'#3ddc84':(n===9?'#ffd60a':(n===6?'#ff4d4d':'#8d97a3')));c.setAttribute('stroke','#0b0f14');c.setAttribute('stroke-width','2');c.id='pin'+n;c.setAttribute('class','comp');c.dataset.info=n===2?'pin2':(n===9?'pin9':(n===6?'pin6':'pinx'));
   pinsG.appendChild(c);
   const t=document.createElementNS('http://www.w3.org/2000/svg','text');t.setAttribute('x',cx);t.setAttribute('y',cy);t.setAttribute('class','pinnum');t.textContent=n;pinsG.appendChild(t);
 }));
 const lblPin=(id,txt,dx,dy)=>{const p=$('#'+id);const t=document.createElementNS('http://www.w3.org/2000/svg','text');t.setAttribute('x',+p.getAttribute('cx')+dx);t.setAttribute('y',+p.getAttribute('cy')+dy);t.setAttribute('class','lbl b');t.textContent=txt;pinsG.appendChild(t);};
-lblPin('pin2','masa',22,-14);lblPin('pin9','datos',22,20);
+lblPin('pin2','masa',22,-14);lblPin('pin9','datos',22,20);lblPin('pin6','+12 V',-22,-20);
 
 // ---- info de cada pieza ----
 const INFO={
  ficha:{t:'Ficha de diagnóstico de 12 pines',m:'Está en el vano motor, cerca de la batería o de la caja de la ECU, con tapa plástica. Es por donde el concesionario enchufaba la valija XR25. Solo usamos dos contactos: el 2 (masa) y el 9 (datos). Si la numeración de tu ficha no coincide con el dibujo, mandá una foto antes de conectar.'},
  pin2:{t:'Pin 2: masa',m:'Es el negativo del auto (chasis). Con el multímetro en ohms, entre este pin y cualquier tornillo del chasis tiene que dar casi 0 Ω.'},
  pin9:{t:'Pin 9: datos de diagnóstico',m:'Por acá la ECU manda, todo el tiempo y sola, una ráfaga de números con RPM, TPS, avance, temperaturas, etc. Es una señal que va de 0 a 12 V muy rápido (62.500 veces por segundo). Con el multímetro en volts, llave en contacto, se ve una tensión "que baila".'},
- pinx:{t:'Otros pines',m:'No se usan. Algunos tienen +12 V, así que no los toques con el resto del circuito.'},
+ pin6:{t:'Pin 6: +12 V de batería',m:'Tensión de batería permanente (no corta con la llave). Era la alimentación de la valija XR25. La usamos para la resistencia R4 que "levanta" la línea de datos, y opcionalmente para alimentar el ESP32 con un módulo reductor a 5 V y un fusible de 1 A.'},
+ r4:{t:'R4: resistencia de 4,7 kΩ (amarillo, violeta, rojo) · pull-up de la línea',m:'El pin 9 es una salida de "colector abierto": la ECU solo sabe tirar la línea a masa, y alguien tiene que levantarla a +12 V. Antes lo hacía la valija XR25; ahora lo hace R4, entre el pin 9 y el pin 6. Sin R4 la línea queda muerta y no se lee nada.'},
+ pinx:{t:'Otros pines',m:'1 y 7: línea K de caja automática (la Williams no tiene). 8: línea L o testigo. 10 y 11: líneas L y K de inyecciones más nuevas, ABS y airbag. 3 es la guía de la ficha. 4, 5 y 12 no tienen uso documentado. Ninguno hace falta para este proyecto.'},
  masa:{t:'Cable de masa (negro)',m:'Une el pin 2 de la ficha con el pin GND del ESP32 y con todas las patas que van "a masa" en el circuito. Sin esto no funciona nada: las señales se miden siempre respecto de la masa.'},
  r1:{t:'R1: resistencia de 10 kΩ (marrón, negro, naranja)',m:'Limita la corriente que entra al transistor cuando la línea está a 12 V. Es la que protege todo: sin ella, los 12 V quemarían el transistor. No importa el sentido en que la pongas.'},
  q1:{t:'Q1: transistor BC547 (o 2N2222 / BC337)',m:'Es una llave electrónica. Mirándolo con el lado plano hacia vos y las patas para abajo, las patas son C B E de izquierda a derecha (Colector, Base, Emisor). Cuando por la Base (medio) llega corriente, conecta Colector con Emisor. Así, línea a 12 V → ESP32 ve 0 V; línea a 0 V → ESP32 ve 3,3 V. Invierte la señal, y eso es justo lo que espera el ESP32.'},
@@ -269,6 +281,9 @@ const STEPS=[
  {t:'R1 (10 kΩ): pin 9 → punto A',show:['w_r1a','r1','w_r1b','nodeA','lblA'],focus:['pin9','r1'],
   m:'Desde el <b>pin 9</b> va la resistencia de <b>10 kΩ</b> (bandas marrón, negro, naranja). La otra pata de la resistencia es el <b>punto A</b>, donde se juntan varias cosas.',
   why:'Es la pieza que protege: los 12 V del auto pasan a ser 1 mA inofensivo para el transistor. Nunca conectes el pin 9 sin esta resistencia.'},
+ {t:'R4 (4,7 kΩ): pin 9 → pin 6 (+12 V)',show:['w_r4a','r4','w_r4b'],focus:['pin6','r4'],
+  m:'Una resistencia de <b>4,7 kΩ</b> (amarillo, violeta, rojo) entre el cable que sale del <b>pin 9</b> y el <b>pin 6</b> de la ficha, que trae <b>+12 V</b>.',
+  why:'El pin 9 es una salida de "colector abierto": la ECU solo tira la línea a masa y alguien tiene que levantarla a 12 V. Antes lo hacía la valija XR25. Sin esta resistencia la línea queda muerta y el ESP32 no recibe nada.'},
  {t:'Transistor BC547: la Base al punto A',show:['q1','w_base'],focus:['q1','w_base'],
   m:'Con el lado plano hacia vos y las patas hacia abajo, las patas son <b>C B E</b> de izquierda a derecha. La del medio, la <b>Base (B)</b>, va al <b>punto A</b>.',
   why:'Cuando la ECU pone 12 V en la línea, por R1 llega un poquito de corriente a la Base y el transistor "cierra la llave".'},
@@ -285,7 +300,7 @@ const STEPS=[
   m:'Entre el <b>punto A</b> y masa: la resistencia de <b>100 kΩ</b> (marrón, negro, amarillo) y el diodo <b>1N4148</b> con la <b>banda negra hacia el punto A</b> (hacia arriba en el dibujo).',
   why:'R3 evita que el transistor dispare con ruido cuando la ficha está desenchufada. D1 recorta picos negativos. Si te falta alguno, el circuito funciona igual.'},
  {t:'Alimentar y conectar el celular',show:['usb','phone','signal'],focus:['usb','phone'],
-  m:'Cargador USB en el encendedor, cable USB al ESP32. Llave en contacto: el LED azul de la placa deja de titilar y queda fijo (sincronizado). En el celular, WiFi <b>CLIO-WILLIAMS</b>, clave <b>williams2000</b>, Chrome → <b>192.168.4.1</b>.',
+  m:'Opción A: cargador USB en el encendedor y cable USB al ESP32. Opción B: +12 V del <b>pin 6</b> → fusible 1 A → módulo reductor a 5 V → pin VIN del ESP32 (todo desde la ficha). Llave en contacto: el LED azul de la placa deja de titilar y queda fijo (sincronizado). En el celular, WiFi <b>CLIO-WILLIAMS</b>, clave <b>williams2000</b>, Chrome → <b>192.168.4.1</b>.',
   why:'Los puntos amarillos muestran el camino de la señal: de la ECU, por R1 y el transistor, al GPIO16. De ahí el ESP32 la convierte en números y los manda por WiFi.'},
 ];
 let cur=0;
