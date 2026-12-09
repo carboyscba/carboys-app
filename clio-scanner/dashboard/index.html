@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#0b0f14">
 <title>Clio Williams · Scanner Fenix 3B</title>
+<meta name="claude:search" content="Tablero en vivo de un scanner casero para un Renault Clio Williams con ECU Siemens Fenix 3B, servido por un ESP32. Muestra relojes de RPM, mariposa, avance de encendido, presión de colector, sonda lambda, temperaturas, batería, válvula de ralentí y velocidad, estados de entradas y salidas, fallas memorizadas, gráficos, trama cruda en hexadecimal, diagnóstico automático y grabación de logs CSV. Fuera del auto arranca en modo vista previa con datos simulados. Parecido a una app OBD2 tipo Torque.">
 <style>
 :root{--bg:#0b0f14;--card:#121a23;--line:#1f2b38;--txt:#e6edf3;--mut:#8b9bb0;--ok:#3ddc84;--warn:#ffb020;--bad:#ff4d4d;--acc:#4da3ff;--yel:#ffd60a}
 *{box-sizing:border-box}
@@ -186,6 +187,7 @@ const SERIES=[
 const HIST_SEC=60, POLL_MS=100;
 
 const $=s=>document.querySelector(s);
+const PREVIEW=!/^192\.168\./.test(location.hostname);
 let last=null, lastOk=0, demo=false, demoT=0, hist=[], rec=false, recRows=[], recStart=0, hidden={}, failStreak=0, autoRecDone=false;
 
 // ---------------- navegación ----------------
@@ -219,7 +221,7 @@ function fmt(v,dec){return (v==null||isNaN(v))?'—':Number(v).toFixed(dec);}
 function render(d){
   const sync=d&&d.sync;
   $('#dot').className='dot '+(demo?'warn':(sync?'ok':''));
-  $('#st').textContent=demo?'DEMO (datos simulados)':(sync?`sincronizado · ${d.fps} tramas/s · ${d.len} bytes · ${d.errs} err`:(d&&d.alive?'ESP32 conectado, sin señal de la ECU':'sin conexión con el ESP32'));
+  $('#st').textContent=demo?(PREVIEW?'VISTA PREVIA · datos simulados':'DEMO (datos simulados)'):(sync?`sincronizado · ${d.fps} tramas/s · ${d.len} bytes · ${d.errs} err`:(d&&d.alive?'ESP32 conectado, sin señal de la ECU':'sin conexión con el ESP32'));
   if(!d)return;
   for(const k in gEls){const o=gEls[k];const v=d[k];o.v.textContent=fmt(v,o.g.dec);o.v.style.color=zoneColor(o.g,v??0);drawGauge(o,v);}
   $('#flags').innerHTML=IN_FLAGS.map(([m,n])=>`<span class="flag ${d.in&m?'on':''}">${n}</span>`).join('')+OUT_FLAGS.map(([m,n])=>`<span class="flag ${d.out&m?'on':''}">${n}</span>`).join('');
@@ -303,9 +305,9 @@ function fileName(){return 'clio_williams_'+new Date().toISOString().replace(/[:
 $('#recBtn').onclick=()=>{
   rec=!rec;
   if(rec){recRows=[];recStart=Date.now();$('#recBtn').textContent='■ Detener';$('#recBtn').className='rec';$('#dlBtn').disabled=true;$('#shareBtn').disabled=true;}
-  else{$('#recBtn').textContent='● Grabar';$('#recBtn').className='pri';$('#dlBtn').disabled=!recRows.length;$('#shareBtn').disabled=!(recRows.length&&navigator.share);}
+  else{$('#recBtn').textContent='● Grabar';$('#recBtn').className='pri';$('#dlBtn').disabled=!recRows.length;$('#dlBtn').textContent=PREVIEW?'Copiar CSV':'Descargar CSV';$('#shareBtn').disabled=!(recRows.length&&navigator.share&&!PREVIEW);}
 };
-$('#dlBtn').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(csvBlob());a.download=fileName();document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);};
+$('#dlBtn').onclick=async()=>{if(PREVIEW){try{await navigator.clipboard.writeText(COLS.join(',')+'\n'+recRows.join('\n'));$('#recst').textContent='CSV copiado al portapapeles ('+recRows.length+' muestras)';}catch(e){$('#recst').textContent='No se pudo copiar';}return;}const a=document.createElement('a');a.href=URL.createObjectURL(csvBlob());a.download=fileName();document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);};
 $('#shareBtn').onclick=async()=>{const f=new File([csvBlob()],fileName(),{type:'text/csv'});try{await navigator.share({files:[f],title:'Log Clio Williams'});}catch(e){}};
 
 // ---------------- config ----------------
@@ -316,7 +318,7 @@ $('#cfgSave').onclick=async()=>{
 $('#cfgReboot').onclick=async()=>{try{await fetch('/reboot');}catch(e){}};
 $('#cfgAutoRec').checked=localStorage.getItem('autorec')==='1';
 $('#cfgAutoRec').onchange=()=>localStorage.setItem('autorec',$('#cfgAutoRec').checked?'1':'0');
-async function loadConfig(){try{const r=await fetch('/config');const c=await r.json();$('#cfgInvert').checked=!!c.invert;$('#cfgRawDump').checked=!!c.rawdump;$('#fwinfo').textContent=`Firmware ${c.fw} · ${c.ip} · pin RX ${c.rxpin}`;}catch(e){}}
+async function loadConfig(){if(PREVIEW){$('#fwinfo').textContent='Vista previa fuera del auto: la configuración se aplica cuando se abre desde el ESP32.';return;}try{const r=await fetch('/config');const c=await r.json();$('#cfgInvert').checked=!!c.invert;$('#cfgRawDump').checked=!!c.rawdump;$('#fwinfo').textContent=`Firmware ${c.fw} · ${c.ip} · pin RX ${c.rxpin}`;}catch(e){}}
 
 // ---------------- demo ----------------
 $('#demoBtn').onclick=()=>{demo=!demo;$('#demoBtn').className=demo?'rec':'';if(!demo){hist=[];}};
@@ -352,7 +354,7 @@ async function tick(){
 }
 $('#hzTxt').textContent=Math.round(1000/POLL_MS);
 loadConfig();tick();
-if(location.search.indexOf('demo')>=0)$('#demoBtn').click();
+if(PREVIEW||location.search.indexOf('demo')>=0)$('#demoBtn').click();
 })();
 </script>
 </body>
