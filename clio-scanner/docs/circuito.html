@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clio Williams · Armado del scanner paso a paso</title>
+<meta name="claude:search" content="Guía interactiva y animada para armar el circuito que conecta un ESP32 a la ficha de diagnóstico de 12 pines de un Renault Clio Williams (ECU Siemens Fenix 3B). Se avanza paso a paso y cada cable se dibuja animado; tocando cada componente se explica qué es (transistor BC547, resistencias, diodo, ESP32). Incluye explicaciones de qué es el tablero web y qué significa grabar el firmware. Parecido a un tutorial de electrónica tipo Fritzing.">
+<style>
+:root{--bg:#0b0f14;--card:#121a23;--line:#223042;--txt:#e6edf3;--mut:#8b9bb0;--acc:#4da3ff;--ok:#3ddc84;--yel:#ffd60a;--red:#ff4d4d;--org:#ff8c42}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:14px 16px 6px}
+h1{font-size:20px;margin:0}
+h1 small{color:var(--yel)}
+.sub{color:var(--mut);font-size:14px;margin:4px 0 0}
+main{max-width:1000px;margin:0 auto;padding:0 10px 60px}
+.stage{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;position:relative;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.stage.zoom svg{min-width:900px}
+@media (max-width:700px){.stage svg{min-width:820px}}
+svg{width:100%;height:auto;display:block;touch-action:manipulation}
+.ctrl{display:flex;gap:8px;align-items:center;margin:10px 0;flex-wrap:wrap}
+button{background:#1a2634;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px;cursor:pointer}
+button.pri{background:var(--acc);color:#001a33;border-color:var(--acc);font-weight:700}
+button:disabled{opacity:.4}
+.prog{flex:1;height:8px;background:#1a2634;border-radius:99px;overflow:hidden;min-width:80px}
+.prog i{display:block;height:100%;background:var(--acc);transition:.3s}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:8px}
+.step h2{margin:0 0 6px;font-size:17px}
+.step h2 span{display:inline-block;background:var(--acc);color:#001a33;border-radius:99px;width:26px;height:26px;line-height:26px;text-align:center;font-size:14px;margin-right:8px}
+.step p{margin:6px 0}
+.why{color:var(--mut);font-size:14px;border-left:3px solid var(--line);padding-left:10px}
+.tip{background:#2a2214;border:1px solid #5a4a23;color:#ffe0a3;border-radius:10px;padding:10px 12px;font-size:14px;margin-top:8px}
+.info{background:var(--card);border:1px solid var(--acc);border-radius:14px;padding:12px 14px;margin-top:8px;display:none}
+.info.on{display:block}
+.info h3{margin:0 0 4px;font-size:16px}
+.info .x{float:right;background:none;border:none;color:var(--mut);font-size:18px;padding:0 6px}
+h2.sec{font-size:15px;color:var(--mut);text-transform:uppercase;letter-spacing:.8px;margin:26px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.card h3{margin:0 0 4px;font-size:16px}
+.card p{margin:4px 0;font-size:14px;color:var(--mut)}
+.card svg{width:100%;max-width:220px;margin:4px auto}
+.faq .card p{color:var(--txt)}
+code{background:#0e141b;padding:1px 6px;border-radius:5px;font-size:14px}
+/* --- SVG --- */
+.hid{opacity:0;transition:opacity .4s}
+.vis{opacity:1}
+.wire{fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.wire.draw{stroke-dasharray:1200;stroke-dashoffset:1200;animation:draw 1.1s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.glow{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 6px var(--yel))}50%{filter:drop-shadow(0 0 10px #fff) drop-shadow(0 0 18px var(--yel))}}
+.comp{cursor:pointer}
+.lbl{font-size:13px;fill:var(--mut);font-family:inherit}
+.lbl.b{fill:var(--txt);font-weight:700}
+.pinnum{font-size:11px;fill:#0b0f14;font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.dot{fill:var(--yel)}
+.wifi{fill:none;stroke:var(--ok);stroke-width:3;stroke-linecap:round}
+.wifi.anim{animation:wifi 1.5s ease-out infinite}
+@keyframes wifi{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Armado del scanner · <small>Clio Williams</small></h1>
+  <p class="sub">Tocá <b>Siguiente</b> para ir conectando de a un cable. Tocá cualquier pieza del dibujo para saber qué es.</p>
+</header>
+<main>
+<div class="stage">
+<svg viewBox="0 0 1000 620" xmlns="http://www.w3.org/2000/svg" id="svg">
+  <defs>
+    <linearGradient id="gBoard" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2a3a"/><stop offset="1" stop-color="#0f1a26"/></linearGradient>
+    <linearGradient id="gRes" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e7cfa0"/><stop offset="1" stop-color="#b8925c"/></linearGradient>
+    <linearGradient id="gTo92" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a3a"/><stop offset="1" stop-color="#111"/></linearGradient>
+  </defs>
+
+  <!-- ===== FICHA 12 PINES ===== -->
+  <g id="ficha" class="comp" data-info="ficha">
+    <rect x="40" y="110" width="190" height="210" rx="14" fill="#2f3b48" stroke="#4a5b6e" stroke-width="3"/>
+    <rect x="115" y="100" width="40" height="14" rx="4" fill="#4a5b6e"/>
+    <text x="135" y="345" class="lbl b" text-anchor="middle">Ficha de diagnóstico</text>
+    <text x="135" y="363" class="lbl" text-anchor="middle">12 pines (vista de frente)</text>
+    <g id="pins"></g>
+  </g>
+
+  <!-- ===== ESP32 ===== -->
+  <g id="esp" class="comp" data-info="esp">
+    <rect x="700" y="80" width="240" height="440" rx="12" fill="url(#gBoard)" stroke="#3b5068" stroke-width="3"/>
+    <rect x="760" y="95" width="120" height="110" rx="6" fill="#8d97a3" stroke="#c7ced6" stroke-width="2"/>
+    <text x="820" y="150" font-size="16" fill="#0b0f14" text-anchor="middle" font-weight="700">ESP32</text>
+    <text x="820" y="172" font-size="11" fill="#0b0f14" text-anchor="middle">WROOM-32</text>
+    <rect x="740" y="215" width="160" height="22" rx="4" fill="#0e141b"/>
+    <text x="820" y="231" font-size="12" fill="var(--mut)" text-anchor="middle">antena WiFi integrada ↑</text>
+    <!-- pines lado izquierdo -->
+    <g font-size="13" fill="#e6edf3" font-weight="700">
+      <circle cx="700" cy="100" r="9" fill="#d4af37"/><text x="716" y="105">3V3</text>
+      <circle cx="700" cy="260" r="9" fill="#d4af37"/><text x="716" y="265">GPIO16 (RX2)</text>
+      <circle cx="700" cy="470" r="9" fill="#d4af37"/><text x="716" y="475">GND</text>
+    </g>
+    <g fill="#8d97a3"><circle cx="700" cy="140" r="6"/><circle cx="700" cy="180" r="6"/><circle cx="700" cy="220" r="6"/><circle cx="700" cy="300" r="6"/><circle cx="700" cy="340" r="6"/><circle cx="700" cy="380" r="6"/><circle cx="700" cy="420" r="6"/>
+    <circle cx="940" cy="140" r="6"/><circle cx="940" cy="180" r="6"/><circle cx="940" cy="220" r="6"/><circle cx="940" cy="260" r="6"/><circle cx="940" cy="300" r="6"/><circle cx="940" cy="340" r="6"/><circle cx="940" cy="380" r="6"/><circle cx="940" cy="420" r="6"/><circle cx="940" cy="470" r="6"/></g>
+    <!-- LED azul -->
+    <circle id="led" cx="760" cy="480" r="7" fill="#1f3b6b" stroke="#4da3ff" stroke-width="2"/>
+    <text x="774" y="485" font-size="11" fill="var(--mut)">LED</text>
+    <!-- boton BOOT -->
+    <rect x="860" y="470" width="40" height="20" rx="4" fill="#2a3542" stroke="#4a5b6e"/><text x="880" y="484" font-size="10" fill="#e6edf3" text-anchor="middle">BOOT</text>
+    <!-- USB -->
+    <rect x="800" y="518" width="40" height="18" rx="3" fill="#aab4bf" stroke="#dde3e9"/>
+    <text x="820" y="555" font-size="12" fill="var(--mut)" text-anchor="middle">USB</text>
+  </g>
+
+  <!-- ===== CABLES Y COMPONENTES (ocultos hasta su paso) ===== -->
+  <!-- Paso 2: masa -->
+  <path id="w_gnd" class="wire hid" stroke="#222" d="M135 150 V 470 H 700" data-info="masa"/>
+  <path id="w_gnd_dark" class="wire hid" stroke="#555" stroke-width="2" d="M135 150 V 470 H 700" pointer-events="none"/>
+
+  <!-- Paso 3: R1 10k desde pin 9 a nodo A -->
+  <path id="w_r1a" class="wire hid" stroke="#ff8c42" d="M185 250 H 300"/>
+  <g id="r1" class="comp hid" data-info="r1">
+    <rect x="300" y="238" width="80" height="24" rx="10" fill="url(#gRes)" stroke="#8a6a3a" stroke-width="2"/>
+    <rect x="316" y="238" width="8" height="24" fill="#7b3f00"/><rect x="332" y="238" width="8" height="24" fill="#000"/><rect x="348" y="238" width="8" height="24" fill="#ff8c00"/><rect x="366" y="238" width="6" height="24" fill="#d4af37"/>
+    <text x="340" y="226" class="lbl b" text-anchor="middle">R1 · 10 kΩ</text>
+  </g>
+  <path id="w_r1b" class="wire hid" stroke="#ff8c42" d="M380 250 H 430"/>
+  <circle id="nodeA" class="hid" cx="430" cy="250" r="7" fill="#e6edf3"/>
+  <text id="lblA" class="lbl hid" x="430" y="232" text-anchor="middle">punto A</text>
+
+  <!-- Paso 4: transistor -->
+  <g id="q1" class="comp hid" data-info="q1">
+    <path d="M530 225 H 590 V 275 H 530 Z" fill="url(#gTo92)" stroke="#555" stroke-width="2"/>
+    <path d="M530 225 A 30 30 0 0 1 590 225" fill="#2a2a2a" stroke="#555" stroke-width="2"/>
+    <text x="560" y="255" font-size="12" fill="#ddd" text-anchor="middle" font-weight="700">BC547</text>
+    <text x="560" y="208" font-size="11" fill="var(--mut)" text-anchor="middle">C</text>
+    <text x="516" y="240" font-size="11" fill="var(--mut)" text-anchor="middle">B</text>
+    <text x="560" y="292" font-size="11" fill="var(--mut)" text-anchor="middle">E</text>
+    <text x="560" y="312" class="lbl b" text-anchor="middle">Q1 · transistor</text>
+  </g>
+  <path id="w_base" class="wire hid" stroke="#ff8c42" d="M430 250 H 530"/>
+
+  <!-- Paso 5: emisor a masa -->
+  <path id="w_emis" class="wire hid" stroke="#222" d="M560 275 V 470"/>
+  <path id="w_emis_dark" class="wire hid" stroke="#555" stroke-width="2" d="M560 275 V 470" pointer-events="none"/>
+
+  <!-- Paso 6: R2 4k7 colector a 3V3 -->
+  <path id="w_r2a" class="wire hid" stroke="#ff4d4d" d="M560 225 V 170"/>
+  <g id="r2" class="comp hid" data-info="r2">
+    <rect x="548" y="110" width="24" height="60" rx="10" fill="url(#gRes)" stroke="#8a6a3a" stroke-width="2"/>
+    <rect x="548" y="122" width="24" height="7" fill="#ffd60a"/><rect x="548" y="134" width="24" height="7" fill="#7b00b3"/><rect x="548" y="146" width="24" height="7" fill="#e00"/><rect x="548" y="158" width="24" height="5" fill="#d4af37"/>
+    <text x="586" y="145" class="lbl b">R2 · 4,7 kΩ</text>
+  </g>
+  <path id="w_r2b" class="wire hid" stroke="#ff4d4d" d="M560 110 V 100 H 700"/>
+  <circle id="nodeC" class="hid" cx="560" cy="185" r="7" fill="#e6edf3"/>
+
+  <!-- Paso 7: colector a GPIO16 -->
+  <path id="w_gpio" class="wire hid" stroke="#4da3ff" d="M560 185 H 630 V 260 H 700"/>
+
+  <!-- Paso 8: opcionales R3 y D1 -->
+  <path id="w_r3a" class="wire hid" stroke="#9aa" d="M430 250 V 320"/>
+  <g id="r3" class="comp hid" data-info="r3">
+    <rect x="418" y="320" width="24" height="60" rx="10" fill="url(#gRes)" stroke="#8a6a3a" stroke-width="2"/>
+    <rect x="418" y="332" width="24" height="7" fill="#7b3f00"/><rect x="418" y="344" width="24" height="7" fill="#000"/><rect x="418" y="356" width="24" height="7" fill="#ffd60a"/><rect x="418" y="368" width="24" height="5" fill="#d4af37"/>
+    <text x="400" y="355" class="lbl b" text-anchor="end">R3 · 100 kΩ</text>
+  </g>
+  <path id="w_r3b" class="wire hid" stroke="#9aa" d="M430 380 V 470"/>
+  <path id="w_d1a" class="wire hid" stroke="#9aa" d="M430 250 H 485 V 325"/>
+  <g id="d1" class="comp hid" data-info="d1">
+    <rect x="475" y="325" width="20" height="50" rx="6" fill="#ff8c42" stroke="#b35a1a" stroke-width="2"/>
+    <rect x="475" y="330" width="20" height="7" fill="#111"/>
+    <text x="502" y="355" class="lbl b">D1 · 1N4148</text>
+    <text x="502" y="371" class="lbl">banda hacia arriba</text>
+  </g>
+  <path id="w_d1b" class="wire hid" stroke="#9aa" d="M485 375 V 470"/>
+
+  <!-- Paso 9: alimentacion y celular -->
+  <g id="usb" class="comp hid" data-info="usb">
+    <path class="wire" stroke="#333" d="M820 536 V 575 H 760"/>
+    <rect x="690" y="560" width="70" height="30" rx="8" fill="#2a3542" stroke="#4a5b6e" stroke-width="2"/>
+    <text x="725" y="580" font-size="12" fill="#e6edf3" text-anchor="middle" font-weight="700">12 V → USB</text>
+    <text x="725" y="606" class="lbl" text-anchor="middle">cargador del encendedor</text>
+  </g>
+  <g id="phone" class="comp hid" data-info="phone">
+    <rect x="905" y="20" width="60" height="110" rx="10" fill="#0e141b" stroke="#4a5b6e" stroke-width="3"/>
+    <rect x="913" y="32" width="44" height="80" rx="3" fill="#121a23"/>
+    <text x="935" y="78" font-size="9" fill="#3ddc84" text-anchor="middle">192.168.4.1</text>
+    <path class="wifi" d="M880 60 a 25 25 0 0 1 0 0"/>
+    <path class="wifi anim" style="animation-delay:0s" d="M862 62 a 20 20 0 0 1 20 -20"/>
+    <path class="wifi anim" style="animation-delay:.4s" d="M850 62 a 32 32 0 0 1 32 -32"/>
+    <path class="wifi anim" style="animation-delay:.8s" d="M838 62 a 44 44 0 0 1 44 -44"/>
+  </g>
+
+  <!-- Señal animada (paso final) -->
+  <g id="signal" class="hid">
+    <circle r="6" class="dot"><animateMotion dur="2.2s" repeatCount="indefinite" path="M185 250 H 430 H 530 M560 225 V 185 H 630 V 260 H 700"/></circle>
+    <circle r="6" class="dot"><animateMotion dur="2.2s" begin="0.7s" repeatCount="indefinite" path="M185 250 H 430 H 530 M560 225 V 185 H 630 V 260 H 700"/></circle>
+    <circle r="6" class="dot"><animateMotion dur="2.2s" begin="1.4s" repeatCount="indefinite" path="M185 250 H 430 H 530 M560 225 V 185 H 630 V 260 H 700"/></circle>
+  </g>
+</svg>
+</div>
+
+<div class="ctrl">
+  <button id="prev">‹ Anterior</button>
+  <div class="prog"><i id="bar"></i></div>
+  <button id="next" class="pri">Siguiente ›</button>
+  <button id="all">Ver todo armado</button>
+  <button id="zoom">🔍 Zoom</button>
+</div>
+
+<div class="step" id="stepBox"></div>
+<div class="info" id="infoBox"></div>
+
+<h2 class="sec">Las piezas, una por una</h2>
+<div class="grid" id="legend"></div>
+
+<h2 class="sec">Preguntas frecuentes</h2>
+<div class="grid faq">
+  <div class="card"><h3>¿El tablero es una app?</h3><p>No hay que instalar nada. Es una <b>página web que vive adentro del ESP32</b>. El ESP32 crea su propia red WiFi (<code>CLIO-WILLIAMS</code>); te conectás desde el celular como a cualquier WiFi, abrís Chrome y vas a <code>192.168.4.1</code>. Si en Chrome tocás "Agregar a pantalla de inicio", te queda un ícono como si fuera una app.</p></div>
+  <div class="card"><h3>¿Qué es "grabar el firmware"?</h3><p>El ESP32 viene vacío. "Grabar" (o "flashear") es <b>copiarle el programa</b> por el cable USB, una sola vez, como instalarle el sistema. Se hace desde una página web en la PC (<code>espressif.github.io/esptool-js</code>): conectás el ESP32, elegís el archivo <code>.bin</code> y apretás Program. Dos minutos.</p></div>
+  <div class="card"><h3>¿Qué es un BC547?</h3><p>Un <b>transistor</b>: una llave electrónica de tres patas, del tamaño de un grano de arroz, cuesta centavos. Cuando le llega tensión por la pata del medio (base), deja pasar corriente entre las otras dos. Lo usamos para que los 12 V del auto nunca toquen al ESP32, que solo aguanta 3,3 V.</p></div>
+  <div class="card"><h3>¿Puedo romper la ECU?</h3><p>No. El circuito solo <b>escucha</b> el pin de datos a través de una resistencia de 10 kΩ; no le manda nada a la ECU. Lo peor que puede pasar es no leer nada.</p></div>
+  <div class="card"><h3>¿En qué lo armo?</h3><p>En una <b>protoboard</b> (sin soldar, para probar) o en una placa perforada chica (soldado, para dejarlo fijo). Son 5 componentes: entra en 3 × 3 cm.</p></div>
+  <div class="card"><h3>¿Y si no funciona?</h3><p>Mirá el LED azul del ESP32: titila = sin señal, fijo = sincronizado. Si titila, en el tablero → Config → "Invertir polaridad" → Guardar. Si sigue, revisá pin 9 y masa con el multímetro, y mandame una foto del armado.</p></div>
+</div>
+</main>
+
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+
+// ---- pines de la ficha ----
+const PIN_LAYOUT=[[1,2,0],[4,5,6],[7,8,9],[10,11,12]];
+const pinsG=$('#pins');
+PIN_LAYOUT.forEach((row,ri)=>row.forEach((n,ci)=>{
+  const cx=40+45+ci*50, cy=110+40+ri*50;
+  if(!n){const k=document.createElementNS('http://www.w3.org/2000/svg','rect');k.setAttribute('x',cx-8);k.setAttribute('y',cy-5);k.setAttribute('width',16);k.setAttribute('height',10);k.setAttribute('fill','#4a5b6e');pinsG.appendChild(k);return;}
+  const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+  c.setAttribute('cx',cx);c.setAttribute('cy',cy);c.setAttribute('r',16);c.setAttribute('fill',n===2?'#3ddc84':(n===9?'#ffd60a':'#8d97a3'));c.setAttribute('stroke','#0b0f14');c.setAttribute('stroke-width','2');c.id='pin'+n;c.setAttribute('class','comp');c.dataset.info=n===2?'pin2':(n===9?'pin9':'pinx');
+  pinsG.appendChild(c);
+  const t=document.createElementNS('http://www.w3.org/2000/svg','text');t.setAttribute('x',cx);t.setAttribute('y',cy);t.setAttribute('class','pinnum');t.textContent=n;pinsG.appendChild(t);
+}));
+const lblPin=(id,txt,dx,dy)=>{const p=$('#'+id);const t=document.createElementNS('http://www.w3.org/2000/svg','text');t.setAttribute('x',+p.getAttribute('cx')+dx);t.setAttribute('y',+p.getAttribute('cy')+dy);t.setAttribute('class','lbl b');t.textContent=txt;pinsG.appendChild(t);};
+lblPin('pin2','masa',22,-14);lblPin('pin9','datos',22,20);
+
+// ---- info de cada pieza ----
+const INFO={
+ ficha:{t:'Ficha de diagnóstico de 12 pines',m:'Está en el vano motor, cerca de la batería o de la caja de la ECU, con tapa plástica. Es por donde el concesionario enchufaba la valija XR25. Solo usamos dos contactos: el 2 (masa) y el 9 (datos). Si la numeración de tu ficha no coincide con el dibujo, mandá una foto antes de conectar.'},
+ pin2:{t:'Pin 2: masa',m:'Es el negativo del auto (chasis). Con el multímetro en ohms, entre este pin y cualquier tornillo del chasis tiene que dar casi 0 Ω.'},
+ pin9:{t:'Pin 9: datos de diagnóstico',m:'Por acá la ECU manda, todo el tiempo y sola, una ráfaga de números con RPM, TPS, avance, temperaturas, etc. Es una señal que va de 0 a 12 V muy rápido (62.500 veces por segundo). Con el multímetro en volts, llave en contacto, se ve una tensión "que baila".'},
+ pinx:{t:'Otros pines',m:'No se usan. Algunos tienen +12 V, así que no los toques con el resto del circuito.'},
+ masa:{t:'Cable de masa (negro)',m:'Une el pin 2 de la ficha con el pin GND del ESP32 y con todas las patas que van "a masa" en el circuito. Sin esto no funciona nada: las señales se miden siempre respecto de la masa.'},
+ r1:{t:'R1: resistencia de 10 kΩ (marrón, negro, naranja)',m:'Limita la corriente que entra al transistor cuando la línea está a 12 V. Es la que protege todo: sin ella, los 12 V quemarían el transistor. No importa el sentido en que la pongas.'},
+ q1:{t:'Q1: transistor BC547 (o 2N2222 / BC337)',m:'Es una llave electrónica. Mirándolo con el lado plano hacia vos y las patas para abajo, las patas son C B E de izquierda a derecha (Colector, Base, Emisor). Cuando por la Base (medio) llega corriente, conecta Colector con Emisor. Así, línea a 12 V → ESP32 ve 0 V; línea a 0 V → ESP32 ve 3,3 V. Invierte la señal, y eso es justo lo que espera el ESP32.'},
+ r2:{t:'R2: resistencia de 4,7 kΩ (amarillo, violeta, rojo)',m:'Se llama "pull-up": mantiene el pin GPIO16 en 3,3 V cuando el transistor está apagado. Se conecta entre el Colector y el pin 3V3 del ESP32.'},
+ r3:{t:'R3: resistencia de 100 kΩ (marrón, negro, amarillo) · opcional',m:'Mantiene la base del transistor en 0 V cuando la ficha está desconectada, para que el ruido no lo haga disparar. Va entre el punto A y masa.'},
+ d1:{t:'D1: diodo 1N4148 · opcional',m:'Un diodo deja pasar corriente en un solo sentido. Tiene una banda negra en un extremo (cátodo). Va entre el punto A y masa con la banda hacia el punto A: así, si la línea tuviera un pico negativo, el diodo lo recorta y el transistor no sufre.'},
+ esp:{t:'ESP32 (placa DevKit)',m:'Es el cerebro: un microcontrolador con WiFi. Lee la señal por GPIO16, la decodifica y sirve el tablero web por su propia red WiFi. Los tres pines que usamos están en la fila de la izquierda: 3V3 (salida de 3,3 V), GPIO16 (entrada de datos) y GND (masa). En tu placa puede estar escrito "RX2" o "IO16".'},
+ usb:{t:'Alimentación',m:'Un cargador USB común de auto en el encendedor y el cable USB del ESP32. La masa del cargador es la del chasis, igual que el pin 2, así que todo queda a la misma masa. Nunca conectes 12 V directo a la placa.'},
+ phone:{t:'El celular',m:'Se conecta a la red WiFi "CLIO-WILLIAMS" (clave williams2000) y abre 192.168.4.1 en Chrome. Ahí está el tablero en vivo. No hace falta internet ni instalar nada.'},
+};
+
+// ---- pasos ----
+const STEPS=[
+ {t:'Ubicar la ficha y sus dos pines',show:[],focus:['pin2','pin9'],
+  m:'Abrí la tapa de la ficha de 12 pines en el vano motor. Mirándola de frente, contá los contactos como en el dibujo: el <b>2</b> (verde) es masa y el <b>9</b> (amarillo) es el de datos.',
+  why:'Confirmalo con el multímetro: pin 2 a chasis = 0 Ω. Pin 9 a masa, con llave en contacto, muestra una tensión que varía. Si marca 0,0 fijo o 12 V fijos, no es ese.'},
+ {t:'Cable de masa: pin 2 → GND del ESP32',show:['w_gnd','w_gnd_dark'],focus:['pin2','w_gnd'],
+  m:'Un cable (negro por costumbre) desde el <b>pin 2</b> de la ficha hasta el pin <b>GND</b> del ESP32. Ese mismo cable es la "barra de masa" a la que después se conectan las otras patas que van a masa.',
+  why:'Todas las tensiones se miden respecto de la masa. Si la masa está floja o mal, el ESP32 lee basura.'},
+ {t:'R1 (10 kΩ): pin 9 → punto A',show:['w_r1a','r1','w_r1b','nodeA','lblA'],focus:['pin9','r1'],
+  m:'Desde el <b>pin 9</b> va la resistencia de <b>10 kΩ</b> (bandas marrón, negro, naranja). La otra pata de la resistencia es el <b>punto A</b>, donde se juntan varias cosas.',
+  why:'Es la pieza que protege: los 12 V del auto pasan a ser 1 mA inofensivo para el transistor. Nunca conectes el pin 9 sin esta resistencia.'},
+ {t:'Transistor BC547: la Base al punto A',show:['q1','w_base'],focus:['q1','w_base'],
+  m:'Con el lado plano hacia vos y las patas hacia abajo, las patas son <b>C B E</b> de izquierda a derecha. La del medio, la <b>Base (B)</b>, va al <b>punto A</b>.',
+  why:'Cuando la ECU pone 12 V en la línea, por R1 llega un poquito de corriente a la Base y el transistor "cierra la llave".'},
+ {t:'Emisor del transistor → masa',show:['w_emis','w_emis_dark'],focus:['w_emis'],
+  m:'La pata <b>E (Emisor)</b>, la de la derecha, va a la barra de masa (el cable del paso 2).',
+  why:'Es el camino por donde el transistor "tira a masa" el pin del ESP32 cuando conduce.'},
+ {t:'R2 (4,7 kΩ): Colector → 3V3',show:['w_r2a','r2','w_r2b','nodeC'],focus:['r2','w_r2b'],
+  m:'La pata <b>C (Colector)</b>, la de la izquierda, va a la resistencia de <b>4,7 kΩ</b> (amarillo, violeta, rojo), y la otra pata de la resistencia al pin <b>3V3</b> del ESP32.',
+  why:'Es el "pull-up": con el transistor apagado, el pin del ESP32 queda en 3,3 V (un "1"). Con el transistor encendido, queda en 0 V (un "0"). Así se forma la señal limpia.'},
+ {t:'Colector → GPIO16 del ESP32',show:['w_gpio'],focus:['w_gpio'],
+  m:'Un cable desde el <b>Colector</b> (el mismo punto donde está R2) hasta el pin <b>GPIO16</b> del ESP32 (puede decir "IO16" o "RX2").',
+  why:'Es la entrada serie del ESP32 que escucha a 62.500 baudios. Si tu placa es un WROVER (tiene PSRAM), usá GPIO26 y cambiá el pin en el firmware.'},
+ {t:'Opcionales: R3 (100 kΩ) y diodo D1',show:['w_r3a','r3','w_r3b','w_d1a','d1','w_d1b'],focus:['r3','d1'],
+  m:'Entre el <b>punto A</b> y masa: la resistencia de <b>100 kΩ</b> (marrón, negro, amarillo) y el diodo <b>1N4148</b> con la <b>banda negra hacia el punto A</b> (hacia arriba en el dibujo).',
+  why:'R3 evita que el transistor dispare con ruido cuando la ficha está desenchufada. D1 recorta picos negativos. Si te falta alguno, el circuito funciona igual.'},
+ {t:'Alimentar y conectar el celular',show:['usb','phone','signal'],focus:['usb','phone'],
+  m:'Cargador USB en el encendedor, cable USB al ESP32. Llave en contacto: el LED azul de la placa deja de titilar y queda fijo (sincronizado). En el celular, WiFi <b>CLIO-WILLIAMS</b>, clave <b>williams2000</b>, Chrome → <b>192.168.4.1</b>.',
+  why:'Los puntos amarillos muestran el camino de la señal: de la ECU, por R1 y el transistor, al GPIO16. De ahí el ESP32 la convierte en números y los manda por WiFi.'},
+];
+let cur=0;
+function show(id,on){const e=document.getElementById(id);if(!e)return;e.classList.toggle('vis',on);if(on&&e.classList.contains('wire')&&!e.dataset.drawn){e.classList.add('draw');e.dataset.drawn=1;}if(!on){e.classList.remove('draw');delete e.dataset.drawn;}}
+function render(){
+  $$('.glow').forEach(e=>e.classList.remove('glow'));
+  const shown=new Set();STEPS.slice(0,cur+1).forEach(s=>s.show.forEach(id=>shown.add(id)));
+  STEPS.forEach(s=>s.show.forEach(id=>show(id,shown.has(id))));
+  STEPS[cur].focus.forEach(id=>{const e=document.getElementById(id);if(e)e.classList.add('glow');});
+  const s=STEPS[cur];
+  $('#stepBox').innerHTML=`<h2><span>${cur+1}</span>${s.t}</h2><p>${s.m}</p><p class="why">${s.why}</p>`+(cur===STEPS.length-1?'<div class="tip">Listo. Si el LED titila, probá "Invertir polaridad" en Config del tablero. Si no, revisá masa y pin 9 con el multímetro.</div>':'');
+  $('#bar').style.width=((cur+1)/STEPS.length*100)+'%';
+  $('#prev').disabled=cur===0;$('#next').disabled=cur===STEPS.length-1;
+  $('#led').setAttribute('fill',cur===STEPS.length-1?'#4da3ff':'#1f3b6b');
+  $('#infoBox').classList.remove('on');
+  // centrar el dibujo en la pieza del paso (en celular el dibujo es más ancho que la pantalla)
+  const stage=$('.stage'),svg=$('#svg'),f=document.getElementById(s.focus[0]);
+  if(stage.scrollWidth>stage.clientWidth&&f&&f.getBBox){try{const bb=f.getBBox();const x=(bb.x+bb.width/2)/1000*svg.getBoundingClientRect().width;stage.scrollTo({left:x-stage.clientWidth/2,behavior:'smooth'});}catch(e){}}
+}
+$('#prev').onclick=()=>{cur=Math.max(0,cur-1);render();};
+$('#next').onclick=()=>{cur=Math.min(STEPS.length-1,cur+1);render();};
+$('#all').onclick=()=>{cur=STEPS.length-1;render();};
+$('#zoom').onclick=()=>{$('.stage').classList.toggle('zoom');render();};
+
+// ---- tocar piezas ----
+$('#svg').addEventListener('click',ev=>{
+  let el=ev.target;while(el&&el!==ev.currentTarget&&!(el.dataset&&el.dataset.info))el=el.parentNode;
+  if(!el||el===ev.currentTarget)return;
+  const i=INFO[el.dataset.info];if(!i)return;
+  $('#infoBox').innerHTML=`<button class="x" aria-label="cerrar">✕</button><h3>${i.t}</h3><p>${i.m}</p>`;$('#infoBox').classList.add('on');
+  $('#infoBox').querySelector('.x').onclick=()=>$('#infoBox').classList.remove('on');
+  $('#infoBox').scrollIntoView({behavior:'smooth',block:'nearest'});
+});
+
+// ---- leyenda con dibujos ----
+const PICS={
+ q1:`<svg viewBox="0 0 220 120"><path d="M70 20 H150 V80 H70 Z" fill="#1a1a1a" stroke="#555" stroke-width="2"/><path d="M70 20 A40 40 0 0 1 150 20" fill="#2a2a2a" stroke="#555" stroke-width="2"/><text x="110" y="55" fill="#ddd" font-size="14" text-anchor="middle" font-weight="700">BC547</text><g stroke="#aaa" stroke-width="4"><line x1="85" y1="80" x2="85" y2="110"/><line x1="110" y1="80" x2="110" y2="110"/><line x1="135" y1="80" x2="135" y2="110"/></g><g fill="#ffd60a" font-size="13" font-weight="700" text-anchor="middle"><text x="85" y="118">C</text><text x="110" y="118">B</text><text x="135" y="118">E</text></g><text x="20" y="50" fill="#8b9bb0" font-size="11">lado</text><text x="20" y="64" fill="#8b9bb0" font-size="11">plano →</text></svg>`,
+ r1:`<svg viewBox="0 0 220 60"><line x1="10" y1="30" x2="210" y2="30" stroke="#aaa" stroke-width="4"/><rect x="60" y="15" width="100" height="30" rx="12" fill="#dcc08f" stroke="#8a6a3a" stroke-width="2"/><rect x="78" y="15" width="10" height="30" fill="#7b3f00"/><rect x="96" y="15" width="10" height="30" fill="#000"/><rect x="114" y="15" width="10" height="30" fill="#ff8c00"/><rect x="138" y="15" width="8" height="30" fill="#d4af37"/></svg>`,
+ r2:`<svg viewBox="0 0 220 60"><line x1="10" y1="30" x2="210" y2="30" stroke="#aaa" stroke-width="4"/><rect x="60" y="15" width="100" height="30" rx="12" fill="#dcc08f" stroke="#8a6a3a" stroke-width="2"/><rect x="78" y="15" width="10" height="30" fill="#ffd60a"/><rect x="96" y="15" width="10" height="30" fill="#7b00b3"/><rect x="114" y="15" width="10" height="30" fill="#e00"/><rect x="138" y="15" width="8" height="30" fill="#d4af37"/></svg>`,
+ r3:`<svg viewBox="0 0 220 60"><line x1="10" y1="30" x2="210" y2="30" stroke="#aaa" stroke-width="4"/><rect x="60" y="15" width="100" height="30" rx="12" fill="#dcc08f" stroke="#8a6a3a" stroke-width="2"/><rect x="78" y="15" width="10" height="30" fill="#7b3f00"/><rect x="96" y="15" width="10" height="30" fill="#000"/><rect x="114" y="15" width="10" height="30" fill="#ffd60a"/><rect x="138" y="15" width="8" height="30" fill="#d4af37"/></svg>`,
+ d1:`<svg viewBox="0 0 220 60"><line x1="10" y1="30" x2="210" y2="30" stroke="#aaa" stroke-width="4"/><rect x="70" y="18" width="80" height="24" rx="8" fill="#ff8c42" stroke="#b35a1a" stroke-width="2"/><rect x="132" y="18" width="10" height="24" fill="#111"/><text x="150" y="56" fill="#8b9bb0" font-size="11">← banda = cátodo</text></svg>`,
+ esp:`<svg viewBox="0 0 220 120"><rect x="40" y="10" width="140" height="100" rx="8" fill="#0f1a26" stroke="#3b5068" stroke-width="2"/><rect x="80" y="18" width="60" height="40" fill="#8d97a3"/><g fill="#d4af37"><circle cx="40" cy="30" r="5"/><circle cx="40" cy="60" r="5"/><circle cx="40" cy="90" r="5"/></g><g fill="#e6edf3" font-size="11" font-weight="700"><text x="4" y="34">3V3</text><text x="0" y="64">IO16</text><text x="4" y="94">GND</text></g><rect x="100" y="104" width="22" height="10" fill="#aab4bf"/></svg>`,
+ ficha:`<svg viewBox="0 0 220 120"><rect x="60" y="10" width="100" height="105" rx="8" fill="#2f3b48" stroke="#4a5b6e" stroke-width="2"/><g font-size="11" fill="#0b0f14" font-weight="700" text-anchor="middle" dominant-baseline="central">${[[1,2,0],[4,5,6],[7,8,9],[10,11,12]].map((r,ri)=>r.map((n,ci)=>n?`<circle cx="${85+ci*25}" cy="${28+ri*24}" r="9" fill="${n===2?'#3ddc84':n===9?'#ffd60a':'#8d97a3'}"/><text x="${85+ci*25}" y="${28+ri*24}">${n}</text>`:'').join('')).join('')}</g></svg>`,
+};
+const LEG=[['ficha','Ficha 12 pines'],['esp','ESP32'],['q1','BC547'],['r1','10 kΩ'],['r2','4,7 kΩ'],['r3','100 kΩ (opcional)'],['d1','1N4148 (opcional)']];
+$('#legend').innerHTML=LEG.map(([k,n])=>`<div class="card" data-k="${k}"><h3>${n}</h3>${PICS[k]||''}<p>${INFO[k].m}</p></div>`).join('');
+render();
+})();
+</script>
+</body>
+</html>
