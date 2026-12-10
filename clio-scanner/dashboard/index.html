@@ -83,6 +83,7 @@ code{background:#0e141b;padding:1px 5px;border-radius:4px;font-size:13px}
   <button data-p="graficos">Gráficos</button>
   <button data-p="diag">Diagnóstico</button>
   <button data-p="fallas">Fallas</button>
+  <button data-p="logs">Logs</button>
   <button data-p="crudo">Crudo</button>
   <button data-p="config">Config</button>
 </nav>
@@ -111,6 +112,19 @@ code{background:#0e141b;padding:1px 5px;border-radius:4px;font-size:13px}
   <div id="faults"></div>
 </section>
 
+<section class="page" id="p-logs">
+  <div class="card">
+    <div class="stat" id="logsinfo">—</div>
+    <div class="ctrl" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+      <button id="logsRefresh">Actualizar lista</button>
+      <button id="logsDelAll">Borrar todos</button>
+    </div>
+  </div>
+  <div id="logslist" style="margin-top:10px"></div>
+  <div class="tip" id="logstip">Los logs se graban en la memoria del ESP32 y quedan ahí aunque se apague. Si "Descargar" abre una pestaña en blanco, cerrá la ventanita que abrió el WiFi y entrá a <code>192.168.4.1</code> desde Chrome: ahí la descarga funciona. Si no, "Copiar" te deja el contenido en el portapapeles para pegarlo en un mensaje.</div>
+  <div class="card" id="logconfirm" style="display:none;margin-top:10px;border-color:var(--bad)"></div>
+</section>
+
 <section class="page" id="p-crudo">
   <div class="card">
     <div class="stat" id="rawinfo">—</div>
@@ -131,8 +145,10 @@ code{background:#0e141b;padding:1px 5px;border-radius:4px;font-size:13px}
   </div>
   <div class="card" style="margin-top:10px">
     <h2 style="margin-top:0">Grabación</h2>
-    <p class="mut" style="font-size:13px">Frecuencia de muestreo del log: <span id="hzTxt">10</span> muestras/s. El CSV incluye la trama cruda en hexadecimal, así se puede re-decodificar después si el mapa de bytes cambia.</p>
-    <label class="chk"><input type="checkbox" id="cfgAutoRec"> Empezar a grabar automáticamente al sincronizar</label>
+    <p class="mut" style="font-size:13px">Los logs se guardan en la memoria del ESP32 (pestaña Logs). El CSV incluye la trama cruda en hexadecimal, así se puede re-decodificar después si el mapa de bytes cambia.</p>
+    <label class="chk"><input type="checkbox" id="cfgAutoRec" checked> Grabar automáticamente cuando la ECU transmite (se corta sola a los 60 s sin señal)</label>
+    <label class="chk">Muestras por segundo: <select id="cfgHz"><option value="2">2</option><option value="5" selected>5</option><option value="10">10</option></select> <span class="mut" style="font-size:12px">(5/s ≈ 40 min de grabación en la memoria)</span></label>
+    <button class="pri" id="cfgSaveRec">Guardar</button>
   </div>
   <div class="card" style="margin-top:10px">
     <h2 style="margin-top:0">Acerca de</h2>
@@ -227,7 +243,11 @@ function render(d){
   $('#flags').innerHTML=IN_FLAGS.map(([m,n])=>`<span class="flag ${d.in&m?'on':''}">${n}</span>`).join('')+OUT_FLAGS.map(([m,n])=>`<span class="flag ${d.out&m?'on':''}">${n}</span>`).join('');
   $('#ecuinfo').innerHTML=`Programa <b>0x${hx(d.prog)}</b> · Calibración <b>0x${hx(d.calib)}</b> · Tramas recibidas <b>${d.frames}</b> · Trama ${d.complete?'<span class="ok-txt">completa</span>':'<span class="warn-txt">corta (revisar mapa)</span>'}`;
   renderFaults(d);renderDiag(d);renderRaw(d);
+  if(!PREVIEW){recEsp=!!d.rec;$('#recBtn').textContent=recEsp?'■ Detener':'● Grabar';$('#recBtn').className=recEsp?'rec':'pri';
+    $('#recst').textContent=recEsp?`Grabando ${d.recfile} · ${d.recrows} filas`:(d.total?`Memoria libre ${fmtKB(d.free)} de ${fmtKB(d.total)}`:'');
+    $('#dlBtn').style.display='none';$('#shareBtn').style.display='none';}
 }
+function fmtKB(b){b=+b||0;return b>1048576?(b/1048576).toFixed(1)+' MB':Math.round(b/1024)+' KB';}
 function hx(b){return (b==null?0:b).toString(16).padStart(2,'0').toUpperCase();}
 function faultList(d){
   const out=[];for(const grp in FAULTS)FAULTS[grp].forEach(([m,n])=>{if(d[grp]&m)out.push(n);});return out;
@@ -293,16 +313,18 @@ function drawChart(){
 }
 
 // ---------------- grabación ----------------
+let recEsp=false;
 const COLS=['t_ms','hora','rpm','tps','adv','map','inj','lambda','agua','aire','batt','idle','idle_per','knock','knock_delay','atmos','afr','spd','in','out','f0','f1','f2','f3','f4','fug','prog','calib','len','raw'];
 function recSample(d){
-  if(!rec||!d.sync)return;
+  if(!PREVIEW||!rec||!d.sync)return;
   const now=new Date();
   recRows.push([Date.now()-recStart,now.toISOString(),d.rpm,fmt(d.tps,1),d.adv,d.map,fmt(d.inj,2),d.lambda,fmt(d.agua,1),fmt(d.aire,1),fmt(d.batt,2),fmt(d.idle,1),d.idle_per,d.knock,d.knock_delay,d.atmos,d.afr,d.spd,d.in,d.out,d.f0,d.f1,d.f2,d.f3,d.f4,d.fug,d.prog,d.calib,d.len,d.raw].join(','));
   $('#recst').textContent=`${recRows.length} muestras · ${Math.round((Date.now()-recStart)/1000)} s`;
 }
 function csvBlob(){return new Blob([COLS.join(',')+'\n'+recRows.join('\n')+'\n'],{type:'text/csv'});}
 function fileName(){return 'clio_williams_'+new Date().toISOString().replace(/[:T]/g,'-').slice(0,19)+'.csv';}
-$('#recBtn').onclick=()=>{
+$('#recBtn').onclick=async()=>{
+  if(!PREVIEW){try{await fetch(recEsp?'/rec?stop=1':'/rec?start=1',{cache:'no-store'});}catch(e){$('#recst').textContent='No se pudo hablar con el ESP32';}return;}
   rec=!rec;
   if(rec){recRows=[];recStart=Date.now();$('#recBtn').textContent='■ Detener';$('#recBtn').className='rec';$('#dlBtn').disabled=true;$('#shareBtn').disabled=true;}
   else{$('#recBtn').textContent='● Grabar';$('#recBtn').className='pri';$('#dlBtn').disabled=!recRows.length;$('#dlBtn').textContent=PREVIEW?'Copiar CSV':'Descargar CSV';$('#shareBtn').disabled=!(recRows.length&&navigator.share&&!PREVIEW);}
@@ -310,15 +332,50 @@ $('#recBtn').onclick=()=>{
 $('#dlBtn').onclick=async()=>{if(PREVIEW){try{await navigator.clipboard.writeText(COLS.join(',')+'\n'+recRows.join('\n'));$('#recst').textContent='CSV copiado al portapapeles ('+recRows.length+' muestras)';}catch(e){$('#recst').textContent='No se pudo copiar';}return;}const a=document.createElement('a');a.href=URL.createObjectURL(csvBlob());a.download=fileName();document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);};
 $('#shareBtn').onclick=async()=>{const f=new File([csvBlob()],fileName(),{type:'text/csv'});try{await navigator.share({files:[f],title:'Log Clio Williams'});}catch(e){}};
 
+// ---------------- logs en el ESP32 ----------------
+async function loadLogs(){
+  if(PREVIEW){$('#logsinfo').textContent='Vista previa: acá se listan los archivos guardados en el ESP32.';$('#logslist').innerHTML=[['log_2026-12-10_1830.csv',184320,0],['log_0003.csv',61440,0]].map(([n,sz])=>logRow(n,sz,0)).join('');return;}
+  try{const r=await fetch('/logs',{cache:'no-store'});const list=await r.json();
+    list.sort((a,b)=>a.name<b.name?1:-1);
+    $('#logsinfo').textContent=list.length?`${list.length} archivo(s) en el ESP32`:'Todavía no hay logs. Se graban solos cuando la ECU transmite (o con el botón Grabar).';
+    $('#logslist').innerHTML=list.map(f=>logRow(f.name,f.size,f.rec)).join('');
+  }catch(e){$('#logsinfo').textContent='No se pudo leer la lista (¿estás conectado al WiFi del ESP32?)';}
+}
+function logRow(n,sz,rec){
+  return `<div class="card" style="margin-bottom:8px"><div><b>${n}</b> <span class="mut">· ${fmtKB(sz)}${rec?' · <span class="bad-txt">grabando</span>':''}</span></div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+   <a href="/logs/download?f=${encodeURIComponent(n)}" download="${n}"><button class="pri">Descargar</button></a>
+   <a href="/logs/download?f=${encodeURIComponent(n)}&view=1" target="_blank"><button>Ver</button></a>
+   <button data-copy="${n}">Copiar</button>
+   <button data-del="${n}" ${rec?'disabled':''}>Borrar</button></div></div>`;
+}
+$('#logslist').addEventListener('click',async ev=>{
+  const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.copy){try{const r=await fetch('/logs/download?f='+encodeURIComponent(b.dataset.copy)+'&view=1');const t=await r.text();await navigator.clipboard.writeText(t);b.textContent='¡Copiado!';setTimeout(()=>b.textContent='Copiar',2000);}catch(e){b.textContent='No se pudo';}}
+  if(b.dataset.del){const n=b.dataset.del;const c=$('#logconfirm');c.style.display='block';c.innerHTML=`¿Borrar <b>${n}</b>? <button class="rec" id="delYes">Sí, borrar</button> <button id="delNo">No</button>`;
+    $('#delNo').onclick=()=>c.style.display='none';
+    $('#delYes').onclick=async()=>{try{await fetch('/logs/delete?f='+encodeURIComponent(n));}catch(e){}c.style.display='none';loadLogs();};}
+});
+$('#logsRefresh').onclick=loadLogs;
+$('#logsDelAll').onclick=()=>{const c=$('#logconfirm');c.style.display='block';c.innerHTML=`¿Borrar <b>todos</b> los logs del ESP32? <button class="rec" id="delYes">Sí, borrar todos</button> <button id="delNo">No</button>`;
+  $('#delNo').onclick=()=>c.style.display='none';$('#delYes').onclick=async()=>{try{await fetch('/logs/delete?all=1');}catch(e){}c.style.display='none';loadLogs();};};
+document.querySelector('nav button[data-p=logs]').addEventListener('click',loadLogs);
+// hora del celular para nombrar los logs (AAAA-MM-DD_HHMM, hora local)
+function sendTime(){if(PREVIEW)return;const d=new Date(),z=n=>String(n).padStart(2,'0');fetch(`/time?t=${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}`).catch(()=>{});}
+sendTime();setInterval(sendTime,30000);
+
 // ---------------- config ----------------
 $('#cfgSave').onclick=async()=>{
   const q=`invert=${$('#cfgInvert').checked?1:0}&rawdump=${$('#cfgRawDump').checked?1:0}`;
   try{const r=await fetch('/config?'+q);alert(r.ok?'Guardado. La línea se reconfiguró.':'Error al guardar');}catch(e){alert('No se pudo hablar con el ESP32');}
 };
 $('#cfgReboot').onclick=async()=>{try{await fetch('/reboot');}catch(e){}};
-$('#cfgAutoRec').checked=localStorage.getItem('autorec')==='1';
-$('#cfgAutoRec').onchange=()=>localStorage.setItem('autorec',$('#cfgAutoRec').checked?'1':'0');
-async function loadConfig(){if(PREVIEW){$('#fwinfo').textContent='Vista previa fuera del auto: la configuración se aplica cuando se abre desde el ESP32.';return;}try{const r=await fetch('/config');const c=await r.json();$('#cfgInvert').checked=!!c.invert;$('#cfgRawDump').checked=!!c.rawdump;$('#fwinfo').textContent=`Firmware ${c.fw} · ${c.ip} · pin RX ${c.rxpin}`;}catch(e){}}
+$('#cfgSaveRec').onclick=async()=>{
+  if(PREVIEW){$('#cfgSaveRec').textContent='Guardado (vista previa)';return;}
+  try{const r=await fetch(`/config?autorec=${$('#cfgAutoRec').checked?1:0}&hz=${$('#cfgHz').value}`);$('#cfgSaveRec').textContent=r.ok?'Guardado':'Error';}catch(e){$('#cfgSaveRec').textContent='No se pudo hablar con el ESP32';}
+  setTimeout(()=>$('#cfgSaveRec').textContent='Guardar',2000);
+};
+async function loadConfig(){if(PREVIEW){$('#fwinfo').textContent='Vista previa fuera del auto: la configuración se aplica cuando se abre desde el ESP32.';return;}try{const r=await fetch('/config');const c=await r.json();$('#cfgInvert').checked=!!c.invert;$('#cfgRawDump').checked=!!c.rawdump;$('#cfgAutoRec').checked=c.autorec!==0;if(c.hz)$('#cfgHz').value=String(c.hz);$('#fwinfo').textContent=`Firmware ${c.fw} · ${c.ip} · pin RX ${c.rxpin}`;}catch(e){}}
 
 // ---------------- demo ----------------
 $('#demoBtn').onclick=()=>{demo=!demo;$('#demoBtn').className=demo?'rec':'';if(!demo){hist=[];}};
@@ -331,7 +388,7 @@ function demoData(){
   const lambda=warm>0.8?(Math.sin(t*6)>0?780:150)+Math.round(40*Math.random()):450;
   const raw=['FF','00','72','04',(tps<2?'08':(tps>95?'20':'00')),(warm>0.8?'0B':'03'),hx(Math.round(map/4)),'00','00',hx(Math.round(tps*2.55)),'00','00','00','00',hx(Math.round(10+tps/5)),'00','00','00','00','00','00',hx(Math.round(((20+70*warm)+40)*1.6)),hx(Math.round(62*1.6)),hx(Math.round((14-8)*32)),hx(Math.round(lambda/6)),'4C','20','00',hx((~Math.round(1010/4))&255),'00','80','00','00','00','00'];
   const per=Math.round(15000000/rpm);raw[7]=hx(per&255);raw[8]=hx(per>>8);
-  return {alive:1,sync:1,fps:12,errs:0,frames:Math.round(t*12),len:35,complete:1,bps:450,prog:0x72,calib:0x04,
+  return {alive:1,sync:1,fps:12,errs:0,rec:0,recfile:'',recrows:0,free:1400000,total:1500000,frames:Math.round(t*12),len:35,complete:1,bps:450,prog:0x72,calib:0x04,
     rpm,tps,adv:Math.round(10+tps/5),map,lambda,inj:2.5+tps*0.08,agua:20+70*warm,aire:28,batt:13.9+0.2*Math.sin(t),idle:30-warm*8,idle_per:32,knock:0,knock_delay:0,atmos:1010,afr:128,spd:Math.round(tps*1.1),
     in:(tps<2?0x08:0)|(tps>95?0x20:0),out:(warm>0.8?0x0B:0x03),f0:0,f1:0,f2:0,f3:0,f4:0,fug:0,raw:raw.join('')};
 }
@@ -346,13 +403,11 @@ async function tick(){
   }
   last=d;
   if(d.sync){hist.push({t:Date.now(),rpm:d.rpm,tps:d.tps,adv:d.adv,map:d.map,lambda:d.lambda,agua:d.agua,inj:d.inj});const t0=Date.now()-HIST_SEC*1000;while(hist.length&&hist[0].t<t0)hist.shift();
-    if(!rec&&!autoRecDone&&$('#cfgAutoRec').checked){autoRecDone=true;$('#recBtn').click();}
     recSample(d);}
   render(d);
   if($('#p-graficos').classList.contains('on'))drawChart();
   setTimeout(tick,POLL_MS);
 }
-$('#hzTxt').textContent=Math.round(1000/POLL_MS);
 loadConfig();tick();
 if(PREVIEW||location.search.indexOf('demo')>=0)$('#demoBtn').click();
 })();

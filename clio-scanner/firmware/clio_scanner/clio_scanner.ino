@@ -21,15 +21,18 @@
  */
 
 #include <DNSServer.h>
+#include <FS.h>
+#include <LittleFS.h>
 #include <Preferences.h>
 #include <WebServer.h>
 #include <WiFi.h>
+#include <vector>
 
 #include "fenix3.h"
 #include "index_html.h"
 
 // ---------------------------------------------------------------- config ----
-#define FW_VERSION "0.1.0"
+#define FW_VERSION "0.2.0"
 #define PIN_KLINE_RX 16
 #define PIN_LED 2
 #define KLINE_BAUD 62500
@@ -52,6 +55,19 @@ static uint32_t frames_this_sec = 0, bytes_this_sec = 0;
 static uint32_t fps = 0, bps = 0, sec_mark = 0;
 static bool cfg_invert = false;
 static bool cfg_rawdump = false;
+static bool cfg_autorec = true;   // grabar solo cuando la ECU transmite
+static uint32_t cfg_rec_hz = 5;   // muestras por segundo en el log
+
+// ---- grabacion de logs en la flash del ESP32 (LittleFS) ----
+static File log_file;
+static bool rec_on = false;
+static bool rec_auto_started = false;
+static String rec_name;
+static uint32_t rec_rows = 0, rec_last_ms = 0, rec_flush_ms = 0, rec_start_ms = 0;
+static char phone_time[24] = "";       // "AAAA-MM-DD_HHMM" que manda el tablero
+static uint32_t phone_time_ms = 0;
+static bool fs_ok = false;
+#define REC_MIN_FREE 32768
 
 static void start_kline() {
   ECU.end();
@@ -66,14 +82,105 @@ static void load_config() {
   prefs.begin("clio", false);
   cfg_invert = prefs.getBool("invert", false);
   cfg_rawdump = prefs.getBool("rawdump", false);
+  cfg_autorec = prefs.getBool("autorec", true);
+  cfg_rec_hz = prefs.getUInt("rechz", 5);
+  if (cfg_rec_hz < 1) cfg_rec_hz = 1;
+  if (cfg_rec_hz > 20) cfg_rec_hz = 20;
 }
 
 static void save_config() {
   prefs.putBool("invert", cfg_invert);
   prefs.putBool("rawdump", cfg_rawdump);
+  prefs.putBool("autorec", cfg_autorec);
+  prefs.putUInt("rechz", cfg_rec_hz);
 }
 
 static bool synced_now() { return last_len > 0 && (millis() - last_frame_ms) < 1500; }
+
+// ------------------------------------------------------------ grabacion ----
+static size_t fs_free() { return fs_ok ? (LittleFS.totalBytes() - LittleFS.usedBytes()) : 0; }
+
+static bool name_ok(const String &n) {
+  if (n.length() < 5 || n.length() > 40 || !n.endsWith(".csv")) return false;
+  for (size_t i = 0; i < n.length(); i++) {
+    char c = n[i];
+    if (!(isalnum((unsigned char)c) || c == '_' || c == '-' || c == '.')) return false;
+  }
+  return n.indexOf("..") < 0;
+}
+
+static const char *CSV_HEADER =
+    "t_ms,hora,rpm,tps,adv,map,inj,lambda,agua,aire,batt,idle,idle_per,knock,knock_delay,atmos,afr,spd,in,out,"
+    "f0,f1,f2,f3,f4,fug,prog,calib,len,raw\n";
+
+static bool rec_start(bool automatic) {
+  if (rec_on || !fs_ok) return false;
+  if (fs_free() < REC_MIN_FREE) { Serial.println("[log] sin espacio, no se graba"); return false; }
+  char name[48];
+  if (phone_time[0] && (millis() - phone_time_ms) < 3600000UL) {
+    snprintf(name, sizeof(name), "/log_%s.csv", phone_time);
+    phone_time[0] = 0; // usar una sola vez (el tablero manda la hora cada 30 s)
+  } else {
+    uint32_t n = prefs.getUInt("lognum", 0) + 1;
+    prefs.putUInt("lognum", n);
+    snprintf(name, sizeof(name), "/log_%04lu.csv", (unsigned long)n);
+  }
+  if (LittleFS.exists(name)) LittleFS.remove(name);
+  log_file = LittleFS.open(name, FILE_WRITE);
+  if (!log_file) { Serial.printf("[log] no se pudo crear %s\n", name); return false; }
+  log_file.print(CSV_HEADER);
+  rec_on = true;
+  rec_auto_started = automatic;
+  rec_name = String(name + 1);
+  rec_rows = 0;
+  rec_last_ms = 0;
+  rec_start_ms = millis();
+  rec_flush_ms = millis();
+  Serial.printf("[log] grabando en %s (%s)\n", name, automatic ? "auto" : "manual");
+  return true;
+}
+
+static void rec_stop() {
+  if (!rec_on) return;
+  log_file.flush();
+  log_file.close();
+  rec_on = false;
+  Serial.printf("[log] cerrado %s: %lu filas\n", rec_name.c_str(), (unsigned long)rec_rows);
+}
+
+// Escribe una fila con la ultima trama. Se llama al recibir cada trama; respeta cfg_rec_hz.
+static void rec_row() {
+  if (!rec_on) return;
+  uint32_t now = millis();
+  if (rec_last_ms && (now - rec_last_ms) < (1000 / cfg_rec_hz)) return;
+  rec_last_ms = now;
+  static char raw[FENIX_MAX_FRAME * 2 + 1];
+  int p = 0;
+  for (int i = 0; i < last_len; i++) p += snprintf(raw + p, sizeof(raw) - p, "%02X", last_frame[i]);
+  raw[p] = 0;
+  static char row[700];
+  snprintf(row, sizeof(row),
+           "%lu,,%d,%.1f,%d,%d,%.2f,%d,%.1f,%.1f,%.2f,%.1f,%u,%u,%u,%d,%u,%d,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%d,%s\n",
+           (unsigned long)(now - rec_start_ms), data.rpm, data.throttle_pct, data.advance_deg, data.map_mbar,
+           data.injection_us / 1000.0f, data.lambda_mv, data.temp_water_c, data.temp_air_c, data.batt_v,
+           data.idle_pct, data.idle_period, data.knock, data.knock_delay, data.atmos_mbar, data.afr_correction,
+           data.speed_kmh, data.in_flags, data.out_flags, data.fault0, data.fault1, data.fault2, data.fault3,
+           data.fault4, data.fault_fugitive, data.program_vrsn, data.calib_vrsn, last_len, raw);
+  log_file.print(row);
+  rec_rows++;
+  if (now - rec_flush_ms > 2000) {
+    log_file.flush();
+    rec_flush_ms = now;
+    if (fs_free() < REC_MIN_FREE) { Serial.println("[log] flash llena, se detiene la grabacion"); rec_stop(); }
+  }
+}
+
+// Grabacion automatica: arranca cuando hay sincronismo, para a los 60 s sin señal.
+static void rec_auto_tick() {
+  if (!cfg_autorec) return;
+  if (!rec_on && synced_now()) rec_start(true);
+  else if (rec_on && rec_auto_started && last_len > 0 && (millis() - last_frame_ms) > 60000UL) rec_stop();
+}
 
 // LED de estado: en el ESP32-S3 DevKitC es un LED RGB direccionable (GPIO48);
 // en el ESP32 clasico es un LED comun en GPIO2.
@@ -100,7 +207,7 @@ static void handle_root() {
 }
 
 static void handle_data() {
-  static char buf[1400];
+  static char buf[1600];
   static char raw[FENIX_MAX_FRAME * 2 + 1];
   int p = 0;
   for (int i = 0; i < last_len; i++) p += snprintf(raw + p, sizeof(raw) - p, "%02X", last_frame[i]);
@@ -112,13 +219,15 @@ static void handle_data() {
       "\"prog\":%u,\"calib\":%u,\"rpm\":%d,\"tps\":%.1f,\"adv\":%d,\"map\":%d,\"inj\":%.2f,"
       "\"lambda\":%d,\"agua\":%.1f,\"aire\":%.1f,\"batt\":%.2f,\"idle\":%.1f,\"idle_per\":%u,"
       "\"knock\":%u,\"knock_delay\":%u,\"atmos\":%d,\"afr\":%u,\"spd\":%d,\"in\":%u,\"out\":%u,"
-      "\"f0\":%u,\"f1\":%u,\"f2\":%u,\"f3\":%u,\"f4\":%u,\"fug\":%u,\"t\":%lu,\"raw\":\"%s\"}",
+      "\"f0\":%u,\"f1\":%u,\"f2\":%u,\"f3\":%u,\"f4\":%u,\"fug\":%u,\"t\":%lu,"
+      "\"rec\":%d,\"recfile\":\"%s\",\"recrows\":%lu,\"free\":%lu,\"total\":%lu,\"raw\":\"%s\"}",
       synced_now() ? 1 : 0, fps, bps, sync_state.sync_errors, sync_state.frames, last_len, data.complete,
       data.program_vrsn, data.calib_vrsn, data.rpm, data.throttle_pct, data.advance_deg, data.map_mbar,
       data.injection_us / 1000.0f, data.lambda_mv, data.temp_water_c, data.temp_air_c, data.batt_v,
       data.idle_pct, data.idle_period, data.knock, data.knock_delay, data.atmos_mbar, data.afr_correction,
       data.speed_kmh, data.in_flags, data.out_flags, data.fault0, data.fault1, data.fault2, data.fault3,
-      data.fault4, data.fault_fugitive, (unsigned long)millis(), raw);
+      data.fault4, data.fault_fugitive, (unsigned long)millis(), rec_on ? 1 : 0, rec_on ? rec_name.c_str() : "",
+      (unsigned long)rec_rows, (unsigned long)fs_free(), (unsigned long)(fs_ok ? LittleFS.totalBytes() : 0), raw);
   (void)n;
   server.sendHeader("Cache-Control", "no-cache");
   server.sendHeader("Access-Control-Allow-Origin", "*");
@@ -129,11 +238,96 @@ static void handle_config() {
   bool changed = false;
   if (server.hasArg("invert")) { cfg_invert = server.arg("invert") == "1"; changed = true; }
   if (server.hasArg("rawdump")) { cfg_rawdump = server.arg("rawdump") == "1"; changed = true; }
-  if (changed) { save_config(); start_kline(); }
-  char buf[200];
-  snprintf(buf, sizeof(buf), "{\"invert\":%d,\"rawdump\":%d,\"fw\":\"%s\",\"ip\":\"%s\",\"rxpin\":%d,\"baud\":%d}",
-           cfg_invert, cfg_rawdump, FW_VERSION, WiFi.softAPIP().toString().c_str(), PIN_KLINE_RX, KLINE_BAUD);
+  bool line_changed = changed;
+  if (server.hasArg("autorec")) { cfg_autorec = server.arg("autorec") == "1"; changed = true; }
+  if (server.hasArg("hz")) { int h = server.arg("hz").toInt(); if (h >= 1 && h <= 20) { cfg_rec_hz = h; changed = true; } }
+  if (changed) save_config();
+  if (line_changed) start_kline();
+  char buf[260];
+  snprintf(buf, sizeof(buf),
+           "{\"invert\":%d,\"rawdump\":%d,\"autorec\":%d,\"hz\":%u,\"fw\":\"%s\",\"ip\":\"%s\",\"rxpin\":%d,\"baud\":%d}",
+           cfg_invert, cfg_rawdump, cfg_autorec, (unsigned)cfg_rec_hz, FW_VERSION, WiFi.softAPIP().toString().c_str(),
+           PIN_KLINE_RX, KLINE_BAUD);
   server.send(200, "application/json", buf);
+}
+
+// /rec            -> estado
+// /rec?start=1    -> empezar a grabar (manual)
+// /rec?stop=1     -> detener
+static void handle_rec() {
+  if (server.hasArg("start")) rec_start(false);
+  if (server.hasArg("stop")) rec_stop();
+  char buf[200];
+  snprintf(buf, sizeof(buf), "{\"on\":%d,\"file\":\"%s\",\"rows\":%lu,\"free\":%lu,\"total\":%lu}", rec_on ? 1 : 0,
+           rec_on ? rec_name.c_str() : "", (unsigned long)rec_rows, (unsigned long)fs_free(),
+           (unsigned long)(fs_ok ? LittleFS.totalBytes() : 0));
+  server.send(200, "application/json", buf);
+}
+
+// /time?t=AAAA-MM-DD_HHMM  -> el tablero manda la hora del celular para nombrar los logs
+static void handle_time() {
+  String t = server.arg("t");
+  if (t.length() >= 10 && t.length() < sizeof(phone_time)) {
+    bool ok = true;
+    for (size_t i = 0; i < t.length(); i++) if (!(isalnum((unsigned char)t[i]) || t[i] == '-' || t[i] == '_')) ok = false;
+    if (ok) { strncpy(phone_time, t.c_str(), sizeof(phone_time) - 1); phone_time_ms = millis(); }
+  }
+  server.send(200, "text/plain", "ok");
+}
+
+// /logs -> lista JSON de archivos grabados
+static void handle_logs() {
+  String out = "[";
+  if (fs_ok) {
+    File root = LittleFS.open("/");
+    File f = root.openNextFile();
+    bool first = true;
+    while (f) {
+      String n = String(f.name());
+      if (n.startsWith("/")) n = n.substring(1);
+      if (n.endsWith(".csv")) {
+        if (!first) out += ",";
+        first = false;
+        out += "{\"name\":\"" + n + "\",\"size\":" + String((unsigned long)f.size()) +
+               ",\"rec\":" + String((rec_on && n == rec_name) ? 1 : 0) + "}";
+      }
+      f = root.openNextFile();
+    }
+  }
+  out += "]";
+  server.send(200, "application/json", out);
+}
+
+// /logs/download?f=nombre.csv -> el archivo como descarga normal
+static void handle_log_download() {
+  String n = server.arg("f");
+  if (!name_ok(n) || !LittleFS.exists("/" + n)) { server.send(404, "text/plain", "no existe"); return; }
+  if (rec_on && n == rec_name) log_file.flush();
+  File f = LittleFS.open("/" + n, FILE_READ);
+  if (!f) { server.send(500, "text/plain", "error"); return; }
+  bool view = server.hasArg("view");
+  server.sendHeader("Content-Disposition", String(view ? "inline" : "attachment") + "; filename=\"" + n + "\"");
+  server.sendHeader("Cache-Control", "no-cache");
+  server.streamFile(f, view ? "text/plain; charset=utf-8" : "text/csv");
+  f.close();
+}
+
+// /logs/delete?f=nombre.csv   /logs/delete?all=1
+static void handle_log_delete() {
+  if (server.hasArg("all")) {
+    rec_stop();
+    File root = LittleFS.open("/");
+    File f = root.openNextFile();
+    std::vector<String> names;
+    while (f) { names.push_back(String(f.name())); f = root.openNextFile(); }
+    for (auto &n : names) { String p = n.startsWith("/") ? n : "/" + n; if (p.endsWith(".csv")) LittleFS.remove(p); }
+    server.send(200, "text/plain", "ok");
+    return;
+  }
+  String n = server.arg("f");
+  if (!name_ok(n)) { server.send(400, "text/plain", "nombre invalido"); return; }
+  if (rec_on && n == rec_name) rec_stop();
+  server.send(LittleFS.remove("/" + n) ? 200 : 404, "text/plain", "ok");
 }
 
 static void handle_reboot() {
@@ -158,6 +352,9 @@ void setup() {
 #endif
 
   load_config();
+  fs_ok = LittleFS.begin(true);
+  Serial.printf("[fs] LittleFS %s, libre %lu de %lu bytes\n", fs_ok ? "ok" : "ERROR",
+                (unsigned long)fs_free(), (unsigned long)(fs_ok ? LittleFS.totalBytes() : 0));
   start_kline();
 
   WiFi.mode(WIFI_AP);
@@ -170,6 +367,11 @@ void setup() {
   server.on("/index.html", handle_root);
   server.on("/data.json", handle_data);
   server.on("/config", handle_config);
+  server.on("/rec", handle_rec);
+  server.on("/time", handle_time);
+  server.on("/logs", handle_logs);
+  server.on("/logs/download", handle_log_download);
+  server.on("/logs/delete", handle_log_delete);
   server.on("/reboot", handle_reboot);
   server.onNotFound(handle_not_found);
   server.begin();
@@ -190,6 +392,7 @@ void loop() {
       last_frame_ms = millis();
       frames_this_sec++;
       fenix3_decode(out, n, &data);
+      rec_row();
       if (cfg_rawdump) {
         Serial.printf("[%d]", n);
         for (int i = 0; i < n; i++) Serial.printf(" %02X", out[i]);
@@ -206,9 +409,11 @@ void loop() {
     bps = bytes_this_sec;
     frames_this_sec = 0;
     bytes_this_sec = 0;
+    rec_auto_tick();
     if (!cfg_rawdump)
-      Serial.printf("[estado] sync=%d tramas/s=%u bytes/s=%u err=%u rpm=%d tps=%.0f agua=%.0f\n",
-                    synced_now(), fps, bps, sync_state.sync_errors, data.rpm, data.throttle_pct, data.temp_water_c);
+      Serial.printf("[estado] sync=%d tramas/s=%u bytes/s=%u err=%u rpm=%d tps=%.0f agua=%.0f rec=%d filas=%lu\n",
+                    synced_now(), fps, bps, sync_state.sync_errors, data.rpm, data.throttle_pct, data.temp_water_c,
+                    rec_on, (unsigned long)rec_rows);
   }
   static bool led_state = false;
   if (synced_now()) { if (!led_state) { led_set(true); led_state = true; } }

@@ -113,18 +113,29 @@ Con el ESP32 enchufado por USB:
 sincroniza, es casi seguro la polaridad. Si llegan 0 bytes/s, revisá el pin 9,
 la masa y el transistor.
 
-### 5. Grabar un log y mandármelo
+### 5. Los logs y cómo mandármelos
 
-1. Tocá **● Grabar** antes de arrancar (o activá "grabar automáticamente" en
-   Config). Lo ideal para un primer análisis: arrancar en frío, dejarlo en
-   ralentí hasta que llegue a temperatura, un par de acelerones en vacío y
-   10 minutos de manejo normal con algún tramo a fondo en 2ª o 3ª.
-2. Tocá **■ Detener** y después **Descargar CSV** o **Compartir** (manda el
-   archivo por WhatsApp/Drive/lo que sea).
-3. Subí el CSV a la carpeta `clio-scanner/logs/` de este repositorio (desde
-   GitHub: "Add file" → "Upload files") y avisale a Claude en una sesión
-   nueva. Claude lo lee, lo pasa por `tools/analizar_log.py` y lo revisa a
-   mano.
+Los logs se graban **en la memoria del ESP32**, no en el celular, y quedan
+guardados aunque se apague todo. Por defecto graba solo: arranca cuando la
+ECU empieza a transmitir (llave en contacto) y se corta a los 60 segundos
+sin señal. Cada viaje es un archivo. También podés grabar a mano con el
+botón **● Grabar** del tablero. Con 5 muestras por segundo entran unos 40
+minutos de grabación; cuando se llena, deja de grabar y hay que borrar.
+
+Lo ideal para un primer análisis: arrancar en frío, dejarlo en ralentí hasta
+que llegue a temperatura, un par de acelerones en vacío y 10 minutos de
+manejo normal con algún tramo a fondo en 2ª o 3ª.
+
+Para bajarlos: pestaña **Logs** del tablero, botón **Descargar** en cada
+archivo. Si el navegador abre una pestaña en blanco, es porque entraste por
+la ventanita que abre sola el WiFi: cerrala y entrá a `192.168.4.1` desde
+Chrome. También se pueden bajar desde una notebook conectada al WiFi del
+ESP32. El botón **Copiar** deja el contenido en el portapapeles para pegarlo
+en un mensaje.
+
+Después subí el CSV a la carpeta `clio-scanner/logs/` de este repositorio
+(desde GitHub: "Add file" → "Upload files") o pegalo en el chat, y avisale a
+Claude. Claude lo pasa por `tools/analizar_log.py` y lo revisa a mano.
 
 También podés correr el analizador vos: `python3 tools/analizar_log.py logs/archivo.csv`.
 
