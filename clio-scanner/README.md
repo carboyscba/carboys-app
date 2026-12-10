@@ -21,7 +21,7 @@ Ficha 12 pines ──pin 9 (datos)──► adaptador de nivel (1 transistor) �
 | Carpeta / archivo | Qué es |
 |---|---|
 | `firmware/clio_scanner/` | Código del ESP32 (Arduino). `fenix3.h` decodifica las tramas, `clio_scanner.ino` hace WiFi + web. |
-| `firmware/bin/` | Binario ya compilado, listo para grabar sin instalar nada. |
+| `firmware/bin/` | Binarios ya compilados, listos para grabar sin instalar nada: `clio_scanner_esp32s3_merged.bin` para **ESP32-S3** y `clio_scanner_esp32_merged.bin` para el ESP32 clásico. |
 | `dashboard/index.html` | El tablero web (se incrusta en el firmware con `tools/build_web.py`). Se puede abrir en la PC con `?demo=1` para verlo con datos simulados. |
 | `tools/analizar_log.py` | Analiza un CSV grabado y escribe un informe con lo que está bien y lo que está mal. |
 | `tests/test_parser.cpp` | Tests del decodificador (pasan, incluso con una grabación real de una ECU Fenix). |
@@ -70,8 +70,10 @@ masa del ESP32 haya 3,3 V con la entrada al aire (pull-up funcionando).
 1. Conectá el ESP32 por USB a la PC y abrí Chrome o Edge en
    <https://espressif.github.io/esptool-js/>.
 2. Baudrate 460800, botón **Connect**, elegí el puerto del ESP32.
-3. En "Flash Address" poné `0x0` y elegí el archivo
-   `firmware/bin/clio_scanner_esp32_merged.bin`.
+3. Fijate qué chip detectó la página (dice "Chip is ESP32-S3" o "Chip is
+   ESP32"). En "Flash Address" poné `0x0` y elegí el archivo que corresponde:
+   `firmware/bin/clio_scanner_esp32s3_merged.bin` para el S3, o
+   `firmware/bin/clio_scanner_esp32_merged.bin` para el clásico.
 4. **Program**. Cuando termine, desconectá y volvé a conectar el ESP32.
 
 Si la placa no entra en modo de grabación, mantené apretado el botón
@@ -79,7 +81,8 @@ Si la placa no entra en modo de grabación, mantené apretado el botón
 
 **Opción para modificar el código:** Arduino IDE 2.x, instalar el paquete de
 placas "esp32" de Espressif (Boards Manager), abrir
-`firmware/clio_scanner/clio_scanner.ino`, placa "ESP32 Dev Module", Upload.
+`firmware/clio_scanner/clio_scanner.ino`, placa "ESP32S3 Dev Module" (o "ESP32
+Dev Module" para el clásico), Upload.
 Si tocás `dashboard/index.html`, correr antes `python3 tools/build_web.py`.
 
 ### 3. Prueba de mesa (5 minutos)
@@ -98,8 +101,9 @@ Con el ESP32 enchufado por USB:
    **pin 9** a la entrada del adaptador y **pin 6** (+12 V) a la resistencia R4 (ver numeración en `docs/CIRCUITO.md`;
    mandame foto de tu ficha si tiene otra forma).
 2. Alimentá el ESP32 con el cargador USB del encendedor.
-3. Llave en contacto (sin arrancar). El LED azul de la placa tiene que pasar
-   de titilar a quedar **fijo**: eso es sincronismo con la ECU.
+3. Llave en contacto (sin arrancar). El LED de la placa tiene que pasar de
+   titilar a quedar **fijo** (en el S3 es el LED RGB: titila rojo/azul sin
+   señal y queda verde fijo con sincronismo). Eso es sincronismo con la ECU.
 4. En el celular, el punto pasa a verde y aparecen tensión de batería,
    temperaturas y presión atmosférica. Todavía sin RPM, obvio.
 5. Arrancá. RPM, MAP, lambda, avance, etc. tienen que moverse.

@@ -11,12 +11,13 @@
  *      (dashboard/index.html incrustado en index_html.h) en http://192.168.4.1
  *   4. Expone /data.json con la ultima trama decodificada + cruda.
  *
- * Placa: "ESP32 Dev Module" (ESP32 clasico, WROOM). Compila tambien en
- * ESP32-S3 cambiando PIN_KLINE_RX a un pin libre.
+ * Placas: "ESP32 Dev Module" (ESP32 clasico, WROOM) y "ESP32S3 Dev Module"
+ * (ESP32-S3 DevKitC). El mismo codigo compila para las dos.
  *
  * Pines por defecto:
- *   GPIO16 (RX2)  <- salida del adaptador de nivel (señal de la ECU)
- *   GPIO2         -> LED de la placa: titila sin señal, fijo con sincronismo
+ *   GPIO16        <- salida del adaptador de nivel (señal de la ECU)
+ *   LED           -> ESP32 clasico: LED azul en GPIO2. ESP32-S3: LED RGB de
+ *                    la placa (GPIO48). Titila sin señal, fijo con sincronismo.
  */
 
 #include <DNSServer.h>
@@ -73,6 +74,24 @@ static void save_config() {
 }
 
 static bool synced_now() { return last_len > 0 && (millis() - last_frame_ms) < 1500; }
+
+// LED de estado: en el ESP32-S3 DevKitC es un LED RGB direccionable (GPIO48);
+// en el ESP32 clasico es un LED comun en GPIO2.
+static void led_set(bool on) {
+#ifdef RGB_BUILTIN
+  if (on) rgbLedWrite(RGB_BUILTIN, 0, 24, 0);   // verde fijo = sincronizado
+  else rgbLedWrite(RGB_BUILTIN, 0, 0, 0);
+#else
+  digitalWrite(PIN_LED, on ? HIGH : LOW);
+#endif
+}
+static void led_blink(uint32_t now) {
+#ifdef RGB_BUILTIN
+  rgbLedWrite(RGB_BUILTIN, ((now / 250) % 2) ? 24 : 0, 0, ((now / 250) % 2) ? 0 : 12); // rojo/azul = sin señal
+#else
+  digitalWrite(PIN_LED, (now / 250) % 2);
+#endif
+}
 
 // ------------------------------------------------------------- handlers ----
 static void handle_root() {
@@ -134,7 +153,9 @@ void setup() {
   Serial.begin(USB_BAUD);
   delay(200);
   Serial.printf("\n[clio-scanner] firmware %s\n", FW_VERSION);
+#ifndef RGB_BUILTIN
   pinMode(PIN_LED, OUTPUT);
+#endif
 
   load_config();
   start_kline();
@@ -189,8 +210,9 @@ void loop() {
       Serial.printf("[estado] sync=%d tramas/s=%u bytes/s=%u err=%u rpm=%d tps=%.0f agua=%.0f\n",
                     synced_now(), fps, bps, sync_state.sync_errors, data.rpm, data.throttle_pct, data.temp_water_c);
   }
-  if (synced_now()) digitalWrite(PIN_LED, HIGH);
-  else digitalWrite(PIN_LED, (now / 250) % 2);
+  static bool led_state = false;
+  if (synced_now()) { if (!led_state) { led_set(true); led_state = true; } }
+  else { led_state = false; led_blink(now); }
 
   // 3. Red
   dns.processNextRequest();
