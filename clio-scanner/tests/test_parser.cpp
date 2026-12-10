@@ -1,6 +1,7 @@
 // Tests de PC para fenix3.h: sincronismo, escape FF FF y formulas.
 // Compilar y correr:  g++ -std=c++17 -Wall -o /tmp/test_parser tests/test_parser.cpp && /tmp/test_parser
 #include "../firmware/clio_scanner/fenix3.h"
+#include "../firmware/clio_scanner/tacho.h"
 
 #include <cmath>
 #include <cstdio>
@@ -136,6 +137,60 @@ int main() {
     fenix3_decode(fr.data(), fr.size(), &dd);
     CHECK(fenix_validate(&v, fr.data(), fr.size(), &dd, 1200) == 1, "trama normal aceptada despues");
     CHECK(v.rejected == 7 && v.accepted == 5, "contadores: 4 aprendizaje + 3 rechazos, 5 aceptadas");
+  }
+
+  // --- Test 5: cuentavueltas con rebotes de bobina despues de cada chispa ---
+  {
+    // sim(): 3 s de chispas (2 por vuelta). Despues de cada chispa, flancos de
+    // rebote a los tiempos de ring[] que caigan antes de max_frac del periodo.
+    // keep_every = 2 simula un cable que pierde una de cada dos chispas.
+    auto sim = [](int rpm, int ecu_rpm, double max_frac, int keep_every, unsigned *ign) {
+      tacho_t t; tacho_init(&t);
+      if (ecu_rpm) tacho_set_ref(&t, ecu_rpm, 2);
+      double period_us = 60e6 / (rpm * 2.0), ts = 1000;
+      int n = (int)(3e6 / period_us);
+      uint32_t base = 0;
+      for (int i = 0; i < n; i++) {
+        base = (uint32_t)ts;
+        ts += period_us;
+        if (i % keep_every) continue;
+        tacho_edge(&t, base);
+        const double ring[] = {1600, 1900, 2300, 2600};
+        for (double r : ring) if (r < period_us * max_frac) tacho_edge(&t, base + (uint32_t)r);
+        if (i == n / 2) tacho_take_rpm(&t, base, 2); // descarta el arranque
+      }
+      if (ign) *ign = t.ignored;
+      return tacho_take_rpm(&t, base, 2);
+    };
+    const int rpms[] = {800, 1500, 3000, 3500, 4500, 6000, 7000};
+    for (int rpm : rpms) {
+      unsigned ign = 0;
+      int m = sim(rpm, rpm, 0.5, 1, &ign);  // con referencia de la ECU, rebote largo
+      double err = std::fabs(m - rpm) / rpm;
+      printf("tacho %4d rpm -> medido %4d (%.1f %%), rebotes ignorados %u\n", rpm, m, err * 100, ign);
+      CHECK(err < 0.01, "con rpm de la ECU: mide bien pese a rebotes largos");
+      int m2 = sim(rpm, 0, 0.35, 1, nullptr); // sin ECU, rebote normal
+      CHECK(std::fabs(m2 - rpm) / rpm < 0.01, "sin ECU: mide bien con rebote normal");
+    }
+    // Cable que pierde una de cada dos chispas a 5000 rpm: debe medir ~2500,
+    // aunque la ECU diga 5000 (la referencia no tapa la falla).
+    int half = sim(5000, 5000, 0.5, 2, nullptr);
+    printf("tacho con pulsos perdidos: ECU 5000 -> cable %d\n", half);
+    CHECK(half >= 2450 && half <= 2550, "pulsos perdidos se ven como rpm de menos");
+    // Arranque enganchado a un rebote (sin ECU): se corrige solo
+    tacho_t t; tacho_init(&t);
+    double period_us = 60e6 / (2000 * 2.0);
+    uint32_t ts = 5000;
+    tacho_edge(&t, ts + 1700);
+    for (int i = 1; i < 40; i++) {
+      uint32_t bb = ts + (uint32_t)(i * period_us);
+      tacho_edge(&t, bb);
+      tacho_edge(&t, bb + 1700);
+      if (i == 10) tacho_take_rpm(&t, bb, 2);
+    }
+    int r = tacho_take_rpm(&t, ts + (uint32_t)(39 * period_us), 2);
+    CHECK(r >= 1980 && r <= 2020, "se re-engancha a la chispa real despues de arrancar en un rebote");
+    CHECK(tacho_take_rpm(&t, ts + (uint32_t)(39 * period_us) + 600000, 2) == 0, "sin chispas = 0 rpm");
   }
   if (fails == 0) printf("OK: todos los tests pasaron\n");
   return fails ? 1 : 0;

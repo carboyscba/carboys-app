@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clio Williams · Cuentavueltas que no pasa de 3500</title>
+<meta name="claude:search" content="Guía interactiva para diagnosticar y reparar el cuentavueltas de una Renault Clio Williams (Clio 16S) que no sube de 3500 rpm aunque el motor gira más. Recorre la señal desde la computadora Fenix 3B (pin 27) al módulo de potencia de encendido (AEI, borna C), los empalmes R67 y R107, hasta el pin 8 del conector de 13 vías del tablero (cable rosa), con alimentación +12 V (cable amarillo) y masa (cable negro). Pruebas paso a paso con multímetro y con una sonda en el ESP32 que compara las rpm del cable con las de la computadora.">
+<style>
+:root{--bg:#0b0f14;--card:#121a23;--line:#223042;--txt:#e6edf3;--mut:#8b9bb0;--acc:#4da3ff;--ok:#3ddc84;--yel:#ffd60a;--red:#ff4d4d;--org:#ff8c42;--pink:#ff6ec7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:14px 16px 6px}
+h1{font-size:20px;margin:0}
+h1 small{color:var(--pink)}
+.sub{color:var(--mut);font-size:14px;margin:4px 0 0}
+main{max-width:1000px;margin:0 auto;padding:0 10px 60px}
+.stage{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;position:relative;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.stage.zoom svg{min-width:1000px}
+@media (max-width:700px){.stage svg{min-width:860px}}
+svg{width:100%;height:auto;display:block;touch-action:manipulation}
+.ctrl{display:flex;gap:8px;align-items:center;margin:10px 0;flex-wrap:wrap}
+button{background:#1a2634;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px;cursor:pointer}
+button.pri{background:var(--acc);color:#001a33;border-color:var(--acc);font-weight:700}
+button:disabled{opacity:.4}
+.prog{flex:1;height:8px;background:#1a2634;border-radius:99px;overflow:hidden;min-width:80px}
+.prog i{display:block;height:100%;background:var(--acc);transition:.3s}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:8px}
+.step h2{margin:0 0 6px;font-size:17px}
+.step h2 span{display:inline-block;background:var(--acc);color:#001a33;border-radius:99px;width:26px;height:26px;line-height:26px;text-align:center;font-size:14px;margin-right:8px}
+.step p{margin:6px 0}
+.step ul,.step ol{margin:6px 0;padding-left:20px}
+.step li{margin:3px 0}
+.why{color:var(--mut);font-size:14px;border-left:3px solid var(--line);padding-left:10px}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.res div{border-radius:10px;padding:8px 10px;font-size:14px}
+.res .good{background:#10261a;border:1px solid #1f5a36}
+.res .bad{background:#2a1414;border:1px solid #6a2626}
+.res b{display:block;margin-bottom:2px}
+.tip{background:#2a2214;border:1px solid #5a4a23;color:#ffe0a3;border-radius:10px;padding:10px 12px;font-size:14px;margin-top:8px}
+.warn{background:#2a1414;border:1px solid #6a2626;color:#ffc9c9;border-radius:10px;padding:10px 12px;font-size:14px;margin-top:8px}
+.info{background:var(--card);border:1px solid var(--acc);border-radius:14px;padding:12px 14px;margin-top:8px;display:none}
+.info.on{display:block}
+.info h3{margin:0 0 4px;font-size:16px}
+.info .x{float:right;background:none;border:none;color:var(--mut);font-size:18px;padding:0 6px}
+h2.sec{font-size:15px;color:var(--mut);text-transform:uppercase;letter-spacing:.8px;margin:26px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.card h3{margin:0 0 4px;font-size:16px}
+.card p{margin:4px 0;font-size:14px;color:var(--mut)}
+.faq .card p{color:var(--txt)}
+code{background:#0e141b;padding:1px 6px;border-radius:5px;font-size:14px}
+table.hz{border-collapse:collapse;font-size:14px;margin-top:6px}
+table.hz td{padding:3px 10px;border-bottom:1px solid var(--line)}
+.probe{background:#0e141b;border:1px solid var(--line);border-radius:10px;margin-top:8px;overflow-x:auto}
+.probe svg{min-width:560px}
+/* --- SVG --- */
+.hid{opacity:0;transition:opacity .4s;pointer-events:none}
+.vis{opacity:1;pointer-events:auto}
+.wire{fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.lead{fill:none;stroke-width:3;stroke-dasharray:9 6;stroke-linecap:round}
+.lead.draw{animation:dash 1s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-30}}
+.glow{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 6px var(--yel))}50%{filter:drop-shadow(0 0 10px #fff) drop-shadow(0 0 18px var(--yel))}}
+.comp{cursor:pointer}
+.lbl{font-size:13px;fill:var(--mut);font-family:inherit}
+.lbl.b{fill:var(--txt);font-weight:700}
+.lbl.s{font-size:11px}
+.zone{font-size:13px;fill:#5d6e83;font-weight:700;letter-spacing:2px}
+.dot{fill:var(--pink)}
+.dot2{fill:var(--org)}
+.badge text{font-size:15px;font-weight:800;text-anchor:middle;dominant-baseline:central}
+</style>
+</head>
+<body>
+<header>
+  <h1>Cuentavueltas que no pasa de 3500 · <small>Clio Williams</small></h1>
+  <p class="sub">De la computadora a la aguja, prueba por prueba. Tocá <b>Siguiente</b> y seguí el dibujo. Tocá cualquier pieza para saber qué es.</p>
+</header>
+<main>
+<div class="stage">
+<svg viewBox="0 0 1000 680" xmlns="http://www.w3.org/2000/svg" id="svg">
+  <defs>
+    <linearGradient id="gBox" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e2c3c"/><stop offset="1" stop-color="#121c28"/></linearGradient>
+    <linearGradient id="gBat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3542"/><stop offset="1" stop-color="#151d26"/></linearGradient>
+  </defs>
+
+  <text x="20" y="26" class="zone">VANO MOTOR</text>
+  <text x="510" y="26" class="zone">HABITÁCULO</text>
+  <line x1="490" y1="36" x2="490" y2="668" stroke="#3a4a5e" stroke-width="3" stroke-dasharray="10 8"/>
+  <text x="482" y="360" class="lbl s" transform="rotate(-90 482 360)" text-anchor="middle">torpedo (pared al habitáculo)</text>
+
+  <!-- ===== cables fijos del auto (siempre visibles) ===== -->
+  <!-- comando ECU pin 27 -> AEI -->
+  <path id="w_cmd" class="wire comp" data-info="pin27" stroke="#ff8c42" d="M200 100 H 250"/>
+  <!-- AEI -> bobina (-) -->
+  <path id="w_drv" class="wire" stroke="#b5651d" d="M410 145 V 170 H 375 V 195"/>
+  <!-- alta tension bobina -> distribuidor -->
+  <path id="w_ht" class="wire comp" data-info="ht" stroke="#111" stroke-width="9" d="M400 270 V 300"/>
+  <!-- señal del cuentavueltas: C -> R67 -> R107 -> pin 8 (rosa) -->
+  <path id="w_tach" class="wire comp" data-info="rosa" stroke="#ff6ec7" d="M300 145 V 385 M300 421 V 455 H 530 M590 455 H 860 V 322"/>
+  <!-- +12 con llave: caja de fusibles -> tablero (amarillo) -->
+  <path id="w_yel" class="wire comp" data-info="amarillo" stroke="#ffd60a" d="M650 578 H 905 V 341"/>
+  <!-- masa del tablero (negro) -->
+  <path id="w_blk" class="wire comp" data-info="negro" stroke="#222" d="M945 341 V 592"/>
+  <path class="wire" stroke="#555" stroke-width="2" d="M945 341 V 592" pointer-events="none"/>
+  <!-- bateria + -> caja de fusibles -->
+  <path id="w_batp" class="wire" stroke="#ff4d4d" d="M70 525 V 495 H 230 V 648 H 590 V 615"/>
+  <!-- bateria - -> masa motor -->
+  <path id="w_batn" class="wire" stroke="#222" d="M140 525 V 505 H 200 V 598"/>
+  <path class="wire" stroke="#555" stroke-width="2" d="M140 525 V 505 H 200 V 598" pointer-events="none"/>
+
+  <!-- ===== COMPUTADORA ===== -->
+  <g id="ecu" class="comp" data-info="ecu">
+    <rect x="30" y="50" width="170" height="95" rx="12" fill="url(#gBox)" stroke="#3b5068" stroke-width="3"/>
+    <text x="115" y="86" class="lbl b" text-anchor="middle">Computadora</text>
+    <text x="115" y="106" class="lbl" text-anchor="middle">Fenix 3B</text>
+    <text x="115" y="126" class="lbl s" text-anchor="middle">(la que lee el scanner)</text>
+    <circle cx="200" cy="100" r="8" fill="#d4af37"/>
+    <text x="204" y="82" class="lbl s">pin 27</text>
+  </g>
+
+  <!-- ===== MODULO DE POTENCIA (AEI) ===== -->
+  <g id="aei" class="comp" data-info="aei">
+    <rect x="250" y="50" width="190" height="95" rx="12" fill="url(#gBox)" stroke="#ff8c42" stroke-width="3"/>
+    <text x="345" y="84" class="lbl b" text-anchor="middle">Módulo de potencia</text>
+    <text x="345" y="104" class="lbl" text-anchor="middle">de encendido (AEI)</text>
+    <text x="345" y="124" class="lbl s" text-anchor="middle">junto a la bobina</text>
+    <circle cx="250" cy="100" r="7" fill="#d4af37"/>
+    <circle id="bornaC" cx="300" cy="145" r="9" fill="#ff6ec7" stroke="#fff" stroke-width="2"/>
+    <circle cx="410" cy="145" r="7" fill="#d4af37"/>
+  </g>
+  <text x="290" y="172" class="lbl b" text-anchor="end">borna C</text>
+
+  <!-- ===== BOBINA ===== -->
+  <g id="coil" class="comp" data-info="coil">
+    <rect x="350" y="195" width="100" height="75" rx="12" fill="#2a2a2a" stroke="#666" stroke-width="3"/>
+    <text x="400" y="238" class="lbl b" text-anchor="middle">Bobina</text>
+    <circle cx="375" cy="195" r="7" fill="#d4af37"/><text x="375" y="214" class="lbl s" text-anchor="middle">−</text>
+    <circle cx="425" cy="195" r="7" fill="#ff4d4d"/><text x="425" y="214" class="lbl s" text-anchor="middle">+</text>
+  </g>
+  <text x="434" y="186" class="lbl s">+12</text>
+
+  <!-- ===== DISTRIBUIDOR ===== -->
+  <g id="dist" class="comp" data-info="dist">
+    <circle cx="400" cy="330" r="30" fill="#3b2a1a" stroke="#8a5a2a" stroke-width="3"/>
+    <g fill="#d4af37"><circle cx="400" cy="304" r="4"/><circle cx="426" cy="330" r="4"/><circle cx="400" cy="356" r="4"/><circle cx="374" cy="330" r="4"/></g>
+    <text x="400" y="378" class="lbl" text-anchor="middle">Distribuidor</text>
+  </g>
+
+  <!-- ===== EMPALMES ===== -->
+  <g id="r67" class="comp" data-info="r67">
+    <rect x="270" y="385" width="60" height="36" rx="6" fill="#2a3542" stroke="#8d97a3" stroke-width="2"/>
+    <text x="300" y="401" class="lbl b" text-anchor="middle">R67</text>
+    <text x="300" y="415" class="lbl s" text-anchor="middle">vía B1</text>
+  </g>
+  <g id="r107" class="comp" data-info="r107">
+    <rect x="530" y="437" width="60" height="36" rx="6" fill="#2a3542" stroke="#8d97a3" stroke-width="2"/>
+    <text x="560" y="453" class="lbl b" text-anchor="middle">R107</text>
+    <text x="560" y="467" class="lbl s" text-anchor="middle">vía B1</text>
+  </g>
+
+  <!-- ===== BATERIA Y MASAS ===== -->
+  <g id="bat" class="comp" data-info="bat">
+    <rect x="40" y="525" width="130" height="80" rx="8" fill="url(#gBat)" stroke="#4a5b6e" stroke-width="3"/>
+    <text x="105" y="572" class="lbl b" text-anchor="middle">Batería</text>
+    <circle id="batP" cx="70" cy="525" r="9" fill="#ff4d4d"/><text x="70" y="547" class="lbl b" text-anchor="middle">+</text>
+    <circle id="batN" cx="140" cy="525" r="9" fill="#333" stroke="#888"/><text x="140" y="547" class="lbl b" text-anchor="middle">−</text>
+  </g>
+  <g id="gndMotor" class="comp" data-info="masa">
+    <path d="M186 598 H214 M191 605 H209 M196 612 H204" stroke="#8d97a3" stroke-width="3"/>
+    <text x="200" y="632" class="lbl s" text-anchor="middle">masa motor</text>
+  </g>
+
+  <!-- ===== CAJA DE FUSIBLES ===== -->
+  <g id="fuse" class="comp" data-info="fusibles">
+    <rect x="530" y="560" width="120" height="55" rx="8" fill="#2a3542" stroke="#ffd60a" stroke-width="2"/>
+    <text x="590" y="583" class="lbl b" text-anchor="middle">Caja de fusibles</text>
+    <text x="590" y="601" class="lbl s" text-anchor="middle">+12 con llave</text>
+  </g>
+
+  <!-- ===== TABLERO (visto de atras) ===== -->
+  <text x="797" y="44" class="lbl b" text-anchor="middle">Tablero, visto de atrás</text>
+  <g id="cluster" class="comp" data-info="tablero">
+    <rect x="620" y="50" width="355" height="300" rx="22" fill="#151d27" stroke="#3b5068" stroke-width="3"/>
+  </g>
+  <g id="gauge" class="comp" data-info="aguja">
+    <circle cx="710" cy="140" r="60" fill="#0e141b" stroke="#4da3ff" stroke-width="3"/>
+    <g stroke="#8b9bb0" stroke-width="2"><line x1="668" y1="182" x2="676" y2="174"/><line x1="660" y1="140" x2="671" y2="140"/><line x1="668" y1="98" x2="676" y2="106"/><line x1="710" y1="80" x2="710" y2="91"/><line x1="752" y1="98" x2="744" y2="106"/><line x1="760" y1="140" x2="749" y2="140"/></g>
+    <line id="needle" x1="710" y1="140" x2="688" y2="102" stroke="#ff4d4d" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="710" cy="140" r="6" fill="#ff4d4d"/>
+    <text x="710" y="222" class="lbl" text-anchor="middle">cuentavueltas</text>
+  </g>
+  <g id="placa" class="comp" data-info="placa">
+    <rect x="795" y="85" width="165" height="62" rx="6" fill="#123d24" stroke="#3ddc84" stroke-width="2"/>
+    <g fill="#d4af37"><rect x="808" y="96" width="10" height="16"/><rect x="824" y="96" width="10" height="16"/><circle cx="850" cy="104" r="7" fill="#1f3b6b"/><circle cx="868" cy="104" r="7" fill="#1f3b6b"/></g>
+    <rect x="884" y="94" width="30" height="20" fill="#111"/>
+    <text x="877" y="130" class="lbl b" text-anchor="middle">placa del cuentavueltas</text>
+    <text x="877" y="143" class="lbl s" text-anchor="middle">frecuencia → tensión</text>
+  </g>
+  <g id="con9" class="comp" data-info="con9"><rect x="640" y="278" width="80" height="55" rx="6" fill="#2a3542" stroke="#4a5b6e" stroke-width="2"/><text x="680" y="310" class="lbl" text-anchor="middle">9 vías</text></g>
+  <g id="con11" class="comp" data-info="con11"><rect x="733" y="278" width="95" height="55" rx="6" fill="#2a3542" stroke="#4a5b6e" stroke-width="2"/><text x="780" y="310" class="lbl" text-anchor="middle">11 vías</text></g>
+  <g id="con13" class="comp" data-info="con13">
+    <rect x="840" y="262" width="125" height="79" rx="8" fill="#2a3542" stroke="#ff6ec7" stroke-width="3"/>
+    <text x="902" y="256" class="lbl b" text-anchor="middle">13 vías</text>
+    <g fill="#8d97a3"><circle cx="852" cy="285" r="5"/><circle cx="869" cy="285" r="5"/><circle cx="886" cy="285" r="5"/><circle cx="903" cy="285" r="5"/><circle cx="920" cy="285" r="5"/><circle cx="937" cy="285" r="5"/><circle cx="954" cy="285" r="5"/>
+      <circle cx="877" cy="315" r="5"/><circle cx="894" cy="315" r="5"/><circle cx="911" cy="315" r="5"/><circle cx="928" cy="315" r="5"/><circle cx="945" cy="315" r="5"/></g>
+    <circle id="pin8" cx="860" cy="315" r="8" fill="#ff6ec7" stroke="#fff" stroke-width="2"/>
+    <text x="860" y="300" class="lbl b" text-anchor="middle" style="font-size:11px">8</text>
+  </g>
+  <text x="898" y="372" class="lbl s" text-anchor="middle">amarillo</text>
+  <text x="955" y="372" class="lbl s" text-anchor="middle">negro</text>
+  <g id="gndTab" class="comp" data-info="masaTab">
+    <path d="M931 592 H959 M936 599 H954 M941 606 H949" stroke="#8d97a3" stroke-width="3"/>
+    <text x="945" y="626" class="lbl s" text-anchor="middle">masa del tablero</text>
+    <text x="945" y="640" class="lbl s" text-anchor="middle">(carrocería)</text>
+  </g>
+
+  <!-- ===== ETIQUETAS DE CABLES ===== -->
+  <text x="290" y="300" class="lbl b" text-anchor="end" style="fill:#ff6ec7">cable rosa</text>
+  <text x="290" y="316" class="lbl s" text-anchor="end">señal del cuentavueltas</text>
+  <text x="720" y="572" class="lbl s" style="fill:#ffd60a">+12 V con llave</text>
+
+  <!-- ===== SUPERPOSICIONES POR PASO ===== -->
+  <!-- pulsos animados -->
+  <g id="pulses" class="hid">
+    <circle r="6" class="dot2"><animateMotion dur="0.9s" repeatCount="indefinite" path="M200 100 H 250"/></circle>
+    <circle r="7" class="dot"><animateMotion dur="2.4s" repeatCount="indefinite" path="M300 145 V 455 H 860 V 322"/></circle>
+    <circle r="7" class="dot"><animateMotion dur="2.4s" begin="0.8s" repeatCount="indefinite" path="M300 145 V 455 H 860 V 322"/></circle>
+    <circle r="7" class="dot"><animateMotion dur="2.4s" begin="1.6s" repeatCount="indefinite" path="M300 145 V 455 H 860 V 322"/></circle>
+  </g>
+
+  <!-- paso 2: lo que ya probaste / lo que queda -->
+  <g id="badges" class="hid badge">
+    <g><circle cx="625" cy="58" r="15" fill="#1f5a36" stroke="#3ddc84" stroke-width="2"/><text x="625" y="58" fill="#3ddc84">✓</text></g>
+    <g><circle cx="352" cy="270" r="15" fill="#1f5a36" stroke="#3ddc84" stroke-width="2"/><text x="352" y="270" fill="#3ddc84">✓</text></g>
+    <g><circle cx="700" cy="455" r="15" fill="#1f5a36" stroke="#3ddc84" stroke-width="2"/><text x="700" y="455" fill="#3ddc84">✓</text></g>
+    <g><circle cx="850" cy="578" r="15" fill="#5a4a14" stroke="#ffd60a" stroke-width="2"/><text x="850" y="578" fill="#ffd60a">?</text></g>
+    <g><circle cx="945" cy="470" r="15" fill="#5a4a14" stroke="#ffd60a" stroke-width="2"/><text x="945" y="470" fill="#ffd60a">?</text></g>
+    <g><circle cx="440" cy="55" r="15" fill="#5a4a14" stroke="#ffd60a" stroke-width="2"/><text x="440" y="55" fill="#ffd60a">?</text></g>
+    <g><circle cx="877" cy="160" r="15" fill="#5a4a14" stroke="#ffd60a" stroke-width="2"/><text x="877" y="160" fill="#ffd60a">?</text></g>
+  </g>
+
+  <!-- multimetro -->
+  <g id="mm" class="hid comp" data-info="mm">
+    <rect x="508" y="160" width="98" height="125" rx="14" fill="#e8c547" stroke="#8a6a1a" stroke-width="3"/>
+    <rect x="519" y="172" width="76" height="32" rx="4" fill="#1d2a1d"/>
+    <text id="mmVal" x="557" y="195" font-size="17" fill="#9dff9d" text-anchor="middle" font-family="monospace" font-weight="700">--.-</text>
+    <circle cx="557" cy="236" r="18" fill="#333" stroke="#111" stroke-width="2"/><line x1="557" y1="236" x2="557" y2="221" stroke="#fff" stroke-width="3"/>
+    <circle cx="538" cy="272" r="6" fill="#ff4d4d"/><circle cx="576" cy="272" r="6" fill="#111" stroke="#555"/>
+  </g>
+  <!-- puntas por prueba -->
+  <path id="t1r" class="lead hid" stroke="#ff4d4d" d="M538 278 C 540 380 880 400 905 345"/>
+  <path id="t1n" class="lead hid" stroke="#bbb" d="M576 278 C 600 400 930 420 945 345"/>
+  <path id="t2r" class="lead hid" stroke="#ff4d4d" d="M538 278 C 560 400 930 430 945 350"/>
+  <path id="t2n" class="lead hid" stroke="#bbb" d="M576 278 C 520 430 180 470 140 520"/>
+  <path id="t3r" class="lead hid" stroke="#ff4d4d" d="M538 278 C 440 400 110 450 70 520"/>
+  <path id="t3n" class="lead hid" stroke="#bbb" d="M576 278 C 610 390 880 400 905 350"/>
+  <path id="t9r" class="lead hid" stroke="#ff4d4d" d="M538 278 C 480 250 330 180 300 152"/>
+  <path id="t9n" class="lead hid" stroke="#bbb" d="M576 278 C 640 330 840 360 860 323"/>
+
+  <!-- paso 6: puente de masa nuevo -->
+  <g id="fixGnd" class="hid comp" data-info="puente">
+    <path class="wire" stroke="#3ddc84" stroke-dasharray="12 6" d="M945 341 H 985 V 420"/>
+    <path d="M971 420 H999 M976 427 H994 M981 434 H989" stroke="#3ddc84" stroke-width="3"/>
+    <text x="985" y="455" class="lbl b" text-anchor="end" style="fill:#3ddc84">masa nueva</text>
+  </g>
+
+  <!-- paso 7-8: ESP32 con sonda -->
+  <g id="esp" class="hid comp" data-info="esp">
+    <circle cx="780" cy="455" r="7" fill="#fff" stroke="#ff6ec7" stroke-width="3"/>
+    <path class="lead draw" stroke="#ff6ec7" d="M780 462 V 488"/>
+    <rect x="690" y="488" width="180" height="64" rx="10" fill="#0f1a26" stroke="#4da3ff" stroke-width="3"/>
+    <text x="780" y="511" class="lbl b" text-anchor="middle">ESP32 + sonda</text>
+    <text x="780" y="529" class="lbl s" text-anchor="middle">entrada GPIO4</text>
+    <text x="780" y="544" class="lbl s" text-anchor="middle">masa: pin 2 de la ficha</text>
+  </g>
+</svg>
+</div>
+
+<div class="ctrl">
+  <button id="prev">‹ Anterior</button>
+  <div class="prog"><i id="bar"></i></div>
+  <button id="next" class="pri">Siguiente ›</button>
+  <button id="zoom">🔍 Zoom</button>
+</div>
+
+<div class="step" id="stepBox"></div>
+<div class="info" id="infoBox"></div>
+
+<h2 class="sec">Lo que necesitás</h2>
+<div class="grid">
+  <div class="card"><h3>Para las pruebas 1 a 3</h3><p>Multímetro en volts DC, un alfiler o aguja fina para pinchar desde atrás de los conectores sin desenchufarlos, y un ayudante que acelere.</p></div>
+  <div class="card"><h3>Para la sonda (prueba 4)</h3><p>El ESP32 que ya armaste, 1 transistor BC547, 2 resistencias de 100 kΩ, 1 de 47 kΩ, 1 de 4,7 kΩ, 1 diodo 1N4148, 1 capacitor cerámico de 10 nF (dice "103") y 1,5 m de cable fino.</p></div>
+  <div class="card"><h3>Para el arreglo</h3><p>Cable de 1 mm² y un terminal de ojo para la masa nueva. Si es la placa: soldador fino, estaño y, si hace falta, capacitores electrolíticos del mismo valor.</p></div>
+</div>
+
+<h2 class="sec">Preguntas frecuentes</h2>
+<div class="grid faq">
+  <div class="card"><h3>¿Por qué no es la bobina?</h3><p>Porque ya la cambiaste y nada cambió. Además, el motor llega a 5500 rpm sin fallar: la bobina y el módulo están disparando bien todas las chispas. Lo que hay que averiguar es si la <b>copia</b> de esa señal que va al tablero llega entera.</p></div>
+  <div class="card"><h3>¿Puede ser el alternador?</h3><p>En los foros de la Williams aparece, pero la señal del alternador (borna W) la usan los Clio <b>diésel</b>. En la nafta la señal sale del encendido. El alternador solo influye si la tensión cae mucho (eso lo ve la prueba 1).</p></div>
+  <div class="card"><h3>¿Por qué cambié el tablero y siguió igual?</h3><p>Porque el tablero nuevo se enchufa al <b>mismo</b> cable amarillo (+12) y al <b>mismo</b> negro (masa). Si alguno de los dos tiene mala conexión, cualquier tablero va a tener el mismo techo. También pasa que los tableros usados de la época tienen la misma placa con los mismos capacitores viejos.</p></div>
+  <div class="card"><h3>¿Puedo romper algo midiendo?</h3><p>No, si medís donde dice la guía. <b>Nunca</b> toques el cable grueso de la bobina al distribuidor: ahí hay 20.000 volts. El cable rosa puede tener picos de unos cientos de volts: la sonda los aguanta por las dos resistencias de 100 kΩ.</p></div>
+  <div class="card"><h3>¿Tiene que ver con la falla del TPS?</h3><p>No. El TPS solo cambia cómo la computadora calcula la mezcla y el ralentí. El cuentavueltas copia las chispas, no lee el TPS.</p></div>
+  <div class="card"><h3>¿Por qué justo 3500?</h3><p>La placa convierte las chispas por segundo en tensión: unos 0,5 V cada 1000 rpm. Si la placa está mal alimentada, mal conectada a masa o con capacitores secos, esa tensión no puede subir más allá de cierto valor, y la aguja queda clavada ahí aunque las chispas sigan aumentando.</p></div>
+</div>
+
+<h2 class="sec">Fuentes</h2>
+<div class="card"><p>Recorrido de la señal (borna C del AEI, empalmes R67 y R107, pin 8 del conector de 13 vías): foros de Clio 1 que citan el esquema Renault. Cables rosa, amarillo y negro, y casos de cuentavueltas con techo en 3000 a 3500 rpm: foro Clio Williams &amp; 16S, hilos "Probleme compte tours" y "prb compte tour williams". Pin 27 de la computadora al módulo de potencia: foro Clio Williams &amp; 16S, "Calculateur Williams et allumage bougies". Los números de pin del amarillo y el negro no están confirmados: identificalos por color y midiendo.</p></div>
+</main>
+
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+
+const INFO={
+ ecu:{t:'Computadora Fenix 3B',m:'Calcula cuándo saltar cada chispa y manda la orden al módulo de potencia por su pin 27 (un pulso de unos 5 V, uno por chispa). Es la misma computadora que lee el scanner: por eso sabemos las rpm reales.'},
+ pin27:{t:'Orden de encendido (pin 27 de la computadora)',m:'Pulsos de 0 a 5 V, uno por chispa. Le dice al módulo de potencia cuándo cortar la corriente de la bobina. No se toca en esta guía.'},
+ aei:{t:'Módulo de potencia de encendido (AEI)',m:'Es el "músculo": recibe la orden de la computadora y conecta y corta la corriente de la bobina. Está atornillado junto a la bobina. Por su borna C sale una copia de las chispas hacia el cuentavueltas. Si el motor anda bien arriba de 3500 rpm, este módulo está disparando bien; lo que queda por ver es si su salida C llega entera al tablero.'},
+ coil:{t:'Bobina',m:'Transforma los 12 V en los miles de volts de la chispa. Ya la cambiaste sin resultado, así que queda descartada.'},
+ ht:{t:'Cable de alta tensión',m:'De la bobina al distribuidor. Lleva 20.000 volts o más. NUNCA lo toques ni lo midas con el multímetro.'},
+ dist:{t:'Distribuidor',m:'Reparte la chispa a cada bujía. No tiene que ver con el cuentavueltas.'},
+ rosa:{t:'Cable rosa: señal del cuentavueltas',m:'Sale de la borna C del módulo de potencia, pasa por los empalmes R67 (vano motor) y R107 (habitáculo) y entra al tablero por el pin 8 del conector de 13 vías. Lleva un pulso por chispa: 2 por vuelta de motor. A 3500 rpm son 117 pulsos por segundo; a 5000 rpm, 167.'},
+ r67:{t:'Empalme R67, vía B1',m:'Unión entre el arnés del motor y el arnés delantero. Según los foros es muy accesible. Si hay óxido o un terminal flojo acá, la señal puede llegar débil.'},
+ r107:{t:'Empalme R107, vía B1',m:'Unión entre el arnés delantero y el del tablero, del lado del habitáculo. Mismo tipo de problema posible que R67.'},
+ tablero:{t:'Tablero (combinado de instrumentos)',m:'Se saca sacando la tapa de arriba (tornillos bajo la visera) y tirándolo hacia vos con cuidado. Atrás tiene tres conectores: 9 vías a la izquierda, 11 en el medio y 13 a la derecha. El cuentavueltas usa el de 13.'},
+ aguja:{t:'Aguja del cuentavueltas',m:'En realidad es un voltímetro: se mueve según la tensión que le da la placa (unos 0,5 V cada 1000 rpm). Si la placa no puede dar más tensión, la aguja se clava.'},
+ placa:{t:'Placa del cuentavueltas (convertidor frecuencia → tensión)',m:'Cuenta los pulsos del cable rosa y los convierte en tensión para la aguja. Tiene un integrado, capacitores electrolíticos y un preset de calibración. Es la falla más común en los foros de la Williams: soldaduras fisuradas y capacitores secos, sobre todo con el tablero caliente.'},
+ con9:{t:'Conector de 9 vías',m:'No se usa para el cuentavueltas.'},
+ con11:{t:'Conector de 11 vías',m:'No se usa para el cuentavueltas.'},
+ con13:{t:'Conector de 13 vías',m:'El de la derecha, mirando el tablero de atrás. Por el pin 8 entra el cable rosa (señal). Por este mismo conector entran el amarillo (+12 con llave) y el negro (masa). El número de cada vía está moldeado en el plástico; los números del amarillo y el negro no están confirmados: guiate por el color y medí.'},
+ amarillo:{t:'Cable amarillo: +12 V con llave',m:'Alimenta la electrónica del tablero, incluida la placa del cuentavueltas. Viene de la caja de fusibles. Si llega con menos tensión de la que debería, la placa no puede mover la aguja hasta arriba.'},
+ negro:{t:'Cable negro: masa del tablero',m:'Es la vuelta de la corriente. Si esta masa está floja u oxidada, el tablero "flota": la aguja baja cuando prendés luces o ventilador y no llega arriba. Es la causa más repetida en los foros.'},
+ masaTab:{t:'Punto de masa del tablero',m:'Un tornillo en la carrocería, detrás o debajo del tablero, del lado del conductor. Si tiene óxido o pintura, la masa es mala.'},
+ fusibles:{t:'Caja de fusibles',m:'De acá sale el +12 con llave que va al tablero por el cable amarillo. Un fusible flojo o con contactos sulfatados hace caer la tensión.'},
+ bat:{t:'Batería',m:'La referencia para medir: su borne + y su borne − son los puntos "perfectos" de +12 y masa.'},
+ masa:{t:'Masa del motor',m:'La masa del motor y la de la carrocería tienen que ser la misma. Si la malla de masa del motor está mal, todo lo eléctrico sufre.'},
+ mm:{t:'Multímetro',m:'En volts DC (20 V). Punta roja en el primer punto que dice la prueba, punta negra en el segundo. Para pinchar sin desenchufar, metés un alfiler por atrás del conector, al lado del cable, hasta tocar el terminal.'},
+ puente:{t:'Masa nueva (arreglo)',m:'Un cable de 1 mm² desde el cable negro del conector de 13 vías (empalmado o con un terminal) hasta un tornillo de carrocería lijado a metal brillante, con arandela dentada. Deja la masa original como está: este cable la refuerza.'},
+ esp:{t:'ESP32 + sonda',m:'La sonda (6 componentes, ver el paso 7) escucha el cable rosa y cuenta las chispas que realmente llegan al tablero. El tablero del celular las compara con las rpm de la computadora: si coinciden arriba de 3500, la señal está bien y el problema es del tablero.'}
+};
+
+const PROBE_SVG=`<svg viewBox="0 0 640 280" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="gR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e7cfa0"/><stop offset="1" stop-color="#b8925c"/></linearGradient></defs>
+<g fill="none" stroke-width="4" stroke-linecap="round">
+<path stroke="#ff6ec7" d="M30 130 H 90"/><path stroke="#ff8c42" d="M160 130 H 180 M250 130 H 440"/>
+<path stroke="#9aa" d="M300 130 V 160 M300 200 V 230 M345 130 V 168 M345 192 V 230 M390 130 V 160 M390 200 V 230"/>
+<path stroke="#222" d="M280 230 H 610 M465 150 V 230"/>
+<path stroke="#ff4d4d" d="M465 105 V 80 M465 80 V 52 M465 22 V 15 H 610"/>
+<path stroke="#4da3ff" d="M465 80 H 610"/>
+</g>
+<circle cx="30" cy="130" r="7" fill="#ff6ec7"/><text x="10" y="112" font-size="13" fill="#e6edf3" font-weight="700">cable rosa (pin 8)</text>
+<rect x="90" y="118" width="70" height="24" rx="9" fill="url(#gR)" stroke="#8a6a3a" stroke-width="2"/><rect x="104" y="118" width="7" height="24" fill="#7b3f00"/><rect x="117" y="118" width="7" height="24" fill="#000"/><rect x="130" y="118" width="7" height="24" fill="#ffd60a"/>
+<text x="125" y="164" font-size="12" fill="#e6edf3" text-anchor="middle">100 kΩ</text>
+<rect x="180" y="118" width="70" height="24" rx="9" fill="url(#gR)" stroke="#8a6a3a" stroke-width="2"/><rect x="194" y="118" width="7" height="24" fill="#7b3f00"/><rect x="207" y="118" width="7" height="24" fill="#000"/><rect x="220" y="118" width="7" height="24" fill="#ffd60a"/>
+<text x="215" y="164" font-size="12" fill="#e6edf3" text-anchor="middle">100 kΩ</text>
+<circle cx="280" cy="130" r="6" fill="#e6edf3"/><text x="280" y="112" font-size="12" fill="#8b9bb0" text-anchor="middle">punto B</text>
+<rect x="290" y="160" width="20" height="40" rx="8" fill="url(#gR)" stroke="#8a6a3a" stroke-width="2"/><rect x="290" y="168" width="20" height="5" fill="#ffd60a"/><rect x="290" y="176" width="20" height="5" fill="#7b00b3"/><rect x="290" y="184" width="20" height="5" fill="#ff8c00"/>
+<text x="296" y="252" font-size="11" fill="#e6edf3" text-anchor="middle">47 kΩ</text>
+<rect x="333" y="168" width="24" height="24" rx="12" fill="#d9a441" stroke="#8a6a1a" stroke-width="2"/><text x="345" y="184" font-size="9" fill="#111" text-anchor="middle" font-weight="700">103</text>
+<text x="345" y="252" font-size="11" fill="#e6edf3" text-anchor="middle">10 nF</text>
+<rect x="381" y="160" width="18" height="40" rx="5" fill="#ff8c42" stroke="#b35a1a" stroke-width="2"/><rect x="381" y="163" width="18" height="6" fill="#111"/>
+<text x="392" y="252" font-size="11" fill="#e6edf3" text-anchor="middle">1N4148</text><text x="392" y="268" font-size="10" fill="#8b9bb0" text-anchor="middle">(banda arriba)</text>
+<path d="M440 105 H 490 V 150 H 440 Z" fill="#1a1a1a" stroke="#555" stroke-width="2"/><path d="M440 105 A 25 25 0 0 1 490 105" fill="#2a2a2a" stroke="#555" stroke-width="2"/>
+<text x="465" y="133" font-size="11" fill="#ddd" text-anchor="middle" font-weight="700">BC547</text>
+<text x="433" y="126" font-size="11" fill="#8b9bb0" text-anchor="end">B</text><text x="476" y="98" font-size="11" fill="#8b9bb0">C</text><text x="476" y="166" font-size="11" fill="#8b9bb0">E</text>
+<rect x="455" y="22" width="20" height="30" rx="8" fill="url(#gR)" stroke="#8a6a3a" stroke-width="2"/><rect x="455" y="27" width="20" height="5" fill="#ffd60a"/><rect x="455" y="34" width="20" height="5" fill="#7b00b3"/><rect x="455" y="41" width="20" height="5" fill="#e00"/>
+<text x="482" y="42" font-size="12" fill="#e6edf3">4,7 kΩ</text>
+<circle cx="465" cy="80" r="5" fill="#e6edf3"/>
+<text x="615" y="34" font-size="12" fill="#ff4d4d" font-weight="700" text-anchor="end">3V3</text>
+<text x="615" y="74" font-size="12" fill="#4da3ff" font-weight="700" text-anchor="end">GPIO4</text>
+<text x="615" y="224" font-size="12" fill="#e6edf3" font-weight="700" text-anchor="end">GND</text>
+<text x="10" y="24" font-size="12" fill="#8b9bb0">GND del ESP32 = masa del auto (pin 2 de la ficha)</text>
+</svg>`;
+
+const STEPS=[
+ {t:'Cómo llega la señal a la aguja',show:['pulses'],focus:['ecu','aei','w_tach','con13'],
+  m:'Seguí los puntos animados:<ol><li>La <b>computadora</b> decide cada chispa y manda la orden por su <b>pin 27</b> al <b>módulo de potencia (AEI)</b>.</li><li>El módulo corta la corriente de la <b>bobina</b> y salta la chispa.</li><li>Por su <b>borna C</b> sale una copia de cada chispa por el <b>cable rosa</b>, que pasa por los empalmes <b>R67</b> y <b>R107</b> y entra al tablero por el <b>pin 8</b> del conector de <b>13 vías</b>.</li><li>La <b>placa</b> del tablero cuenta esos pulsos y los convierte en tensión para mover la <b>aguja</b>, alimentada por el <b>amarillo</b> (+12) y el <b>negro</b> (masa).</li></ol>',
+  why:'Son 2 chispas por vuelta de motor. A 3500 rpm llegan 117 pulsos por segundo; a 5000 rpm, 167. Tu scanner ya demuestra que la computadora ve bien las rpm hasta 5500: el problema está en algún punto entre la borna C y la aguja.'},
+ {t:'Qué descartaste y qué queda',show:['badges'],focus:['w_yel','w_blk','aei','placa'],
+  m:'Con verde (✓) lo que ya cambiaste: <b>tablero</b>, <b>bobina</b> y el <b>cable de señal</b> (tiraste uno directo). Con amarillo (?) lo que es <b>común a todas tus pruebas</b>:<ul><li>el <b>+12 amarillo</b> y la <b>masa negra</b>: cualquier tablero que enchufes usa los mismos;</li><li>la <b>salida C del módulo</b>: el cable directo seguía saliendo de ahí;</li><li>la <b>placa</b> del cuentavueltas: los tableros usados de la época tienen la misma placa con los mismos capacitores viejos.</li></ul>',
+  why:'En los foros de la Williams este síntoma exacto (techo en 3000 a 3500, a veces peor en caliente o al prender luces) se resolvió casi siempre por <b>masa/alimentación del tablero</b> o por la <b>placa del cuentavueltas</b>. Vamos en orden: primero lo más fácil y gratis.'},
+ {t:'Prueba 1: tensión que recibe el tablero',show:['mm','t1r','t1n'],focus:['mm','con13'],mm:'13.8',
+  m:'Sacá el tablero hacia vos sin desenchufarlo. Con el multímetro en <b>volts DC</b>, pinchá desde atrás del conector de 13 vías: punta <b>roja en el cable amarillo</b>, punta <b>negra en el cable negro</b>. Motor en marcha, que un ayudante lo mantenga en <b>4000 rpm</b>, con <b>luces bajas y ventilador prendidos</b>.',
+  why:'Es la tensión real con la que trabaja la placa del cuentavueltas, con el auto exigido.',
+  res:['Bien: 13 V o más','Igual que en la batería (13,5 a 14,4 V con motor andando). Pasá a la prueba 2 igual: puede estar bien acá y mal la masa sola.'],
+  bad:['Mal: menos de 12,5 V','El tablero está mal alimentado. Las pruebas 2 y 3 te dicen si se pierde por la masa o por el +12.']},
+ {t:'Prueba 2: caída en la masa del tablero',show:['mm','t2r','t2n'],focus:['mm','w_blk','batN'],mm:'0.03',
+  m:'Misma situación (motor a 4000 rpm, luces y ventilador prendidos). Punta <b>roja en el cable negro</b> del conector del tablero, punta <b>negra en el borne − de la batería</b> (usá un cable largo para la punta). El multímetro mide cuántos volts "se pierden" en la masa.',
+  why:'Una masa perfecta da 0. Esta es la falla más repetida en los foros: masa del tablero oxidada, del lado del conductor.',
+  res:['Bien: menos de 0,10 V','La masa está bien.'],
+  bad:['Mal: más de 0,30 V','Masa mala: el tablero "flota". Andá al paso 6 (masa nueva).']},
+ {t:'Prueba 3: caída en el +12 del tablero',show:['mm','t3r','t3n'],focus:['mm','w_yel','batP','fuse'],mm:'0.15',
+  m:'Igual que antes. Punta <b>roja en el borne + de la batería</b>, punta <b>negra en el cable amarillo</b> del conector del tablero. Mide cuántos volts se pierden en el camino del +12 (fusible, conectores, llave de contacto).',
+  why:'Un fusible flojo, un portafusible sulfatado o un contacto gastado de la llave hacen que el tablero reciba menos tensión justo cuando el auto está exigido.',
+  res:['Bien: menos de 0,30 V','El +12 está bien.'],
+  bad:['Mal: más de 0,50 V','Sacá y limpiá el fusible del tablero y su portafusible, revisá el conector de 13 vías (terminales abiertos o verdes). Repetí la prueba.']},
+ {t:'Arreglo de masa y alimentación',show:['fixGnd'],focus:['fixGnd','w_blk'],
+  m:'Si la prueba 2 o la 3 dio mal:<ol><li><b>Masa nueva:</b> cable de 1 mm² desde el cable negro del conector de 13 vías (empalme soldado y con termocontraíble) hasta un tornillo de carrocería detrás del tablero, <b>lijado a metal brillante</b>, con arandela dentada.</li><li><b>+12:</b> limpiá el fusible del tablero y su portafusible; si los terminales del conector están flojos, cerralos con un destornillador fino.</li><li>Repetí la prueba 1 y probá el cuentavueltas.</li></ol>',
+  why:'Si después de esto la aguja sube hasta arriba, era eso. Si las tres pruebas daban bien desde el principio, seguí a la prueba 4: hay que ver si la señal llega completa.'},
+ {t:'Prueba 4: armar la sonda para el ESP32',show:['esp'],focus:['esp'],probe:true,
+  m:'Es un circuito como el de la ficha, pero para el cable rosa. Armalo en la misma placa:<ol><li>Dos resistencias de <b>100 kΩ</b> en serie desde la punta que va al <b>cable rosa</b> hasta el <b>punto B</b>.</li><li>Del punto B a masa: <b>47 kΩ</b>, el capacitor de <b>10 nF</b> ("103") y el diodo <b>1N4148</b> con la banda hacia el punto B.</li><li>Punto B a la pata del medio (<b>Base</b>) de un <b>BC547</b>. Emisor (derecha) a masa.</li><li>Colector (izquierda) a <b>4,7 kΩ</b> hacia <b>3V3</b>, y del colector un cable al <b>GPIO4</b> del ESP32.</li></ol>',
+  why:'Las dos de 100 kΩ aguantan los picos de cientos de volts del primario de la bobina. El capacitor y el firmware filtran el "rebote" que hace la bobina después de cada chispa, para contar una sola vez cada chispa. Necesitás el firmware 0.4.0 o más nuevo.'},
+ {t:'Prueba 4: leer el resultado en el celular',show:['esp','pulses'],focus:['esp','pin8'],
+  m:'Conectá la punta de la sonda al <b>cable rosa</b>, pinchando desde atrás del <b>pin 8</b> del conector de 13 vías, y la masa del ESP32 como siempre (pin 2 de la ficha). En el celular: pestaña <b>Diagnóstico</b>, panel <b>"Prueba del cuentavueltas"</b>. Acelerá en vacío por escalones: <b>2000, 3000, 4000 y 5000 rpm</b>, unos segundos cada uno. La tabla compara las rpm del cable con las de la computadora en cada rango.',
+  why:'Sin el ESP32 también se puede: si tu multímetro tiene escala <b>Hz</b>, medí entre el cable rosa y masa. Tiene que dar rpm ÷ 30:<table class="hz"><tr><td>1000 rpm</td><td>33 Hz</td></tr><tr><td>3000 rpm</td><td>100 Hz</td></tr><tr><td>3500 rpm</td><td>117 Hz</td></tr><tr><td>4000 rpm</td><td>133 Hz</td></tr><tr><td>5000 rpm</td><td>167 Hz</td></tr></table>',
+  res:['Coincide arriba de 3500 (100 %)','La señal llega completa: el cable y el módulo están bien. Si las pruebas 1 a 3 también dieron bien, el problema es la placa del tablero: paso 10.'],
+  bad:['Arriba de 3500 el cable marca menos','La señal se pierde antes del tablero: paso 9.']},
+ {t:'Si la señal no llega: el camino del cable rosa',show:['mm','t9r','t9n','pulses'],focus:['bornaC','r67','r107','pin8'],mm:'0.4Ω',
+  m:'<b>Llave sacada y conector de 13 vías desenchufado.</b> Multímetro en <b>ohms</b> (Ω o pitido): punta roja en la <b>borna C</b> del módulo de potencia, punta negra en el <b>pin 8</b> del conector (del lado del cable). Tiene que dar casi 0 Ω. Si da abierto o más de 5 Ω, medí por partes: C → R67 vía B1, R67 → R107 vía B1, R107 → pin 8. El tramo que da mal es el que hay que reparar (limpiar o cambiar el terminal).',
+  why:'Si el cable está bien de punta a punta pero la sonda igual pierde pulsos, mové la sonda a la <b>borna C</b> misma. Si ahí también se pierden arriba de 3500, la salida de cuentavueltas del <b>módulo de potencia</b> está fallando: cambialo (se consiguen usados y nuevos para Clio 16S/Williams).'},
+ {t:'Si todo lo anterior está bien: la placa del cuentavueltas',show:[],focus:['placa','gauge'],
+  m:'Señal completa, +12 y masa bien, y la aguja igual se clava: es la <b>placa convertidora</b>. Opciones, de menor a mayor costo:<ol><li><b>Resoldar</b>: sacá la placa, repasá con soldador todas las soldaduras del integrado, del conector y del circuito flexible que viene del conector de 13 vías. Es la reparación que más funcionó en los foros.</li><li><b>Capacitores</b>: cambiá los electrolíticos (mismo valor y tensión). Si la falla empeora en caliente, es lo primero que mirar.</li><li><b>Trasplante</b>: poné la placa de un Clio 16S o Williams que funcione, manteniendo tu dial y aguja.</li></ol><b>Calibración</b> después de tocar la placa: con el preset (resistencia ajustable), dejá la aguja en lo mismo que marca el scanner en ralentí, por ejemplo 950 rpm.',
+  why:'Antes de soldar, sacá el tablero completo con cuidado, desenchufá los conectores y el cable del velocímetro, y trabajá en la mesa. Para probar la placa en banco: un usuario del foro comprobó que la aguja es un voltímetro de unos 0,5 V cada 1000 rpm.'}
+];
+
+let cur=0;
+const ALL=new Set();STEPS.forEach(s=>s.show.forEach(id=>ALL.add(id)));
+function render(){
+  $$('.glow').forEach(e=>e.classList.remove('glow'));
+  const s=STEPS[cur];
+  ALL.forEach(id=>{const e=document.getElementById(id);if(e){const on=s.show.includes(id);e.classList.toggle('vis',on);e.classList.toggle('hid',!on);if(e.classList.contains('lead'))e.classList.toggle('draw',on);}});
+  s.focus.forEach(id=>{const e=document.getElementById(id);if(e)e.classList.add('glow');});
+  $('#mmVal').textContent=s.mm||'--.-';
+  let html=`<h2><span>${cur+1}</span>${s.t}</h2><p>${s.m}</p>`;
+  if(s.probe)html+=`<div class="probe">${PROBE_SVG}</div>`;
+  if(s.res)html+=`<div class="res"><div class="good"><b>✅ ${s.res[0]}</b>${s.res[1]}</div><div class="bad"><b>❌ ${s.bad[0]}</b>${s.bad[1]}</div></div>`;
+  html+=`<p class="why">${s.why}</p>`;
+  if(cur===0)html+='<div class="warn">Seguridad: con el motor en marcha, cuidado con el ventilador y las correas. Nunca toques ni midas el cable grueso de la bobina al distribuidor (alta tensión).</div>';
+  if(cur===STEPS.length-1)html+='<div class="tip">Mandame los resultados de las pruebas 1 a 3 y la tabla de la prueba 4 (una captura del panel alcanza) y te digo exactamente qué arreglar.</div>';
+  $('#stepBox').innerHTML=html;
+  $('#bar').style.width=((cur+1)/STEPS.length*100)+'%';
+  $('#prev').disabled=cur===0;$('#next').disabled=cur===STEPS.length-1;
+  $('#infoBox').classList.remove('on');
+  const stage=$('.stage'),svg=$('#svg'),f=document.getElementById(s.focus[0]);
+  if(stage.scrollWidth>stage.clientWidth&&f&&f.getBBox){try{const bb=f.getBBox();const x=(bb.x+bb.width/2)/1000*svg.getBoundingClientRect().width;stage.scrollTo({left:x-stage.clientWidth/2,behavior:'smooth'});}catch(e){}}
+}
+$('#prev').onclick=()=>{cur=Math.max(0,cur-1);render();};
+$('#next').onclick=()=>{cur=Math.min(STEPS.length-1,cur+1);render();};
+$('#zoom').onclick=()=>{$('.stage').classList.toggle('zoom');render();};
+
+$('#svg').addEventListener('click',ev=>{
+  let el=ev.target;while(el&&el!==ev.currentTarget&&!(el.dataset&&el.dataset.info))el=el.parentNode;
+  if(!el||el===ev.currentTarget)return;
+  const i=INFO[el.dataset.info];if(!i)return;
+  $('#infoBox').innerHTML=`<button class="x" aria-label="cerrar">✕</button><h3>${i.t}</h3><p>${i.m}</p>`;$('#infoBox').classList.add('on');
+  $('#infoBox').querySelector('.x').onclick=()=>$('#infoBox').classList.remove('on');
+  $('#infoBox').scrollIntoView({behavior:'smooth',block:'nearest'});
+});
+
+// aguja que sube y se clava en 3500 (el síntoma)
+let a=0,dir=1;
+setInterval(()=>{a+=dir*2;if(a>=100||a<=0)dir=-dir;const rpm=Math.min(a*70,3500);const deg=-135+rpm/8000*270;const r=Math.PI/180*deg;
+  const n=$('#needle');n.setAttribute('x2',(710+44*Math.cos(r-Math.PI/2)).toFixed(1));n.setAttribute('y2',(140+44*Math.sin(r-Math.PI/2)).toFixed(1));},60);
+render();
+})();
+</script>
+</body>
+</html>

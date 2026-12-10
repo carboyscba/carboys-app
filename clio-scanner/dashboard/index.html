@@ -114,7 +114,20 @@ code{background:#0e141b;padding:1px 5px;border-radius:4px;font-size:13px}
       <button class="btn" id="kReset" style="margin-left:auto">Reiniciar pico</button>
     </div>
     <div id="kVerdict" class="mut" style="font-size:12px"></div>
-    <p class="mut" style="font-size:12px;margin:6px 0 0">Cómo probar: con el motor en ralentí, el nivel debe estar entre 0 y 15 y moverse. Golpeá suave 3 o 4 veces el bloque cerca del sensor con el mango de una llave (nunca el sensor): el pico debe saltar. Después acelerá a 3000 o 4000 rpm sin carga: el nivel sube a 20 a 60. Si el nivel queda clavado en 0 o en un valor fijo, el sensor o su cable están cortados.</p>
+    <p class="mut" style="font-size:12px;margin:6px 0 0" data-k="knockhelp">Cómo probar: con el motor en ralentí, el nivel debe estar entre 0 y 15 y moverse. Golpeá suave 3 o 4 veces el bloque cerca del sensor con el mango de una llave (nunca el sensor): el pico debe saltar. Después acelerá a 3000 o 4000 rpm sin carga: el nivel sube a 20 a 60. Si el nivel queda clavado en 0 o en un valor fijo, el sensor o su cable están cortados.</p>
+  </div>
+  <div class="card" style="margin-top:10px" id="tachCard">
+    <b>Prueba del cuentavueltas</b>
+    <p class="mut" style="font-size:12px;margin:4px 0">Compara las rpm reales (las de la computadora) con la señal que llega por el cable rosa al tablero, medida con la sonda en GPIO4. Ver la guía del cuentavueltas.</p>
+    <div style="display:flex;gap:16px;align-items:flex-end;margin:8px 0;flex-wrap:wrap">
+      <div><div class="mut" style="font-size:11px">RPM COMPUTADORA</div><div id="tEcu" style="font-size:36px;font-weight:700;color:#4da3ff">–</div></div>
+      <div><div class="mut" style="font-size:11px">RPM EN EL CABLE</div><div id="tCab" style="font-size:36px;font-weight:700;color:#ff6ec7">–</div></div>
+      <div><div class="mut" style="font-size:11px">DIFERENCIA</div><div id="tDif" style="font-size:36px;font-weight:700">–</div></div>
+      <button class="btn" id="tReset" style="margin-left:auto">Reiniciar prueba</button>
+    </div>
+    <div class="mut" style="font-size:12px" id="tStat"></div>
+    <table id="tBands" style="width:100%;font-size:13px;margin:8px 0;border-collapse:collapse"></table>
+    <div id="tVerdict" style="font-size:13px"></div>
   </div>
   <p class="mut" style="font-size:12px">Reglas automáticas sobre los datos en vivo. Para un análisis a fondo, grabá un log y mandáselo a Claude.</p>
 </section>
@@ -160,6 +173,11 @@ code{background:#0e141b;padding:1px 5px;border-radius:4px;font-size:13px}
     <label class="chk"><input type="checkbox" id="cfgAutoRec" checked> Grabar automáticamente cuando la ECU transmite (se corta sola a los 60 s sin señal)</label>
     <label class="chk">Muestras por segundo: <select id="cfgHz"><option value="2">2</option><option value="5" selected>5</option><option value="10">10</option></select> <span class="mut" style="font-size:12px">(5/s ≈ 40 min de grabación en la memoria)</span></label>
     <button class="pri" id="cfgSaveRec">Guardar</button>
+  </div>
+  <div class="card" style="margin-top:10px">
+    <h2 style="margin-top:0">Cuentavueltas (sonda en GPIO4)</h2>
+    <label class="chk">Chispas por vuelta en el cable: <select id="cfgTppr"><option value="1">1</option><option value="2" selected>2 (4 cilindros, normal)</option><option value="4">4</option></select></label>
+    <button class="pri" id="cfgSaveTach">Guardar</button>
   </div>
   <div class="card" style="margin-top:10px">
     <h2 style="margin-top:0">Acerca de</h2>
@@ -208,7 +226,7 @@ const FAULTS={
 const MAP_DOC=[[2,'Versión programa'],[3,'Versión calibración'],[4,'Entradas (bits)'],[5,'Salidas (bits)'],[6,'MAP = 4·b mbar'],[7,'Periodo RPM (bajo)'],[8,'Periodo RPM (alto): rpm = 15.000.000/periodo'],[9,'TPS = b/2,55 %'],[10,'Fallas grupo 1'],[11,'Nivel señal sensor de picado (sube con rpm)'],[12,'Inyección (bajo)'],[13,'Inyección (alto): µs = 2·(hi·256+lo)'],[14,'Avance encendido (°)'],[16,'Fallas grupo 0'],[17,'Fallas fugitivas'],[18,'Fallas grupo 2'],[19,'Fallas grupo 4'],[20,'Fallas grupo 3'],[21,'Temp. agua = b/1,6 − 40'],[22,'Temp. aire = b/1,6 − 40'],[23,'Batería = b/32 + 8 V'],[24,'Lambda = 6·b mV'],[25,'Válvula ralentí = b/2,55 %'],[26,'Periodo válvula ralentí'],[27,'Retardo por cliquetis (a confirmar: 5 fijo en la Williams)'],[28,'P. atmosférica = 4·(~b) mbar'],[30,'Desconocido (varía con el motor)'],[31,'Desconocido (0x80 fijo)'],[32,'Corrección mezcla % (0x64 = 100, hipótesis)'],[34,'Velocidad km/h'],[38,'Presión atmosférica (b·4 mbar, igual que 28)']];
 const SERIES=[
  {k:'rpm',c:'#4da3ff',min:0,max:8000},{k:'tps',c:'#3ddc84',min:0,max:100},{k:'adv',c:'#ffd60a',min:0,max:60},
- {k:'map',c:'#ff8c42',min:0,max:1100},{k:'lambda',c:'#c77dff',min:0,max:1000},{k:'agua',c:'#ff4d4d',min:0,max:130},{k:'inj',c:'#5ce1e6',min:0,max:20}
+ {k:'map',c:'#ff8c42',min:0,max:1100},{k:'lambda',c:'#c77dff',min:0,max:1000},{k:'agua',c:'#ff4d4d',min:0,max:130},{k:'inj',c:'#5ce1e6',min:0,max:20},{k:'tach',c:'#ff6ec7',min:0,max:8000}
 ];
 const HIST_SEC=60, POLL_MS=100;
 
@@ -311,8 +329,39 @@ function renderKnock(d){
   else v='✅ El sensor responde: el nivel varía y sube con las rpm. Eso indica que está conectado y midiendo vibración.';
   $('#kVerdict').textContent=v;
 }
+const T_BANDS=[[700,2000],[2000,3000],[3000,3500],[3500,4500],[4500,8000]];
+let tB=T_BANDS.map(()=>({n:0,sum:0})),tNoSig=0;
+$('#tReset').onclick=()=>{tB=T_BANDS.map(()=>({n:0,sum:0}));tNoSig=0;};
+function renderTach(d){
+  const has=d.tach!==undefined;
+  if(!has){$('#tStat').textContent='Este firmware no mide el cuentavueltas: grabá la versión 0.4.0 o más nueva.';return;}
+  $('#tEcu').textContent=d.sync?d.rpm:'–';$('#tCab').textContent=d.tach||0;
+  const run=d.sync&&d.rpm>600;
+  let dif='–';if(run&&d.tach>0){const r=(d.tach-d.rpm)/d.rpm*100;dif=(r>0?'+':'')+r.toFixed(0)+' %';$('#tDif').style.color=Math.abs(r)<5?'#3ddc84':(Math.abs(r)<15?'#ffb020':'#ff4d4d');}
+  $('#tDif').textContent=dif;
+  $('#tStat').textContent=`Pulsos por segundo en el cable: ${d.tach_e||0} · rebotes filtrados: ${d.tach_i||0}/s · chispas por vuelta: ${d.tppr||2}`;
+  if(run){
+    if(!d.tach)tNoSig++;else tNoSig=0;
+    T_BANDS.forEach(([a,b],i)=>{if(d.rpm>=a&&d.rpm<b&&d.tach>0){tB[i].n++;tB[i].sum+=d.tach/d.rpm;}});
+  }
+  $('#tBands').innerHTML='<tr class="mut"><td>Rango (rpm computadora)</td><td style="text-align:right">Muestras</td><td style="text-align:right">Cable / computadora</td></tr>'+
+    T_BANDS.map(([a,b],i)=>{const x=tB[i],r=x.n?x.sum/x.n:null;const c=r==null?'':(Math.abs(r-1)<.05?'#3ddc84':(Math.abs(r-1)<.15?'#ffb020':'#ff4d4d'));
+      return `<tr><td>${a} a ${b>=8000?'máx':b}</td><td style="text-align:right">${x.n}</td><td style="text-align:right;color:${c};font-weight:700">${r==null?'–':(r*100).toFixed(0)+' %'}</td></tr>`;}).join('');
+  const rr=tB.map(x=>x.n>=8?x.sum/x.n:null),low=rr.slice(0,3).filter(v=>v!=null),high=rr.slice(3).filter(v=>v!=null);
+  let v='';
+  if(!d.sync)v='Esperando datos de la computadora (ficha de diagnóstico).';
+  else if(!run)v='Arrancá el motor. Después acelerá en vacío por escalones: 2000, 3000, 4000 y 5000 rpm, unos segundos cada uno.';
+  else if(tNoSig>30)v='⚠️ La sonda no ve ninguna chispa en el cable. Revisá que la punta esté en el cable rosa del pin 8 y que la masa del ESP32 sea la del auto. Si está bien conectada, ese cable no trae señal: seguí con la prueba de continuidad de la guía.';
+  else if(low.length&&low.every(x=>Math.abs(x-2)<.1))v='ℹ️ El cable marca el doble que la computadora en todos los rangos: poné "chispas por vuelta" en 4 (Config). No es una falla.';
+  else if(low.length&&low.every(x=>Math.abs(x-.5)<.05))v='ℹ️ El cable marca la mitad en todos los rangos: poné "chispas por vuelta" en 1 (Config). No es una falla.';
+  else if(!high.length)v='Falta el dato de arriba de 3500 rpm. Acelerá en vacío hasta 4500 a 5000 rpm unos segundos (sin pasarte).';
+  else if(high.every(x=>Math.abs(x-1)<.05))v='✅ La señal llega COMPLETA al tablero también arriba de 3500 rpm. El cable y el módulo de encendido están bien: la falla está en el tablero. Seguí con las pruebas de alimentación (+12 amarillo), masa (negro) y la placa del cuentavueltas.';
+  else if(high.some(x=>x<.9))v='❌ Arriba de 3500 rpm el cable lleva MENOS pulsos que la computadora: la señal se pierde antes del tablero. Revisá el módulo de encendido (borna C) y los empalmes R67 y R107.';
+  else v='Medición dudosa: hay diferencia chica. Repetí la prueba con la sonda bien firme y el motor estable en cada escalón.';
+  $('#tVerdict').textContent=v;
+}
 function renderDiag(d){
-  renderKnock(d);
+  renderKnock(d);renderTach(d);
   const res=RULES.map(r=>{try{return r(d,hist);}catch(e){return null;}}).filter(Boolean);
   $('#diaglist').innerHTML=res.length?res.map(r=>`<div class="diag ${r.lvl}"><b>${r.t}</b>${r.m}</div>`).join(''):'<div class="diag ok"><b>Todo normal</b>Nada que reportar con los datos actuales.</div>';
   const bad=res.filter(r=>r.lvl==='bad').length,warn=res.filter(r=>r.lvl==='warn').length;
@@ -342,11 +391,11 @@ function drawChart(){
 
 // ---------------- grabación ----------------
 let recEsp=false;
-const COLS=['t_ms','hora','rpm','tps','adv','map','inj','lambda','agua','aire','batt','idle','idle_per','knock','knock_delay','atmos','afr','spd','in','out','f0','f1','f2','f3','f4','fug','prog','calib','len','raw'];
+const COLS=['t_ms','hora','rpm','tps','adv','map','inj','lambda','agua','aire','batt','idle','idle_per','knock','knock_delay','atmos','afr','spd','in','out','f0','f1','f2','f3','f4','fug','prog','calib','len','tacho','raw'];
 function recSample(d){
   if(!PREVIEW||!rec||!d.sync)return;
   const now=new Date();
-  recRows.push([Date.now()-recStart,now.toISOString(),d.rpm,fmt(d.tps,1),d.adv,d.map,fmt(d.inj,2),d.lambda,fmt(d.agua,1),fmt(d.aire,1),fmt(d.batt,2),fmt(d.idle,1),d.idle_per,d.knock,d.knock_delay,d.atmos,d.afr,d.spd,d.in,d.out,d.f0,d.f1,d.f2,d.f3,d.f4,d.fug,d.prog,d.calib,d.len,d.raw].join(','));
+  recRows.push([Date.now()-recStart,now.toISOString(),d.rpm,fmt(d.tps,1),d.adv,d.map,fmt(d.inj,2),d.lambda,fmt(d.agua,1),fmt(d.aire,1),fmt(d.batt,2),fmt(d.idle,1),d.idle_per,d.knock,d.knock_delay,d.atmos,d.afr,d.spd,d.in,d.out,d.f0,d.f1,d.f2,d.f3,d.f4,d.fug,d.prog,d.calib,d.len,d.tach||0,d.raw].join(','));
   $('#recst').textContent=`${recRows.length} muestras · ${Math.round((Date.now()-recStart)/1000)} s`;
 }
 function csvBlob(){return new Blob([COLS.join(',')+'\n'+recRows.join('\n')+'\n'],{type:'text/csv'});}
@@ -403,7 +452,12 @@ $('#cfgSaveRec').onclick=async()=>{
   try{const r=await fetch(`/config?autorec=${$('#cfgAutoRec').checked?1:0}&hz=${$('#cfgHz').value}`);$('#cfgSaveRec').textContent=r.ok?'Guardado':'Error';}catch(e){$('#cfgSaveRec').textContent='No se pudo hablar con el ESP32';}
   setTimeout(()=>$('#cfgSaveRec').textContent='Guardar',2000);
 };
-async function loadConfig(){if(PREVIEW){$('#fwinfo').textContent='Vista previa fuera del auto: la configuración se aplica cuando se abre desde el ESP32.';return;}try{const r=await fetch('/config');const c=await r.json();$('#cfgInvert').checked=!!c.invert;$('#cfgRawDump').checked=!!c.rawdump;$('#cfgAutoRec').checked=c.autorec!==0;if(c.hz)$('#cfgHz').value=String(c.hz);$('#fwinfo').textContent=`Firmware ${c.fw} · ${c.ip} · pin RX ${c.rxpin}`;}catch(e){}}
+$('#cfgSaveTach').onclick=async()=>{
+  if(PREVIEW){$('#cfgSaveTach').textContent='Guardado (vista previa)';return;}
+  try{const r=await fetch(`/config?tppr=${$('#cfgTppr').value}`);$('#cfgSaveTach').textContent=r.ok?'Guardado':'Error';}catch(e){$('#cfgSaveTach').textContent='No se pudo hablar con el ESP32';}
+  setTimeout(()=>$('#cfgSaveTach').textContent='Guardar',2000);
+};
+async function loadConfig(){if(PREVIEW){$('#fwinfo').textContent='Vista previa fuera del auto: la configuración se aplica cuando se abre desde el ESP32.';return;}try{const r=await fetch('/config');const c=await r.json();$('#cfgInvert').checked=!!c.invert;$('#cfgRawDump').checked=!!c.rawdump;$('#cfgAutoRec').checked=c.autorec!==0;if(c.hz)$('#cfgHz').value=String(c.hz);if(c.tppr)$('#cfgTppr').value=String(c.tppr);$('#fwinfo').textContent=`Firmware ${c.fw} · ${c.ip} · pin RX ${c.rxpin}`;}catch(e){}}
 
 // ---------------- demo ----------------
 $('#demoBtn').onclick=()=>{demo=!demo;$('#demoBtn').className=demo?'rec':'';if(!demo){hist=[];}};
@@ -418,7 +472,8 @@ function demoData(){
   const per=Math.round(15000000/rpm);raw[7]=hx(per&255);raw[8]=hx(per>>8);
   return {alive:1,sync:1,fps:12,ok:12,bad:0,errs:0,rec:0,recfile:'',recrows:0,free:1400000,total:1500000,frames:Math.round(t*12),len:35,complete:1,bps:450,prog:0x72,calib:0x04,
     rpm,tps,adv:Math.round(10+tps/5),map,lambda,inj:2.5+tps*0.08,agua:20+70*warm,aire:28,batt:13.9+0.2*Math.sin(t),idle:30-warm*8,idle_per:32,knock:Math.round(3+rpm/150+Math.random()*4),knock_delay:5,atmos:1010,afr:128,spd:Math.round(tps*1.1),
-    in:(tps<2?0x08:0)|(tps>95?0x20:0),out:(warm>0.8?0x0B:0x03),f0:0,f1:0,f2:0,f3:0,f4:0,fug:0,raw:raw.join('')};
+    in:(tps<2?0x08:0)|(tps>95?0x20:0),out:(warm>0.8?0x0B:0x03),f0:0,f1:0,f2:0,f3:0,f4:0,fug:0,
+    tach:Math.round(rpm*(1+0.01*Math.sin(t*7))),tach_e:Math.round(rpm/30),tach_i:Math.round(rpm/20),tppr:2,raw:raw.join('')};
 }
 
 // ---------------- bucle de lectura ----------------
@@ -430,7 +485,7 @@ async function tick(){
     catch(e){failStreak++;d=last?Object.assign({},last,{sync:0,alive:failStreak<5?1:0}):{alive:0,sync:0};}
   }
   last=d;
-  if(d.sync){hist.push({t:Date.now(),rpm:d.rpm,tps:d.tps,adv:d.adv,map:d.map,lambda:d.lambda,agua:d.agua,inj:d.inj});const t0=Date.now()-HIST_SEC*1000;while(hist.length&&hist[0].t<t0)hist.shift();
+  if(d.sync){hist.push({t:Date.now(),rpm:d.rpm,tps:d.tps,adv:d.adv,map:d.map,lambda:d.lambda,agua:d.agua,inj:d.inj,tach:d.tach||0});const t0=Date.now()-HIST_SEC*1000;while(hist.length&&hist[0].t<t0)hist.shift();
     recSample(d);}
   render(d);
   if($('#p-graficos').classList.contains('on'))drawChart();

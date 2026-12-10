@@ -95,6 +95,11 @@ def load(path):
                 except (KeyError, ValueError):
                     continue
             d["t"] = float(r.get("t_ms", 0)) / 1000.0
+            if "tacho" in r:  # columna nueva (firmware 0.4.0 con sonda)
+                try:
+                    d["tacho"] = float(r.get("tacho") or 0)
+                except ValueError:
+                    d["tacho"] = 0.0
             rows.append(d)
     return rows
 
@@ -271,6 +276,30 @@ def analyze(rows):
 
     # rpm maximas
     rpm_all = [d["rpm"] for d in running]
+    # Cuentavueltas: señal del cable rosa (sonda GPIO4) contra rpm de la ECU
+    tach = [d for d in running if d.get("tacho", 0) > 0 and d["rpm"] > 600]
+    if running and any("tacho" in d for d in rows):
+        if not tach:
+            if any(d.get("tacho", 0) > 0 for d in rows) or len(running) > 20:
+                out.append(("warn", "Cuentavueltas: la sonda no vio chispas", "Con el motor en marcha la sonda del cable rosa no midió pulsos. Si estaba conectada, revisá la punta en el pin 8 y la masa del ESP32."))
+        else:
+            bands = [(700, 2000), (2000, 3000), (3000, 3500), (3500, 4500), (4500, 9000)]
+            txt, low_ok, high = [], [], []
+            for a, b in bands:
+                sel = [d["tacho"] / d["rpm"] for d in tach if a <= d["rpm"] < b]
+                if len(sel) >= 3:
+                    r = sorted(sel)[len(sel) // 2]
+                    txt.append(f"{a}-{b if b < 9000 else 'máx'}: {r * 100:.0f} %")
+                    (high if a >= 3500 else low_ok).append(r)
+            detail = "Cable / computadora por rango de rpm: " + " · ".join(txt) + "."
+            if not high:
+                out.append(("info", "Cuentavueltas: falta medir arriba de 3500 rpm", detail + " Acelerá en vacío hasta 4500-5000 rpm unos segundos."))
+            elif all(abs(r - 1) < 0.05 for r in high):
+                out.append(("ok", "Cuentavueltas: la señal llega completa al tablero", detail + " El cable rosa y el módulo de potencia están bien: si la aguja no pasa de 3500, la falla es del tablero (alimentación amarilla, masa negra o placa del cuentavueltas)."))
+            elif any(r < 0.9 for r in high):
+                out.append(("bad", "Cuentavueltas: se pierden pulsos antes del tablero", detail + " Arriba de 3500 rpm el cable lleva menos chispas que las reales: revisar borna C del módulo de potencia y empalmes R67/R107."))
+            else:
+                out.append(("warn", "Cuentavueltas: medición dudosa", detail))
     out.append(("info", "Régimen", f"RPM {rng(rpm_all)} · velocidad máx {max(d['spd'] for d in rows):.0f} km/h · presión atmosférica {st.median(d['atmos'] for d in rows):.0f} mbar"))
     inj_all = [d["inj"] for d in running]
     out.append(("info", "Tiempo de inyección", rng(inj_all, 2) + " ms"))

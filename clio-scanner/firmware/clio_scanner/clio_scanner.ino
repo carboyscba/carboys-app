@@ -10,12 +10,15 @@
  *   3. Levanta una red WiFi propia "CLIO-WILLIAMS" y sirve el tablero web
  *      (dashboard/index.html incrustado en index_html.h) en http://192.168.4.1
  *   4. Expone /data.json con la ultima trama decodificada + cruda.
+ *   5. Mide la señal del cuentavueltas (cable rosa del tablero) en GPIO4 y la
+ *      compara con las rpm de la ECU (tacho.h, ver docs/CUENTAVUELTAS.md).
  *
  * Placas: "ESP32 Dev Module" (ESP32 clasico, WROOM) y "ESP32S3 Dev Module"
  * (ESP32-S3 DevKitC). El mismo codigo compila para las dos.
  *
  * Pines por defecto:
  *   GPIO16        <- salida del adaptador de nivel (señal de la ECU)
+ *   GPIO4         <- sonda del cuentavueltas (opcional; sin sonda no molesta)
  *   LED           -> ESP32 clasico: LED azul en GPIO2. ESP32-S3: LED RGB de
  *                    la placa (GPIO48). Titila sin señal, fijo con sincronismo.
  */
@@ -29,12 +32,15 @@
 #include <vector>
 
 #include "fenix3.h"
+#define TACHO_ATTR IRAM_ATTR
+#include "tacho.h"
 #include "index_html.h"
 
 // ---------------------------------------------------------------- config ----
-#define FW_VERSION "0.3.0"
+#define FW_VERSION "0.4.0"
 #define PIN_KLINE_RX 16
 #define PIN_LED 2
+#define PIN_TACH_IN 4
 #define KLINE_BAUD 62500
 #define AP_SSID "CLIO-WILLIAMS"
 #define AP_PASS "williams2000" // minimo 8 caracteres; cambiar si se quiere
@@ -59,6 +65,19 @@ static bool cfg_invert = false;
 static bool cfg_rawdump = false;
 static bool cfg_autorec = true;   // grabar solo cuando la ECU transmite
 static uint32_t cfg_rec_hz = 5;   // muestras por segundo en el log
+static uint32_t cfg_tppr = 2;     // chispas por vuelta en el cable del cuentavueltas (4 cil = 2)
+
+// ---- cuentavueltas (sonda en GPIO4) ----
+static tacho_t tacho;
+static portMUX_TYPE tach_mux = portMUX_INITIALIZER_UNLOCKED;
+static int tach_rpm = 0;
+static uint32_t tach_edges_ps = 0, tach_ign_ps = 0, tach_prev_edges = 0, tach_prev_ign = 0;
+static void IRAM_ATTR tach_isr() {
+  uint32_t t = micros();
+  portENTER_CRITICAL_ISR(&tach_mux);
+  tacho_edge(&tacho, t);
+  portEXIT_CRITICAL_ISR(&tach_mux);
+}
 
 // ---- grabacion de logs en la flash del ESP32 (LittleFS) ----
 static File log_file;
@@ -87,6 +106,8 @@ static void load_config() {
   cfg_rawdump = prefs.getBool("rawdump", false);
   cfg_autorec = prefs.getBool("autorec", true);
   cfg_rec_hz = prefs.getUInt("rechz", 5);
+  cfg_tppr = prefs.getUInt("tppr", 2);
+  if (cfg_tppr < 1 || cfg_tppr > 8) cfg_tppr = 2;
   if (cfg_rec_hz < 1) cfg_rec_hz = 1;
   if (cfg_rec_hz > 20) cfg_rec_hz = 20;
 }
@@ -96,6 +117,7 @@ static void save_config() {
   prefs.putBool("rawdump", cfg_rawdump);
   prefs.putBool("autorec", cfg_autorec);
   prefs.putUInt("rechz", cfg_rec_hz);
+  prefs.putUInt("tppr", cfg_tppr);
 }
 
 static bool synced_now() { return last_len > 0 && (millis() - last_frame_ms) < 1500; }
@@ -114,7 +136,7 @@ static bool name_ok(const String &n) {
 
 static const char *CSV_HEADER =
     "t_ms,hora,rpm,tps,adv,map,inj,lambda,agua,aire,batt,idle,idle_per,knock,knock_delay,atmos,afr,spd,in,out,"
-    "f0,f1,f2,f3,f4,fug,prog,calib,len,raw\n";
+    "f0,f1,f2,f3,f4,fug,prog,calib,len,tacho,raw\n";
 
 static bool rec_start(bool automatic) {
   if (rec_on || !fs_ok) return false;
@@ -163,12 +185,12 @@ static void rec_row() {
   raw[p] = 0;
   static char row[700];
   snprintf(row, sizeof(row),
-           "%lu,,%d,%.1f,%d,%d,%.2f,%d,%.1f,%.1f,%.2f,%.1f,%u,%u,%u,%d,%u,%d,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%d,%s\n",
+           "%lu,,%d,%.1f,%d,%d,%.2f,%d,%.1f,%.1f,%.2f,%.1f,%u,%u,%u,%d,%u,%d,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%d,%d,%s\n",
            (unsigned long)(now - rec_start_ms), data.rpm, data.throttle_pct, data.advance_deg, data.map_mbar,
            data.injection_us / 1000.0f, data.lambda_mv, data.temp_water_c, data.temp_air_c, data.batt_v,
            data.idle_pct, data.idle_period, data.knock, data.knock_delay, data.atmos_mbar, data.afr_correction,
            data.speed_kmh, data.in_flags, data.out_flags, data.fault0, data.fault1, data.fault2, data.fault3,
-           data.fault4, data.fault_fugitive, data.program_vrsn, data.calib_vrsn, last_len, raw);
+           data.fault4, data.fault_fugitive, data.program_vrsn, data.calib_vrsn, last_len, tach_rpm, raw);
   log_file.print(row);
   rec_rows++;
   if (now - rec_flush_ms > 2000) {
@@ -224,7 +246,8 @@ static void handle_data() {
       "\"knock\":%u,\"knock_delay\":%u,\"atmos\":%d,\"afr\":%u,\"spd\":%d,\"in\":%u,\"out\":%u,"
       "\"f0\":%u,\"f1\":%u,\"f2\":%u,\"f3\":%u,\"f4\":%u,\"fug\":%u,\"t\":%lu,"
       "\"rec\":%d,\"recfile\":\"%s\",\"recrows\":%lu,\"free\":%lu,\"total\":%lu,"
-      "\"ok\":%u,\"bad\":%u,\"rejected\":%lu,\"reflen\":%d,\"raw\":\"%s\"}",
+      "\"ok\":%u,\"bad\":%u,\"rejected\":%lu,\"reflen\":%d,"
+      "\"tach\":%d,\"tach_e\":%lu,\"tach_i\":%lu,\"tppr\":%u,\"raw\":\"%s\"}",
       synced_now() ? 1 : 0, fps, bps, sync_state.sync_errors, sync_state.frames, last_len, data.complete,
       data.program_vrsn, data.calib_vrsn, data.rpm, data.throttle_pct, data.advance_deg, data.map_mbar,
       data.injection_us / 1000.0f, data.lambda_mv, data.temp_water_c, data.temp_air_c, data.batt_v,
@@ -232,7 +255,8 @@ static void handle_data() {
       data.speed_kmh, data.in_flags, data.out_flags, data.fault0, data.fault1, data.fault2, data.fault3,
       data.fault4, data.fault_fugitive, (unsigned long)millis(), rec_on ? 1 : 0, rec_on ? rec_name.c_str() : "",
       (unsigned long)rec_rows, (unsigned long)fs_free(), (unsigned long)(fs_ok ? LittleFS.totalBytes() : 0),
-      ok_ps, bad_ps, (unsigned long)validator.rejected, validator.ref_len, raw);
+      ok_ps, bad_ps, (unsigned long)validator.rejected, validator.ref_len,
+      tach_rpm, (unsigned long)tach_edges_ps, (unsigned long)tach_ign_ps, (unsigned)cfg_tppr, raw);
   (void)n;
   server.sendHeader("Cache-Control", "no-cache");
   server.sendHeader("Access-Control-Allow-Origin", "*");
@@ -246,13 +270,14 @@ static void handle_config() {
   bool line_changed = changed;
   if (server.hasArg("autorec")) { cfg_autorec = server.arg("autorec") == "1"; changed = true; }
   if (server.hasArg("hz")) { int h = server.arg("hz").toInt(); if (h >= 1 && h <= 20) { cfg_rec_hz = h; changed = true; } }
+  if (server.hasArg("tppr")) { int k = server.arg("tppr").toInt(); if (k >= 1 && k <= 8) { cfg_tppr = k; changed = true; } }
   if (changed) save_config();
   if (line_changed) start_kline();
-  char buf[260];
+  char buf[300];
   snprintf(buf, sizeof(buf),
-           "{\"invert\":%d,\"rawdump\":%d,\"autorec\":%d,\"hz\":%u,\"fw\":\"%s\",\"ip\":\"%s\",\"rxpin\":%d,\"baud\":%d}",
-           cfg_invert, cfg_rawdump, cfg_autorec, (unsigned)cfg_rec_hz, FW_VERSION, WiFi.softAPIP().toString().c_str(),
-           PIN_KLINE_RX, KLINE_BAUD);
+           "{\"invert\":%d,\"rawdump\":%d,\"autorec\":%d,\"hz\":%u,\"tppr\":%u,\"fw\":\"%s\",\"ip\":\"%s\",\"rxpin\":%d,\"baud\":%d}",
+           cfg_invert, cfg_rawdump, cfg_autorec, (unsigned)cfg_rec_hz, (unsigned)cfg_tppr, FW_VERSION,
+           WiFi.softAPIP().toString().c_str(), PIN_KLINE_RX, KLINE_BAUD);
   server.send(200, "application/json", buf);
 }
 
@@ -361,6 +386,9 @@ void setup() {
   Serial.printf("[fs] LittleFS %s, libre %lu de %lu bytes\n", fs_ok ? "ok" : "ERROR",
                 (unsigned long)fs_free(), (unsigned long)(fs_ok ? LittleFS.totalBytes() : 0));
   start_kline();
+  tacho_init(&tacho);
+  pinMode(PIN_TACH_IN, INPUT_PULLUP);  // sin sonda conectada queda en 1 y no cuenta nada
+  attachInterrupt(digitalPinToInterrupt(PIN_TACH_IN), tach_isr, FALLING);
 
   WiFi.mode(WIFI_AP);
   WiFi.softAPConfig(IPAddress(192, 168, 4, 1), IPAddress(192, 168, 4, 1), IPAddress(255, 255, 255, 0));
@@ -414,8 +442,19 @@ void loop() {
     }
   }
 
-  // 2. Estadisticas por segundo + LED
+  // 2. Cuentavueltas: cada 250 ms, referencia de la ECU y promedio de la ventana
   uint32_t now = millis();
+  static uint32_t tach_mark = 0;
+  if (now - tach_mark >= 250) {
+    tach_mark = now;
+    tacho_set_ref(&tacho, synced_now() ? data.rpm : 0, (int)cfg_tppr);
+    uint32_t t_us = micros();
+    portENTER_CRITICAL(&tach_mux);
+    tach_rpm = tacho_take_rpm(&tacho, t_us, (int)cfg_tppr);
+    portEXIT_CRITICAL(&tach_mux);
+  }
+
+  // 3. Estadisticas por segundo + LED
   if (now - sec_mark >= 1000) {
     sec_mark = now;
     fps = frames_this_sec;
@@ -427,16 +466,25 @@ void loop() {
     ok_this_sec = 0;
     bad_this_sec = 0;
     rec_auto_tick();
+    uint32_t te, ti;
+    portENTER_CRITICAL(&tach_mux);
+    te = tacho.edges;
+    ti = tacho.ignored;
+    portEXIT_CRITICAL(&tach_mux);
+    tach_edges_ps = te - tach_prev_edges;
+    tach_ign_ps = ti - tach_prev_ign;
+    tach_prev_edges = te;
+    tach_prev_ign = ti;
     if (!cfg_rawdump)
-      Serial.printf("[estado] sync=%d tramas/s=%u (ok %u, descartadas %u) bytes/s=%u rpm=%d tps=%.0f agua=%.0f rec=%d filas=%lu\n",
-                    synced_now(), fps, ok_ps, bad_ps, bps, data.rpm, data.throttle_pct, data.temp_water_c,
+      Serial.printf("[estado] sync=%d tramas/s=%u (ok %u, descartadas %u) bytes/s=%u rpm=%d cuentavueltas=%d tps=%.0f agua=%.0f rec=%d filas=%lu\n",
+                    synced_now(), fps, ok_ps, bad_ps, bps, data.rpm, tach_rpm, data.throttle_pct, data.temp_water_c,
                     rec_on, (unsigned long)rec_rows);
   }
   static bool led_state = false;
   if (synced_now()) { if (!led_state) { led_set(true); led_state = true; } }
   else { led_state = false; led_blink(now); }
 
-  // 3. Red
+  // 4. Red
   dns.processNextRequest();
   server.handleClient();
 }

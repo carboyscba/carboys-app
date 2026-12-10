@@ -20,13 +20,14 @@ Ficha 12 pines ──pin 9 (datos)──► adaptador de nivel (1 transistor) �
 
 | Carpeta / archivo | Qué es |
 |---|---|
-| `firmware/clio_scanner/` | Código del ESP32 (Arduino). `fenix3.h` decodifica las tramas, `clio_scanner.ino` hace WiFi + web. |
+| `firmware/clio_scanner/` | Código del ESP32 (Arduino). `fenix3.h` decodifica las tramas, `tacho.h` mide la señal del cuentavueltas, `clio_scanner.ino` hace WiFi + web. |
 | `firmware/bin/` | Binarios ya compilados, listos para grabar sin instalar nada: `clio_scanner_esp32s3_merged.bin` para **ESP32-S3** y `clio_scanner_esp32_merged.bin` para el ESP32 clásico. |
 | `dashboard/index.html` | El tablero web (se incrusta en el firmware con `tools/build_web.py`). Se puede abrir en la PC con `?demo=1` para verlo con datos simulados. |
 | `tools/analizar_log.py` | Analiza un CSV grabado y escribe un informe con lo que está bien y lo que está mal. |
 | `tests/test_parser.cpp` | Tests del decodificador (pasan, incluso con una grabación real de una ECU Fenix). |
 | `docs/CIRCUITO.md` | Esquema del adaptador, pines de la ficha, alimentación. |
 | `docs/circuito.html` | Guía **interactiva y animada** del armado, paso a paso, para abrir en el celular. |
+| `docs/cuentavueltas.html` | Guía **interactiva** para el cuentavueltas que no pasa de 3500 rpm: de la computadora a la aguja, con pruebas y arreglos. Texto: `docs/CUENTAVUELTAS.md`. |
 | `docs/PROTOCOLO.md` | Lo que sabemos del protocolo XR25 / Fenix 3 y de dónde salió. |
 | `logs/` | Acá van los CSV grabados en el auto para que Claude los lea. |
 
