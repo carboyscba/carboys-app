@@ -105,6 +105,17 @@ code{background:#0e141b;padding:1px 5px;border-radius:4px;font-size:13px}
 
 <section class="page" id="p-diag">
   <div id="diaglist"></div>
+  <div class="card" style="margin-top:10px">
+    <b>Prueba del sensor de picado</b>
+    <div style="display:flex;gap:16px;align-items:center;margin:8px 0">
+      <div><div class="mut" style="font-size:11px">NIVEL AHORA</div><div id="kNow" style="font-size:40px;font-weight:700">–</div></div>
+      <div><div class="mut" style="font-size:11px">PICO (mantenido)</div><div id="kPeak" style="font-size:40px;font-weight:700;color:#ffb020">–</div></div>
+      <div><div class="mut" style="font-size:11px">RETARDO (byte 27)</div><div id="kDelay" style="font-size:40px;font-weight:700">–</div></div>
+      <button class="btn" id="kReset" style="margin-left:auto">Reiniciar pico</button>
+    </div>
+    <div id="kVerdict" class="mut" style="font-size:12px"></div>
+    <p class="mut" style="font-size:12px;margin:6px 0 0">Cómo probar: con el motor en ralentí, el nivel debe estar entre 0 y 15 y moverse. Golpeá suave 3 o 4 veces el bloque cerca del sensor con el mango de una llave (nunca el sensor): el pico debe saltar. Después acelerá a 3000 o 4000 rpm sin carga: el nivel sube a 20 a 60. Si el nivel queda clavado en 0 o en un valor fijo, el sensor o su cable están cortados.</p>
+  </div>
   <p class="mut" style="font-size:12px">Reglas automáticas sobre los datos en vivo. Para un análisis a fondo, grabá un log y mandáselo a Claude.</p>
 </section>
 
@@ -285,7 +296,23 @@ const RULES=[
  (d)=>d.sync&&d.rpm>400&&d.agua>=75&&d.agua<=105&&d.batt>=12.8&&d.batt<=15&&!faultList(d).length?{lvl:'ok',t:'Parámetros básicos normales',m:`Agua ${fmt(d.agua,0)} °C · Batería ${fmt(d.batt,1)} V · sin fallas.`}:null,
  (d)=>d.sync&&d.rpm>400&&d.agua<75?{lvl:'ok',t:'Motor calentando',m:`${fmt(d.agua,0)} °C. Varias reglas esperan a que llegue a 75 °C.`}:null,
 ];
+let kPeak=0,kSeen=[];
+$('#kReset').onclick=()=>{kPeak=0;kSeen=[];};
+function renderKnock(d){
+  if(!d.sync){$('#kVerdict').textContent='Sin señal de la ECU.';return;}
+  kPeak=Math.max(kPeak,d.knock);kSeen.push(d.knock);if(kSeen.length>300)kSeen.shift();
+  $('#kNow').textContent=d.knock;$('#kPeak').textContent=kPeak;$('#kDelay').textContent=d.knock_delay;
+  const distinct=new Set(kSeen).size,running=d.rpm>400;
+  let v='';
+  if(!running)v='Arrancá el motor para probar.';
+  else if(kSeen.length<30)v='Midiendo…';
+  else if(distinct<=1)v='⚠️ El nivel no se mueve nada: sensor desconectado, cable cortado o byte mal mapeado. Golpeá el bloque y mirá si el pico salta.';
+  else if(d.rpm<1200&&kPeak>120)v='⚠️ Nivel muy alto en ralentí: ruido mecánico fuerte, sensor flojo o detonación real.';
+  else v='✅ El sensor responde: el nivel varía y sube con las rpm. Eso indica que está conectado y midiendo vibración.';
+  $('#kVerdict').textContent=v;
+}
 function renderDiag(d){
+  renderKnock(d);
   const res=RULES.map(r=>{try{return r(d,hist);}catch(e){return null;}}).filter(Boolean);
   $('#diaglist').innerHTML=res.length?res.map(r=>`<div class="diag ${r.lvl}"><b>${r.t}</b>${r.m}</div>`).join(''):'<div class="diag ok"><b>Todo normal</b>Nada que reportar con los datos actuales.</div>';
   const bad=res.filter(r=>r.lvl==='bad').length,warn=res.filter(r=>r.lvl==='warn').length;
@@ -390,7 +417,7 @@ function demoData(){
   const raw=['FF','00','72','04',(tps<2?'08':(tps>95?'20':'00')),(warm>0.8?'0B':'03'),hx(Math.round(map/4)),'00','00',hx(Math.round(tps*2.55)),'00','00','00','00',hx(Math.round(10+tps/5)),'00','00','00','00','00','00',hx(Math.round(((20+70*warm)+40)*1.6)),hx(Math.round(62*1.6)),hx(Math.round((14-8)*32)),hx(Math.round(lambda/6)),'4C','20','00',hx((~Math.round(1010/4))&255),'00','80','00','00','00','00'];
   const per=Math.round(15000000/rpm);raw[7]=hx(per&255);raw[8]=hx(per>>8);
   return {alive:1,sync:1,fps:12,ok:12,bad:0,errs:0,rec:0,recfile:'',recrows:0,free:1400000,total:1500000,frames:Math.round(t*12),len:35,complete:1,bps:450,prog:0x72,calib:0x04,
-    rpm,tps,adv:Math.round(10+tps/5),map,lambda,inj:2.5+tps*0.08,agua:20+70*warm,aire:28,batt:13.9+0.2*Math.sin(t),idle:30-warm*8,idle_per:32,knock:0,knock_delay:0,atmos:1010,afr:128,spd:Math.round(tps*1.1),
+    rpm,tps,adv:Math.round(10+tps/5),map,lambda,inj:2.5+tps*0.08,agua:20+70*warm,aire:28,batt:13.9+0.2*Math.sin(t),idle:30-warm*8,idle_per:32,knock:Math.round(3+rpm/150+Math.random()*4),knock_delay:5,atmos:1010,afr:128,spd:Math.round(tps*1.1),
     in:(tps<2?0x08:0)|(tps>95?0x20:0),out:(warm>0.8?0x0B:0x03),f0:0,f1:0,f2:0,f3:0,f4:0,fug:0,raw:raw.join('')};
 }
 
