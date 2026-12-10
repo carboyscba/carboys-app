@@ -119,6 +119,24 @@ int main() {
     }
   }
 
+  // --- Test 4: validador rechaza tramas de otro largo, otro encabezado y saltos imposibles ---
+  {
+    fenix_validator_t v; fenix_validator_init(&v);
+    auto fr = build_frame(); fenix3_data_t dd; fenix3_decode(fr.data(), fr.size(), &dd);
+    int acc = 0;
+    for (int i = 0; i < 8; i++) acc += fenix_validate(&v, fr.data(), fr.size(), &dd, 100 * i);
+    CHECK(acc == 4, "las primeras 4 se usan para aprender, las otras 4 se aceptan");
+    CHECK(v.ref_len == (int)fr.size() && v.ref_b2 == 0x72 && v.ref_b3 == 0x04, "aprendio largo y encabezado");
+    auto merged = fr; merged.insert(merged.end(), fr.begin() + 2, fr.end()); fenix3_decode(merged.data(), merged.size(), &dd);
+    CHECK(fenix_validate(&v, merged.data(), merged.size(), &dd, 900) == 0, "trama doble (largo distinto) rechazada");
+    auto badhdr = fr; badhdr[2] = 0x10; fenix3_decode(badhdr.data(), badhdr.size(), &dd);
+    CHECK(fenix_validate(&v, badhdr.data(), badhdr.size(), &dd, 1000) == 0, "encabezado distinto rechazado");
+    auto jump = fr; jump[23] = 0; fenix3_decode(jump.data(), jump.size(), &dd); // bateria 8 V de golpe
+    CHECK(fenix_validate(&v, jump.data(), jump.size(), &dd, 1100) == 0, "salto de bateria imposible rechazado");
+    fenix3_decode(fr.data(), fr.size(), &dd);
+    CHECK(fenix_validate(&v, fr.data(), fr.size(), &dd, 1200) == 1, "trama normal aceptada despues");
+    CHECK(v.rejected == 7 && v.accepted == 5, "contadores: 4 aprendizaje + 3 rechazos, 5 aceptadas");
+  }
   if (fails == 0) printf("OK: todos los tests pasaron\n");
   return fails ? 1 : 0;
 }

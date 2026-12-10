@@ -32,7 +32,7 @@
 #include "index_html.h"
 
 // ---------------------------------------------------------------- config ----
-#define FW_VERSION "0.2.0"
+#define FW_VERSION "0.3.0"
 #define PIN_KLINE_RX 16
 #define PIN_LED 2
 #define KLINE_BAUD 62500
@@ -48,6 +48,8 @@ Preferences prefs;
 // --------------------------------------------------------------- estado ----
 static fenix_sync_t sync_state;
 static fenix3_data_t data;
+static fenix_validator_t validator;
+static uint32_t ok_this_sec = 0, bad_this_sec = 0, ok_ps = 0, bad_ps = 0;
 static uint8_t last_frame[FENIX_MAX_FRAME];
 static int last_len = 0;
 static uint32_t last_frame_ms = 0;
@@ -75,6 +77,7 @@ static void start_kline() {
   // begin(baud, config, rx, tx, invert): tx=-1 porque solo escuchamos.
   ECU.begin(KLINE_BAUD, SERIAL_8N1, PIN_KLINE_RX, -1, cfg_invert);
   fenix_sync_init(&sync_state);
+  fenix_validator_init(&validator);
   Serial.printf("[kline] UART2 %d baudios 8N1, RX=GPIO%d, invertido=%d\n", KLINE_BAUD, PIN_KLINE_RX, cfg_invert);
 }
 
@@ -220,14 +223,16 @@ static void handle_data() {
       "\"lambda\":%d,\"agua\":%.1f,\"aire\":%.1f,\"batt\":%.2f,\"idle\":%.1f,\"idle_per\":%u,"
       "\"knock\":%u,\"knock_delay\":%u,\"atmos\":%d,\"afr\":%u,\"spd\":%d,\"in\":%u,\"out\":%u,"
       "\"f0\":%u,\"f1\":%u,\"f2\":%u,\"f3\":%u,\"f4\":%u,\"fug\":%u,\"t\":%lu,"
-      "\"rec\":%d,\"recfile\":\"%s\",\"recrows\":%lu,\"free\":%lu,\"total\":%lu,\"raw\":\"%s\"}",
+      "\"rec\":%d,\"recfile\":\"%s\",\"recrows\":%lu,\"free\":%lu,\"total\":%lu,"
+      "\"ok\":%u,\"bad\":%u,\"rejected\":%lu,\"reflen\":%d,\"raw\":\"%s\"}",
       synced_now() ? 1 : 0, fps, bps, sync_state.sync_errors, sync_state.frames, last_len, data.complete,
       data.program_vrsn, data.calib_vrsn, data.rpm, data.throttle_pct, data.advance_deg, data.map_mbar,
       data.injection_us / 1000.0f, data.lambda_mv, data.temp_water_c, data.temp_air_c, data.batt_v,
       data.idle_pct, data.idle_period, data.knock, data.knock_delay, data.atmos_mbar, data.afr_correction,
       data.speed_kmh, data.in_flags, data.out_flags, data.fault0, data.fault1, data.fault2, data.fault3,
       data.fault4, data.fault_fugitive, (unsigned long)millis(), rec_on ? 1 : 0, rec_on ? rec_name.c_str() : "",
-      (unsigned long)rec_rows, (unsigned long)fs_free(), (unsigned long)(fs_ok ? LittleFS.totalBytes() : 0), raw);
+      (unsigned long)rec_rows, (unsigned long)fs_free(), (unsigned long)(fs_ok ? LittleFS.totalBytes() : 0),
+      ok_ps, bad_ps, (unsigned long)validator.rejected, validator.ref_len, raw);
   (void)n;
   server.sendHeader("Cache-Control", "no-cache");
   server.sendHeader("Access-Control-Allow-Origin", "*");
@@ -387,14 +392,22 @@ void loop() {
     bytes_this_sec++;
     int n = fenix_sync_feed(&sync_state, c, out);
     if (n) {
-      memcpy(last_frame, out, (size_t)n);
-      last_len = n;
-      last_frame_ms = millis();
       frames_this_sec++;
-      fenix3_decode(out, n, &data);
-      rec_row();
+      fenix3_data_t d;
+      fenix3_decode(out, n, &d);
+      int ok = fenix_validate(&validator, out, n, &d, millis());
+      if (ok) {
+        data = d;
+        memcpy(last_frame, out, (size_t)n);
+        last_len = n;
+        last_frame_ms = millis();
+        ok_this_sec++;
+        rec_row();
+      } else {
+        bad_this_sec++;
+      }
       if (cfg_rawdump) {
-        Serial.printf("[%d]", n);
+        Serial.printf("[%d]%s", n, ok ? "" : " DESCARTADA");
         for (int i = 0; i < n; i++) Serial.printf(" %02X", out[i]);
         Serial.println();
       }
@@ -407,12 +420,16 @@ void loop() {
     sec_mark = now;
     fps = frames_this_sec;
     bps = bytes_this_sec;
+    ok_ps = ok_this_sec;
+    bad_ps = bad_this_sec;
     frames_this_sec = 0;
     bytes_this_sec = 0;
+    ok_this_sec = 0;
+    bad_this_sec = 0;
     rec_auto_tick();
     if (!cfg_rawdump)
-      Serial.printf("[estado] sync=%d tramas/s=%u bytes/s=%u err=%u rpm=%d tps=%.0f agua=%.0f rec=%d filas=%lu\n",
-                    synced_now(), fps, bps, sync_state.sync_errors, data.rpm, data.throttle_pct, data.temp_water_c,
+      Serial.printf("[estado] sync=%d tramas/s=%u (ok %u, descartadas %u) bytes/s=%u rpm=%d tps=%.0f agua=%.0f rec=%d filas=%lu\n",
+                    synced_now(), fps, ok_ps, bad_ps, bps, data.rpm, data.throttle_pct, data.temp_water_c,
                     rec_on, (unsigned long)rec_rows);
   }
   static bool led_state = false;

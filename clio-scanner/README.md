@@ -151,18 +151,33 @@ mismas reglas, por ejemplo:
 - ralentí inestable, alto o bajo; MAP alto en ralentí (aire falso); avance de ralentí raro;
 - sonda lambda que no oscila (mezcla rica o pobre sostenida) o lazo abierto en caliente;
 - mezcla pobre o MAP bajo a plena carga;
-- detonación (cliquetis) por encima de 2500 rpm.
+- TPS en valor de reemplazo (la ECU manda 0x80 = 50,2 % y marca "TPS señal baja");
+- ruido en la línea de diagnóstico (porcentaje de tramas descartadas);
+- señal del sensor de picado muy alta.
 
-Los umbrales son genéricos y razonables para un F7R; se van a afinar con los
-primeros logs reales del auto.
+Desde la versión 0.3.0 el firmware **descarta las tramas corruptas** antes de
+mostrarlas o grabarlas: aprende el largo y los bytes de identificación de la
+ECU (39 bytes, `78 73` en la Williams) y rechaza tramas de otro largo o con
+saltos físicamente imposibles (agua, aire, batería, presión atmosférica, MAP
+< 80 mbar, rpm > 7500). El encabezado del tablero muestra "N tramas/s · M
+descartadas/s". El analizador aplica el mismo filtro a los CSV viejos.
+
+Los umbrales se afinaron con los primeros logs reales (`logs/2026-12-10/`).
 
 ## Estado y lo que falta confirmar
 
-- El mapa de bytes es el de la Fenix 3 de la R19 16S / Clio 16S, que es la
-  misma familia de ECU que la Williams (ROM 7881). Si algún valor no cierra
-  (por ejemplo MAP que no se mueve al acelerar), la pestaña **Crudo** muestra
-  cada byte con su índice y el CSV guarda la trama cruda: con eso se corrige
-  el mapa en `fenix3.h` sin perder los logs ya grabados.
+- **Mapa verificado en el auto (10/12/2026)**: trama de 39 bytes, programa
+  0x78, calibración 0x73. MAP, RPM, TPS, avance, inyección, temperaturas,
+  batería, lambda, válvula de ralentí, bomba y lazo lambda dan valores
+  coherentes. Pendiente: byte 18 (0x85 fijo, no parece ser de fallas), byte
+  27 (5 fijo, dudoso como "retardo por cliquetis"), bytes 30/31/32 (0x80,
+  0x64 fijos) y el bit 0x80 de entradas (aparece con motor parado). La
+  pestaña **Crudo** y la columna `raw` del CSV permiten seguir afinando el
+  mapa en `fenix3.h` sin perder los logs ya grabados.
+- Con motor en marcha hay ruido de encendido en la línea: 20 a 35 % de tramas
+  corruptas con el cableado provisorio. El firmware las filtra, pero conviene
+  cables cortos y trenzados (pin 9 + pin 2), buena masa y un capacitor de 220
+  a 470 pF entre base y emisor del transistor.
 - La polaridad eléctrica de la línea se resuelve con la opción "Invertir" del
   tablero, así que no hace falta rehacer el circuito.
 - Etapa 2 (opcional): entradas analógicas directas al ESP32 para leer la

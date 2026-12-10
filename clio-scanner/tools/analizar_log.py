@@ -47,10 +47,45 @@ def decode_raw(hexstr):
     }
 
 
+def valid_frames(rows):
+    """Mismo filtro que fenix_validate() del firmware: largo y bytes 2-3 mas
+    frecuentes, y sin saltos imposibles entre tramas consecutivas."""
+    keyed = [(r, bytes.fromhex(r["raw"])) for r in rows if r.get("raw")]
+    if not keyed:
+        return rows, 0
+    sig = Counter((len(b), b[2] if len(b) > 2 else -1, b[3] if len(b) > 3 else -1) for _, b in keyed)
+    ref = sig.most_common(1)[0][0]
+    out, prev, rejected = [], None, 0
+    for r, b in keyed:
+        if (len(b), b[2], b[3]) != ref:
+            rejected += 1
+            continue
+        d = decode_raw(r["raw"])
+        if d is None:
+            rejected += 1
+            continue
+        if d["rpm"] > 7500 or d["map"] < 80 or (d["rpm"] > 400 and (d["batt"] < 9.5 or d["agua"] < -30 or d["aire"] < -30)):
+            rejected += 1
+            continue
+        if prev is not None and float(r.get("t_ms", 0)) - float(prev.get("t_ms", 0)) < 2000:
+            pd = decode_raw(prev["raw"])
+            if abs(d["agua"] - pd["agua"]) > 4 or abs(d["aire"] - pd["aire"]) > 4 or abs(d["batt"] - pd["batt"]) > 1.5 or abs(d["atmos"] - pd["atmos"]) > 24:
+                rejected += 1
+                continue
+        out.append(r)
+        prev = r
+    return out, rejected
+
+
 def load(path):
     rows = []
     with open(path, newline="", encoding="utf-8") as fh:
-        for r in csv.DictReader(fh):
+        raw_rows = list(csv.DictReader(fh))
+    raw_rows, rejected = valid_frames(raw_rows)
+    load.rejected = rejected
+    load.total = len(raw_rows) + rejected
+    if True:
+        for r in raw_rows:
             d = decode_raw(r.get("raw", "")) if r.get("raw") else None
             if d is None:
                 # sin trama cruda valida: usar las columnas ya decodificadas
@@ -80,12 +115,21 @@ def rng(vals, dec=0):
 
 
 def faults_in(rows):
+    """Bits de falla presentes. Un bit encendido en el 100 % de las muestras
+    (motor parado incluido) casi seguro no es una falla sino un bit mal mapeado
+    para esta ECU: se informa aparte."""
     seen = Counter()
+    grp_of = {}
     for d in rows:
         for grp, lst in FAULTS.items():
             for m, n in lst:
                 if int(d[grp]) & m:
                     seen[n] += 1
+                    grp_of[n] = grp
+    # solo para los grupos de "ECU/memoria" (f2..f4); las fallas de sensores (f0, f1) se informan siempre
+    faults_in.constant = [n for n, c in seen.items() if c >= 0.95 * len(rows) and grp_of[n] in ("f2", "f3", "f4")]
+    for n in faults_in.constant:
+        del seen[n]
     return seen
 
 
@@ -100,7 +144,17 @@ def analyze(rows):
     wot = [d for d in running if d["tps"] > 90]
     hz = len(rows) / dur if dur > 0 else 0
 
-    out.append(("info", "Resumen de la sesión", f"{len(rows)} muestras en {dur:.0f} s ({hz:.1f} muestras/s). Motor en marcha el {100*len(running)/len(rows):.0f} % del tiempo. ECU programa 0x{int(rows[-1]['prog']):02X}, calibración 0x{int(rows[-1]['calib']):02X}."))
+    out.append(("info", "Resumen de la sesión", f"{len(rows)} muestras válidas en {dur:.0f} s ({hz:.1f} muestras/s). Motor en marcha el {100*len(running)/len(rows):.0f} % del tiempo. ECU programa 0x{int(rows[-1]['prog']):02X}, calibración 0x{int(rows[-1]['calib']):02X}."))
+    rej, tot = getattr(load, "rejected", 0), getattr(load, "total", len(rows))
+    if tot and rej / tot > 0.03:
+        out.append(("warn" if rej / tot < 0.25 else "bad", "Ruido en la línea de diagnóstico", f"Se descartaron {rej} de {tot} tramas ({100*rej/tot:.0f} %) por estar corruptas. Con motor parado suele ser 0 %: es ruido de encendido. Acortar y trenzar los cables de pin 9 y pin 2, buena masa, y un capacitor de 220 a 470 pF entre base y emisor del transistor."))
+    elif tot:
+        out.append(("ok", "Señal limpia", f"{rej} de {tot} tramas descartadas."))
+    # TPS en valor de reemplazo
+    tps_sub = sum(1 for d in running if abs(d["tps"] - 50.2) < 0.3)
+    tps_fault = any(int(d["f0"]) & 0xC0 for d in rows)
+    if running and (tps_sub / len(running) > 0.3 or tps_fault):
+        out.append(("bad", "TPS en valor de reemplazo (falla del potenciómetro de mariposa)", f"La ECU reporta el TPS clavado en 50,2 % (byte 0x80, valor sustituto) el {100*tps_sub/max(1,len(running)):.0f} % del tiempo con motor en marcha{' y tiene memorizada la falla de TPS' if tps_fault else ''}. En ese modo la ECU no sabe cuánto pisás: ralentí alto, mezcla y avance de emergencia. Revisar conector y cableado del potenciómetro de mariposa, y el potenciómetro mismo (pista gastada)."))
 
     # fallas
     f = faults_in(rows)
@@ -142,6 +196,8 @@ def analyze(rows):
     # TPS
     tps = [d["tps"] for d in rows]
     out.append(("info", "Mariposa (TPS)", rng(tps, 1) + " %"))
+    if getattr(faults_in, "constant", None):
+        out.append(("info", "Bits de falla fijos (probablemente mal mapeados)", "Encendidos en el 100 % de las muestras, incluso con motor parado: " + " · ".join(faults_in.constant) + ". No se consideran fallas reales hasta confirmar el mapa."))
     closed_flag = [d for d in rows if d["tps"] < 3]
     if closed_flag and sum(1 for d in closed_flag if not (int(d["in"]) & 0x08)) > 0.3 * len(closed_flag):
         out.append(("warn", "La ECU no reconoce 'mariposa cerrada'", "Con el pedal suelto el bit de mariposa cerrada no se activa en buena parte del tiempo. Ajuste del TPS o cable tenso; afecta el ralentí y el corte de inyección."))
@@ -203,11 +259,15 @@ def analyze(rows):
             out.append(("warn", "MAP bajo a plena carga", f"Mediana {st.median(map_w):.0f} mbar: filtro de aire tapado, mariposa que no abre del todo, o manguera del MAP."))
 
     # detonacion
-    knock = [d["knock"] for d in running if d["rpm"] > 2500]
-    if knock and max(knock) > 20:
-        out.append(("bad", "Detonación registrada", f"Cliquetis máx {max(knock):.0f} con retardo máx {max(d['knock_delay'] for d in running):.0f}. Nafta, temperatura, carbonilla o sensor flojo."))
-    elif knock:
-        out.append(("ok", "Sin detonación significativa", f"Cliquetis máx {max(knock):.0f} por encima de 2500 rpm."))
+    knock = [d["knock"] for d in running]
+    kd = sorted(d["knock_delay"] for d in running)
+    if knock:
+        base = kd[len(kd) // 2]
+        hi = [d for d in running if d["knock_delay"] > base + 2]
+        if len(hi) > 3:
+            out.append(("warn", "Posible detonación", f"El byte de retardo por cliquetis subió por encima de su valor habitual ({base:.0f}) en {len(hi)} muestras. Nafta, temperatura, carbonilla o sensor flojo. Mapa de este byte aún no confirmado."))
+        else:
+            out.append(("info", "Sensor de picado", f"Nivel de señal {min(knock):.0f} a {max(knock):.0f} (sube con las rpm, es normal). Byte 27 fijo en {base:.0f}: no se ve retardo por detonación."))
 
     # rpm maximas
     rpm_all = [d["rpm"] for d in running]

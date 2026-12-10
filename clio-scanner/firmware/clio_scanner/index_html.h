@@ -185,20 +185,19 @@ const GAUGES=[
  {k:'batt',n:'Batería',u:'V',min:8,max:16,dec:2,red:[8,11.5],yel:[11.5,12.8]},
  {k:'idle',n:'Válvula ralentí',u:'%',min:0,max:100,dec:1},
  {k:'spd',n:'Velocidad',u:'km/h',min:0,max:255,dec:0},
- {k:'knock',n:'Cliquetis',u:'cuentas',min:0,max:255,dec:0,yel:[1,10],red:[10,255]},
+ {k:'knock',n:'Sensor picado',u:'nivel',min:0,max:255,dec:0,yel:[60,120],red:[120,255]},
  {k:'atmos',n:'Presión atmosférica',u:'mbar',min:600,max:1100,dec:0},
- {k:'afr',n:'Corrección mezcla',u:'raw',min:0,max:255,dec:0},
 ];
-const IN_FLAGS=[[0x02,'Pedido A/A'],[0x04,'Compresor A/A'],[0x08,'Mariposa cerrada'],[0x10,'Punto muerto'],[0x20,'Mariposa a fondo']];
+const IN_FLAGS=[[0x02,'Pedido A/A'],[0x04,'Compresor A/A'],[0x08,'Mariposa cerrada'],[0x10,'Punto muerto'],[0x20,'Mariposa a fondo'],[0x80,'Motor parado (?)']];
 const OUT_FLAGS=[[0x01,'Bomba nafta'],[0x02,'Regulación ralentí'],[0x04,'Reg. wastegate'],[0x08,'Lazo lambda cerrado'],[0x20,'EGR'],[0x80,'Testigo motor']];
 const FAULTS={
  f0:[[0x01,'Sensor temp. agua: circuito abierto'],[0x02,'Sensor temp. agua: cortocircuito'],[0x04,'Sensor temp. aire: circuito abierto'],[0x08,'Sensor temp. aire: cortocircuito'],[0x40,'Potenciómetro mariposa (TPS): señal baja'],[0x80,'Potenciómetro mariposa (TPS): señal alta']],
  f1:[[0x04,'Sensor de presión (MAP)'],[0x10,'Sensor de velocidad'],[0x20,'Sonda lambda: calentamiento / temperatura'],[0x80,'Sonda lambda: señal']],
- f2:[[0x20,'Checksum EEPROM (memoria ECU)'],[0x80,'Checksum programa (ECU)']],
+ f2:[[0x20,'Checksum EEPROM (memoria ECU) (a confirmar)'],[0x80,'Checksum programa (ECU) (a confirmar en la Williams)']],
  f3:[[0x10,'Inyectores']],
  f4:[[0x01,'Relé / bomba de nafta'],[0x04,'Wastegate'],[0x08,'EGR'],[0x20,'Válvula de ralentí']],
 };
-const MAP_DOC=[[2,'Versión programa'],[3,'Versión calibración'],[4,'Entradas (bits)'],[5,'Salidas (bits)'],[6,'MAP = 4·b mbar'],[7,'Periodo RPM (bajo)'],[8,'Periodo RPM (alto): rpm = 15.000.000/periodo'],[9,'TPS = b/2,55 %'],[10,'Fallas grupo 1'],[11,'Cliquetis'],[12,'Inyección (bajo)'],[13,'Inyección (alto): µs = 2·(hi·256+lo)'],[14,'Avance encendido (°)'],[16,'Fallas grupo 0'],[17,'Fallas fugitivas'],[18,'Fallas grupo 2'],[19,'Fallas grupo 4'],[20,'Fallas grupo 3'],[21,'Temp. agua = b/1,6 − 40'],[22,'Temp. aire = b/1,6 − 40'],[23,'Batería = b/32 + 8 V'],[24,'Lambda = 6·b mV'],[25,'Válvula ralentí = b/2,55 %'],[26,'Periodo válvula ralentí'],[27,'Retardo por cliquetis'],[28,'P. atmosférica = 4·(~b) mbar'],[30,'Corrección mezcla'],[34,'Velocidad km/h']];
+const MAP_DOC=[[2,'Versión programa'],[3,'Versión calibración'],[4,'Entradas (bits)'],[5,'Salidas (bits)'],[6,'MAP = 4·b mbar'],[7,'Periodo RPM (bajo)'],[8,'Periodo RPM (alto): rpm = 15.000.000/periodo'],[9,'TPS = b/2,55 %'],[10,'Fallas grupo 1'],[11,'Nivel señal sensor de picado (sube con rpm)'],[12,'Inyección (bajo)'],[13,'Inyección (alto): µs = 2·(hi·256+lo)'],[14,'Avance encendido (°)'],[16,'Fallas grupo 0'],[17,'Fallas fugitivas'],[18,'Fallas grupo 2'],[19,'Fallas grupo 4'],[20,'Fallas grupo 3'],[21,'Temp. agua = b/1,6 − 40'],[22,'Temp. aire = b/1,6 − 40'],[23,'Batería = b/32 + 8 V'],[24,'Lambda = 6·b mV'],[25,'Válvula ralentí = b/2,55 %'],[26,'Periodo válvula ralentí'],[27,'Retardo por cliquetis (a confirmar: 5 fijo en la Williams)'],[28,'P. atmosférica = 4·(~b) mbar'],[30,'Desconocido (varía con el motor)'],[31,'Desconocido (0x80 fijo)'],[32,'Corrección mezcla % (0x64 = 100, hipótesis)'],[34,'Velocidad km/h'],[38,'Presión atmosférica (b·4 mbar, igual que 28)']];
 const SERIES=[
  {k:'rpm',c:'#4da3ff',min:0,max:8000},{k:'tps',c:'#3ddc84',min:0,max:100},{k:'adv',c:'#ffd60a',min:0,max:60},
  {k:'map',c:'#ff8c42',min:0,max:1100},{k:'lambda',c:'#c77dff',min:0,max:1000},{k:'agua',c:'#ff4d4d',min:0,max:130},{k:'inj',c:'#5ce1e6',min:0,max:20}
@@ -240,7 +239,7 @@ function fmt(v,dec){return (v==null||isNaN(v))?'—':Number(v).toFixed(dec);}
 function render(d){
   const sync=d&&d.sync;
   $('#dot').className='dot '+(demo?'warn':(sync?'ok':''));
-  $('#st').textContent=demo?(PREVIEW?'VISTA PREVIA · datos simulados':'DEMO (datos simulados)'):(sync?`sincronizado · ${d.fps} tramas/s · ${d.len} bytes · ${d.errs} err`:(d&&d.alive?'ESP32 conectado, sin señal de la ECU':'sin conexión con el ESP32'));
+  $('#st').textContent=demo?(PREVIEW?'VISTA PREVIA · datos simulados':'DEMO (datos simulados)'):(sync?`sincronizado · ${d.ok??d.fps} tramas/s`+(d.bad?` · ${d.bad} descartadas/s`:'')+` · ${d.len} bytes`:(d&&d.alive?'ESP32 conectado, sin señal de la ECU':'sin conexión con el ESP32'));
   if(!d)return;
   for(const k in gEls){const o=gEls[k];const v=d[k];o.v.textContent=fmt(v,o.g.dec);o.v.style.color=zoneColor(o.g,v??0);drawGauge(o,v);}
   $('#flags').innerHTML=IN_FLAGS.map(([m,n])=>`<span class="flag ${d.in&m?'on':''}">${n}</span>`).join('')+OUT_FLAGS.map(([m,n])=>`<span class="flag ${d.out&m?'on':''}">${n}</span>`).join('');
@@ -271,6 +270,8 @@ function renderFaults(d){
 const RULES=[
  (d)=>!d.sync?{lvl:'bad',t:'No llega la trama de la ECU',m:'Revisá: llave en contacto, masa (pin 2) y señal (pin 9) de la ficha de 12 pines, y probá "Invertir polaridad" en Config. Si el ESP32 recibe bytes pero no sincroniza, el problema es la polaridad o la velocidad.'}:null,
  (d)=>d.sync&&!d.complete?{lvl:'warn',t:'Trama más corta que la esperada',m:`Llegan ${d.len} bytes y el mapa Fenix 3 usa hasta el 34. Esta ECU puede tener otro mapa: mandá un log para re-mapear los bytes.`}:null,
+ (d)=>d.sync&&d.bad>0&&d.ok>=0&&(d.bad/(d.ok+d.bad))>0.1?{lvl:'warn',t:'Ruido en la línea de diagnóstico',m:`${d.bad} de ${d.ok+d.bad} tramas por segundo llegan rotas y se descartan. Con motor parado debería ser 0. Acortar y trenzar los cables de pin 9 y masa, y un capacitor de 220 a 470 pF entre base y emisor del transistor.`}:null,
+ (d)=>d.sync&&d.rpm>400&&Math.abs(d.tps-50.2)<0.3&&!(d.in&0x08)?{lvl:'bad',t:'TPS en valor de reemplazo',m:'La ECU muestra el TPS clavado en 50,2 % (byte 0x80): es el valor sustituto que usa cuando el potenciómetro de mariposa falla. Revisar conector, cableado y pista del potenciómetro. En este modo el ralentí queda alto y la mezcla/avance van de emergencia.'}:null,
  (d)=>d.sync&&faultList(d).length?{lvl:'bad',t:`${faultList(d).length} falla(s) memorizada(s)`,m:faultList(d).join(' · ')}:null,
  (d)=>d.sync&&d.rpm>400&&d.agua>105?{lvl:'bad',t:'Temperatura de agua alta',m:`${fmt(d.agua,0)} °C. Verificá electroventilador, termostato, nivel de refrigerante.`}:null,
  (d)=>d.sync&&d.rpm>400&&d.batt<12.8?{lvl:'warn',t:'Tensión baja con motor en marcha',m:`${fmt(d.batt,2)} V. Con el motor andando debería estar entre 13,5 y 14,5 V: revisar alternador, correa y masas.`}:null,
@@ -281,7 +282,7 @@ const RULES=[
  (d)=>d.sync&&d.rpm>600&&d.rpm<1100&&d.agua>75&&d.tps<3&&d.map>500?{lvl:'warn',t:'MAP alto en ralentí',m:`${d.map} mbar. En ralentí caliente se espera ~300 a 450 mbar. Posible entrada de aire falsa, manguera del MAP (va a la ECU) rota o válvula de ralentí abierta.`}:null,
  (d,h)=>{ if(!d.sync||d.rpm<600||d.agua<80||d.tps>3||d.rpm>1200)return null; if(!(d.out&0x08))return {lvl:'warn',t:'Lazo lambda abierto en caliente',m:'La ECU no está regulando con la sonda aunque el motor está caliente y en ralentí. Sonda lambda o su calentador sospechosos.'}; const l=h.slice(-100).map(x=>x.lambda); if(l.length<60)return null; const hi=l.filter(v=>v>600).length,lo=l.filter(v=>v<300).length; if(hi>5&&lo>5)return {lvl:'ok',t:'Sonda lambda oscilando',m:'La sonda conmuta rico/pobre: regulación de mezcla funcionando.'}; if(hi>lo)return {lvl:'warn',t:'Mezcla rica sostenida',m:'La sonda queda alta (>600 mV). Inyector goteando, presión de nafta alta, sensor de temp. agua, o sonda vencida.'}; return {lvl:'warn',t:'Mezcla pobre sostenida',m:'La sonda queda baja (<300 mV). Entrada de aire falsa, poca presión de nafta, inyectores tapados, o sonda vencida.'};},
  (d)=>d.sync&&d.rpm>600&&d.rpm<1100&&d.tps<3&&d.agua>75&&(d.adv<4||d.adv>22)?{lvl:'warn',t:'Avance de ralentí fuera de lo habitual',m:`${d.adv}°. En ralentí caliente suele estar entre 6° y 18°. Si está muy distinto, revisar sensor de cigüeñal/volante y señal de cliquetis.`}:null,
- (d)=>d.sync&&d.knock>20&&d.rpm>2500?{lvl:'bad',t:'Detonación (cliquetis) elevada',m:`Cuentas ${d.knock}, retardo ${d.knock_delay}. Nafta de bajo octanaje, motor caliente, carbonilla o sensor flojo.`}:null,
+ (d)=>d.sync&&d.knock>120&&d.rpm>2500?{lvl:'warn',t:'Señal de picado muy alta',m:`Nivel ${d.knock}, retardo ${d.knock_delay}. A ralentí lo normal es 0 a 15 y sube con las rpm. Si se mantiene alto: nafta de bajo octanaje, motor caliente, carbonilla o sensor flojo.`}:null,
  (d)=>d.sync&&d.rpm>400&&(d.aire<-30||d.aire>80)?{lvl:'warn',t:'Temperatura de aire rara',m:`${fmt(d.aire,0)} °C. Sensor de aire o su conector.`}:null,
  (d)=>d.sync&&d.rpm>400&&(d.agua<-30)?{lvl:'bad',t:'Sensor de temp. agua desconectado',m:'Lee -40 °C: la ECU va a enriquecer de más. Revisar conector del sensor.'}:null,
  (d)=>d.sync&&d.rpm>400&&d.agua>=75&&d.agua<=105&&d.batt>=12.8&&d.batt<=15&&!faultList(d).length?{lvl:'ok',t:'Parámetros básicos normales',m:`Agua ${fmt(d.agua,0)} °C · Batería ${fmt(d.batt,1)} V · sin fallas.`}:null,
@@ -391,7 +392,7 @@ function demoData(){
   const lambda=warm>0.8?(Math.sin(t*6)>0?780:150)+Math.round(40*Math.random()):450;
   const raw=['FF','00','72','04',(tps<2?'08':(tps>95?'20':'00')),(warm>0.8?'0B':'03'),hx(Math.round(map/4)),'00','00',hx(Math.round(tps*2.55)),'00','00','00','00',hx(Math.round(10+tps/5)),'00','00','00','00','00','00',hx(Math.round(((20+70*warm)+40)*1.6)),hx(Math.round(62*1.6)),hx(Math.round((14-8)*32)),hx(Math.round(lambda/6)),'4C','20','00',hx((~Math.round(1010/4))&255),'00','80','00','00','00','00'];
   const per=Math.round(15000000/rpm);raw[7]=hx(per&255);raw[8]=hx(per>>8);
-  return {alive:1,sync:1,fps:12,errs:0,rec:0,recfile:'',recrows:0,free:1400000,total:1500000,frames:Math.round(t*12),len:35,complete:1,bps:450,prog:0x72,calib:0x04,
+  return {alive:1,sync:1,fps:12,ok:12,bad:0,errs:0,rec:0,recfile:'',recrows:0,free:1400000,total:1500000,frames:Math.round(t*12),len:35,complete:1,bps:450,prog:0x72,calib:0x04,
     rpm,tps,adv:Math.round(10+tps/5),map,lambda,inj:2.5+tps*0.08,agua:20+70*warm,aire:28,batt:13.9+0.2*Math.sin(t),idle:30-warm*8,idle_per:32,knock:0,knock_delay:0,atmos:1010,afr:128,spd:Math.round(tps*1.1),
     in:(tps<2?0x08:0)|(tps>95?0x20:0),out:(warm>0.8?0x0B:0x03),f0:0,f1:0,f2:0,f3:0,f4:0,fug:0,raw:raw.join('')};
 }

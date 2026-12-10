@@ -25,9 +25,15 @@
  *      25  valvula ralenti = b/2.55 %  26  periodo valvula ralenti
  *      27  retardo por cliquetis       28  presion atmosferica = 4*(~b) mbar
  *      30  correccion AFR              34  velocidad km/h
- *   El mapa de la Clio Williams (ROM 7881) deberia coincidir con el de la
- *   Fenix 3 de la R19/Clio 16S. Si algun valor no cierra, la vista "crudo"
- *   del tablero muestra todos los bytes para corregir el mapa.
+ *   Verificado en una Clio Williams real (dic. 2026): trama de 39 bytes,
+ *   programa 0x78, calibracion 0x73. MAP, RPM, TPS, avance, inyeccion,
+ *   temperaturas, bateria, lambda, valvula de ralenti, bomba y lazo lambda
+ *   dan valores coherentes con este mapa. Observaciones extra:
+ *     - byte 4 bit 0x80: encendido con motor parado (hipotesis: "motor parado")
+ *     - byte 9 = 0x80 exacto cuando la ECU sustituye el TPS por una falla
+ *     - bytes 31, 32 = 0x80, 0x64 constantes (0x64 = 100: posible correccion
+ *       de mezcla en %, neutro); bytes 35..38 = 00 08 50 EE constantes
+ *       (0xEE*4 = 952 mbar = presion atmosferica, igual que byte 28)
  */
 #ifndef FENIX3_H
 #define FENIX3_H
@@ -238,6 +244,70 @@ static inline int fenix3_fault_count(const fenix3_data_t *d) {
   v = d->fault3; while (v) { n += v & 1; v >>= 1; }
   v = d->fault4; while (v) { n += v & 1; v >>= 1; }
   return n;
+}
+
+/* ---------------------------------------------------------------------------
+ * Validador de tramas. Con el motor en marcha el ruido de encendido corrompe
+ * bytes: aparecen tramas cortas, largas (dos pegadas) o con valores absurdos.
+ * Observado en la Clio Williams: la trama buena mide siempre lo mismo (39
+ * bytes) y los bytes 2 y 3 (version de programa y calibracion) son constantes.
+ * El validador aprende esos tres valores de la propia ECU (5 tramas iguales
+ * seguidas) y despues rechaza lo que no coincide. Ademas rechaza saltos
+ * fisicamente imposibles entre tramas consecutivas (agua, aire, bateria,
+ * presion atmosferica).
+ * ------------------------------------------------------------------------- */
+typedef struct {
+  int ref_len;            /* largo aprendido (0 = todavia no) */
+  uint8_t ref_b2, ref_b3; /* bytes 2 y 3 aprendidos */
+  int cand_len;           /* candidato en aprendizaje */
+  uint8_t cand_b2, cand_b3;
+  int cand_count;
+  int mismatch_streak;    /* mismatches seguidos: si son muchos, re-aprender */
+  fenix3_data_t last_ok;  /* ultima trama aceptada */
+  uint32_t last_ok_ms;
+  uint32_t accepted, rejected;
+} fenix_validator_t;
+
+static inline void fenix_validator_init(fenix_validator_t *v) { memset(v, 0, sizeof(*v)); }
+
+/* Devuelve 1 si la trama (ya decodificada en d) se acepta. now_ms = reloj en ms. */
+static inline int fenix_validate(fenix_validator_t *v, const uint8_t *c, int len, const fenix3_data_t *d, uint32_t now_ms) {
+  uint8_t b2 = len > 2 ? c[2] : 0, b3 = len > 3 ? c[3] : 0;
+  /* aprendizaje: 5 tramas seguidas con el mismo (largo, b2, b3) */
+  if (len == v->cand_len && b2 == v->cand_b2 && b3 == v->cand_b3) {
+    if (v->cand_count < 1000) v->cand_count++;
+  } else {
+    v->cand_len = len; v->cand_b2 = b2; v->cand_b3 = b3; v->cand_count = 1;
+  }
+  if (v->ref_len == 0 || (v->mismatch_streak > 30 && v->cand_count >= 5)) {
+    if (v->cand_count >= 5) { v->ref_len = len; v->ref_b2 = b2; v->ref_b3 = b3; v->mismatch_streak = 0; }
+  }
+  if (v->ref_len == 0) { v->rejected++; return 0; } /* todavia aprendiendo */
+
+  if (len != v->ref_len || b2 != v->ref_b2 || b3 != v->ref_b3) {
+    v->mismatch_streak++; v->rejected++; return 0;
+  }
+  v->mismatch_streak = 0;
+
+  /* saltos imposibles respecto de la ultima trama aceptada hace < 2 s */
+  if (v->last_ok_ms && (now_ms - v->last_ok_ms) < 2000) {
+    const fenix3_data_t *p = &v->last_ok;
+    float dw = d->temp_water_c - p->temp_water_c, da = d->temp_air_c - p->temp_air_c, db = d->batt_v - p->batt_v;
+    int dp = d->atmos_mbar - p->atmos_mbar;
+    if (dw < 0) dw = -dw;
+    if (da < 0) da = -da;
+    if (db < 0) db = -db;
+    if (dp < 0) dp = -dp;
+    if (dw > 4.0f || da > 4.0f || db > 1.5f || dp > 24) { v->rejected++; return 0; }
+  }
+  /* valores fisicamente imposibles (bytes pisados por ruido dentro de una trama de largo correcto) */
+  if (d->rpm > 7500 || d->map_mbar < 80 || (d->rpm > 400 && (d->batt_v < 9.5f || d->temp_water_c < -30 || d->temp_air_c < -30))) {
+    v->rejected++; return 0;
+  }
+  v->last_ok = *d;
+  v->last_ok_ms = now_ms;
+  v->accepted++;
+  return 1;
 }
 
 #ifdef __cplusplus
