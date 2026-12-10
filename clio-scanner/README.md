@@ -43,8 +43,8 @@ Ya tenés el ESP32. Falta muy poco:
 | 1 | Diodo **1N4148** | Protección de la base (opcional pero recomendado). |
 | 1 | Placa perforada chica o protoboard + cables dupont | |
 | 2 | Terminales para la ficha de 12 pines | Pines dupont macho o terminales faston de 2,8 mm entran bien. Ver foto de tu ficha. |
-| 1 | Cargador USB de auto (12 V a USB) + cable USB del ESP32 | Alimenta el ESP32 desde el encendedor (opción A). |
-| 1 | *(opcional)* Módulo reductor MP1584 o LM2596 a 5 V + fusible 1 A | Para alimentar desde el pin 6 de la ficha (opción B), sin cable al encendedor. |
+| 1 | **Módulo reductor (buck) LM2596** o MP1584 + **fusible 1 A** | Baja los 12 V del pin 6 a 5 V para alimentar desde la ficha (recomendado, sin cable al encendedor). Se ajusta a 5,0 V con su tornillo. |
+| 1 | *(alternativa)* Cargador USB de auto (12 V a USB) + cable USB del ESP32 | Si no querés armar lo del pin 6: alimenta el ESP32 desde el encendedor. |
 
 Total: unos pocos miles de pesos de componentes. Nada raro, todo se consigue en cualquier casa de electrónica.
 

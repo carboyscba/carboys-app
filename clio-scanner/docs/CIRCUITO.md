@@ -88,25 +88,49 @@ Cómo confirmar con el multímetro, llave en contacto:
 
 ## Alimentación
 
-**Opción A (la más simple):** un cargador USB de auto en el encendedor y el
-cable USB normal del ESP32. La masa del cargador es la del chasis, igual que
-el pin 2, así que no hay problema de masas. Se apaga cuando sacás la llave
-(en la mayoría de los Clio el encendedor corta con el contacto).
+### Opción recomendada: todo desde la ficha (pin 6)
 
-**Opción B (todo desde la ficha):** el pin 6 trae +12 V de batería. Con un
-módulo reductor ("buck", MP1584 o LM2596, ajustado a 5,0 V) se alimenta el
-ESP32 por su pin **VIN** (o **5V**), y la masa del módulo al pin 2. Poné un
-**fusible de 1 A** en el cable del pin 6, pegado a la ficha. Queda todo en
-un solo conector, sin cables al encendedor.
+El pin 6 trae **+12 V de batería**. Para que el equipo se alimente solo del
+conector, sin cable al encendedor, hace falta bajar esos 12 V a 5 V.
 
-Cuidado con la opción B: el pin 6 es permanente, no corta con la llave. El
-ESP32 consume unos 80 a 150 mA, lo que en una semana sin usar el auto puede
-bajar la batería. Soluciones: un interruptor en el cable, desenchufar el
-conector al dejar el auto, o pedirle a Claude la versión del firmware con
-"sueño automático" (si no hay tramas de la ECU durante 2 minutos, el ESP32
-se duerme y consume casi nada; se despierta solo al dar contacto).
+**La pieza que baja de 12 V a 5 V es un módulo reductor DC-DC ("buck").** El
+más común y barato es el **LM2596** (módulo con un tornillo de ajuste);
+alternativa más chica, el **MP1584**. Los dos son regulables.
 
-Nunca conectar 12 V directo a la placa: solo a través del módulo reductor.
+Cableado:
+
+```
+pin 6 (+12 V) ──[fusible 1 A]──► IN+  ┌─────────────┐  OUT+ ──► pin 5V/VIN del ESP32
+                                      │  LM2596 buck │
+pin 2 (masa) ─────────────────────► IN- │  ajustar 5,0V │  OUT- ──► GND del ESP32 (misma masa)
+                                      └─────────────┘
+```
+
+Pasos:
+
+1. **Primero ajustá el módulo**: alimentalo con los 12 V (sin el ESP32
+   conectado todavía), poné el multímetro en la salida y girá el tornillo
+   hasta que marque **5,0 V**. Recién ahí conectás el ESP32.
+2. **Fusible de 1 A** en el cable del pin 6, lo más pegado posible a la ficha.
+   Todo el conjunto consume menos de 250 mA, así que 1 A corta de sobra si
+   algo se pone en corto, y protege el cableado del auto.
+3. Salida de 5 V del módulo al pin **5V** (o **VIN**) del ESP32, y la masa del
+   módulo al pin 2 y al GND del ESP32 (todo a la misma masa).
+
+**Nunca conectar 12 V directo a la placa**: solo a través del módulo reductor.
+No usar un **7805** para dejarlo fijo: a 12→5 V disipa demasiado calor.
+
+Cuidado: el pin 6 es permanente, no corta con la llave. El ESP32 consume unos
+80 a 150 mA, lo que en una semana sin usar el auto puede bajar la batería.
+Soluciones: un **interruptor** en el cable del pin 6, **desenchufar** la ficha
+al dejar el auto, o pedir la versión del firmware con "sueño automático".
+
+### Opción alternativa: cargador USB
+
+Más simple si no querés armar lo del pin 6: un cargador USB de auto en el
+encendedor y el cable USB normal del ESP32. La masa del cargador es la del
+chasis, igual que el pin 2, así que no hay problema de masas. Se apaga cuando
+sacás la llave (en la mayoría de los Clio el encendedor corta con el contacto).
 
 ## Conexión física a la ficha
 
