@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#08101f">
-<title>Clio Scanner 2</title>
-<meta name="claude:search" content="Software de diagnóstico para Renault clásicos con ECU Fenix 3B, servido por un ESP32 por WiFi. Tablero de relojes redondos, sensores con numeración XR25, fallas y entradas y salidas, gráficos por carriles con zoom, mapas 3D de inyección, encendido y lambda, histogramas, asistentes de ajuste de ralentí y mariposa, pruebas de cuentavueltas, picado, sonda y carga, grabaciones tipo caja negra con reproducción y modo experto con la trama cruda. Fuera del auto funciona con un recorrido simulado. Parecido a una valija XR25 o una app OBD2.">
+<title>FENIXOBD</title>
+<meta name="claude:search" content="FENIXOBD: software de diagnóstico para Renault clásicos con ECU Fenix 3B, servido por un ESP32 por WiFi. Tablero de relojes redondos, sensores con numeración XR25, fallas y entradas y salidas, gráficos por carriles con zoom, mapas 3D de inyección, encendido y lambda, histogramas, asistentes de ajuste de ralentí y mariposa, pruebas de cuentavueltas, picado, sonda y carga, grabaciones tipo caja negra con reproducción y modo experto con la trama cruda. Fuera del auto funciona con un recorrido simulado. Parecido a una valija XR25 o una app OBD2.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -206,8 +206,8 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 </head>
 <body>
 <header class="top" id="top">
-  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="17" r="12" fill="none" stroke="#e3b64c" stroke-width="2.5"/><path d="M16 17 L23 10" stroke="#ff5a2e" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="17" r="2.6" fill="#eef3fb"/></svg>Clio <b>Scanner</b></div>
-  <button class="pill" id="vehChip" title="Vehículo">Clio Williams 2.0 · F7R</button>
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="17" r="12" fill="none" stroke="#e3b64c" stroke-width="2.5"/><path d="M16 17 L23 10" stroke="#ff5a2e" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="17" r="2.6" fill="#eef3fb"/></svg><span>FENIX<b>OBD</b></span></div>
+  <button class="pill" id="vehChip" title="Vehículo y ECU">Buscando ECU…</button>
   <span class="pill" id="srcPill"><span class="dot" id="srcDot"></span><span id="srcTxt">Conectando…</span></span>
   <span class="sp"></span>
   <button class="pill" id="recPill" title="Caja negra"><span class="recd"></span><span id="recTxt">Caja negra</span></button>

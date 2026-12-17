@@ -143,19 +143,24 @@ $('#xPulse').innerHTML=`<h3>Generador de pulsos para banco</h3><p class="small">
 const CFGDEV={};
 
 // ---------------- configuración ----------------
+// ECUs reconocidas por sus bytes de identificación (programa · calibración)
+const KNOWN_ECU={'78·73':'f7r'};
+function ecuId(){const f=cur;if(!f||!fin(f.prog)||!fin(f.calib))return null;const id=hx(f.prog)+'·'+hx(f.calib),k=KNOWN_ECU[id],p=k&&PROFILES.find(x=>x[0]===k);return{id,known:!!p,name:p?p[1]:''}}
+const profName=()=>(PROFILES.find(x=>x[0]===cfg.veh)||PROFILES[0])[1];
 const PROFILES=[['f7r','Clio Williams 2.0 · F7R','verificado con tu auto'],['f7p','Clio 16V / R19 16V 1.8 · F7P','sin verificar'],['f3p','Clio RSi / R19 1.8 · F3P','sin verificar'],['f3n','R5 GTE / R19 1.7 · F3N','sin verificar'],['j7r','R21 2.0 / Turbo · J7R','sin verificar'],['j7t','R21 / Espace / Safrane 2.2 · J7T','sin verificar'],['z7u','R25 / Alpine GTA V6 Turbo · Z7U','sin verificar']];
 function buildCfg(){
  const F=(k,l,u,st,help)=>`<div class="fr"><label for="c_${k}">${l}${u?` <span class="mut">(${u})</span>`:''}</label><input id="c_${k}" type="number" step="${st||1}" data-c="${k}" value="${cfg[k]}" inputmode="decimal">${help?`<div class="mut">${help}</div>`:''}</div>`;
  $('#cfgGrid').innerHTML=`
- <div class="pan"><h3>Vehículo</h3>${PROFILES.map(p=>`<div class="veh ${cfg.veh===p[0]?'on':''}" data-veh="${p[0]}" role="button" tabindex="0"><span class="led ${p[2].startsWith('verif')?'on':''}"></span><div><b>${p[1]}</b><div class="mut small">${p[2]}</div></div></div>`).join('')}<p class="note">Todos usan la misma trama base. Para verificar otro modelo, grabá un recorrido con ese auto y revisamos los bytes con el explorador del modo experto.</p></div>
+ <div class="pan"><h3>Vehículo</h3><div class="banner info" id="ecuBox" style="margin-bottom:10px"></div>${PROFILES.map(p=>`<div class="veh ${cfg.veh===p[0]?'on':''}" data-veh="${p[0]}" role="button" tabindex="0"><span class="led ${p[2].startsWith('verif')?'on':''}"></span><div><b>${p[1]}</b><div class="mut small">${p[2]}</div></div></div>`).join('')}<p class="note">Todos usan la misma trama base. Para verificar otro modelo, grabá un recorrido con ese auto y revisamos los bytes con el explorador del modo experto.</p></div>
  <div class="pan"><h3>Idioma y unidades</h3><div class="fr"><label for="c_lang">Idioma</label><select id="c_lang"><option value="es">Español</option><option value="en">English</option></select></div><p class="note">El inglés cubre menús, sensores y fallas; las explicaciones siguen en castellano.</p>
   <h3 style="margin-top:16px">Alertas</h3>${F('a_agua','Agua máxima','°C')}${F('a_batt','Batería mínima andando','V',0.1)}${F('a_rpm','RPM máximas','rpm',50)}${F('a_knock','Nivel de picado','0 a 255')}</div>
  <div class="pan"><h3>Consumo</h3>${F('inj_cc','Caudal de cada inyector','cc/min')}${F('inj_dead','Tiempo muerto del inyector','ms',0.05)}${F('cons_k','Factor de corrección','',0.01,'Llená el tanque, andá y volvé a llenar: si cargaste 10 % más de lo que calculó, poné 1,10.')}</div>
  <div class="pan"><h3>Marchas</h3><p class="small mut" style="margin-top:0">Km/h cada 1000 rpm en cada marcha. Para calibrar: andá parejo en una marcha y tocá "Tomar".</p>${cfg.gears.map((g,i)=>`<div class="fr" style="grid-template-columns:minmax(0,1fr) 110px 80px"><label for="c_g${i}">${i+1}ª</label><input id="c_g${i}" type="number" step="0.1" data-g="${i}" value="${g}"><button class="sm" data-tk="${i}">Tomar</button></div>`).join('')}</div>
  <div class="pan"><h3>Ralentí (referencias)</h3>${F('idle_rpm','RPM objetivo','rpm',10)}${F('idle_tol','Tolerancia','± rpm',5)}${F('idle_lo','Válvula mínima','%')}${F('idle_hi','Válvula máxima','%')}<h3 style="margin-top:16px">Cuentavueltas</h3>${F('tppr','Chispas por vuelta','',1,'Motor de 4 cilindros con distribuidor: 2.')}</div>
  <div class="pan"><h3>Equipo</h3><p class="small">${PREVIEW?'Vista previa: no hay equipo conectado.':'Conectado a '+esc(location.host)}</p><div class="row"><button class="sm" disabled>Actualizar firmware por WiFi</button><span class="mut small">llega con el firmware 0.5</span></div><div class="row" style="margin-top:12px"><button class="sm bad" id="cReset">Volver a los valores de fábrica</button></div></div>`;
- $('#c_lang').value=cfg.lang;
+ $('#c_lang').value=cfg.lang;rEcuBox();
 }
+function rEcuBox(){const b=$('#ecuBox');if(!b)return;const e=ecuId();setHTML(b,!e?'<b>Sin datos de la ECU</b>Dá contacto con el equipo enchufado.':e.known?`<b>ECU detectada: ${e.id}</b>Programa y calibración de una ${esc(e.name)}. Mapa de bytes verificado.`:`<b>ECU ${e.id}: no la conocemos todavía</b>El protocolo es el mismo, pero hay que verificar los bytes con un recorrido grabado. Mientras, elegí el modelo más parecido.`)}
 $('#cfgGrid').addEventListener('change',e=>{const el=e.target;
  if(el.id==='c_lang'){cfg.lang=el.value;saveCfg();applyLang();return}
  if(el.dataset.c){const v=parseFloat(String(el.value).replace(',','.'));if(isNaN(v))return;cfg[el.dataset.c]=v;saveCfg();if(el.dataset.c==='tppr'&&BASE==='live')fetch('/config?tppr='+v).catch(()=>{});toast('Guardado')}
@@ -182,8 +187,8 @@ $('#rClose').onclick=closeReplay;
  cv.addEventListener('pointerdown',e=>{d=true;cv.setPointerCapture(e.pointerId);seek(e)});cv.addEventListener('pointermove',e=>{if(d)seek(e)});cv.addEventListener('pointerup',()=>d=false)})();
 
 // ---------------- bucle de dibujo ----------------
-const R={tablero:rTablero,sensores:rSensores,fallas:rFallas,graficos:drawGraph,mapas:rMapas,hist:rHist,ajustes:rAjustes,pruebas:rPruebas,grab:rGrab,experto:rExperto,config:()=>{}};
-const EVERY={tablero:0,graficos:80,sensores:200,fallas:300,mapas:400,hist:1500,ajustes:250,pruebas:700,grab:1000,experto:250,config:1e9};
+const R={tablero:rTablero,sensores:rSensores,fallas:rFallas,graficos:drawGraph,mapas:rMapas,hist:rHist,ajustes:rAjustes,pruebas:rPruebas,grab:rGrab,experto:rExperto,config:rEcuBox};
+const EVERY={tablero:0,graficos:80,sensores:200,fallas:300,mapas:400,hist:1500,ajustes:250,pruebas:700,grab:1000,experto:250,config:1000};
 let lastR=0,lastH=0;
 function renderNow(){lastR=0;try{R[view]&&R[view]()}catch(e){console.error(e)}rHeader();rReplay();lastR=performance.now()}
 function loop(now){

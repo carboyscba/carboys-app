@@ -64,7 +64,7 @@ function rHeader(){
  else if(lastJ&&lastJ.rec)rt=`${tr('bb')} · grabando ${lastJ.recrows||0} filas`;
  else rt=`${tr('bb')} · en espera`;
  $('#recTxt').innerHTML=rt.replace(tr('bb')+' · ','<span class="hm">'+tr('bb')+' · </span>');
- const p=PROFILES.find(x=>x[0]===cfg.veh)||PROFILES[0];$('#vehChip').textContent=p[1];
+ const e=ecuId();$('#vehChip').textContent=!e?profName()+' · sin datos':e.known?e.name+' ✓':'ECU '+e.id+' · sin identificar';
 }
 
 // ---------------- relojes ----------------
