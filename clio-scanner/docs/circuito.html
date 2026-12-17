@@ -241,7 +241,7 @@ code{background:#0e141b;padding:1px 6px;border-radius:5px;font-size:14px}
 
 <h2 class="sec">Preguntas frecuentes</h2>
 <div class="grid faq">
-  <div class="card"><h3>¿El tablero es una app?</h3><p>No hay que instalar nada. Es una <b>página web que vive adentro del ESP32</b>. El ESP32 crea su propia red WiFi (<code>CLIO-WILLIAMS</code>); te conectás desde el celular como a cualquier WiFi, abrís Chrome y vas a <code>192.168.4.1</code>. Si en Chrome tocás "Agregar a pantalla de inicio", te queda un ícono como si fuera una app.</p></div>
+  <div class="card"><h3>¿El tablero es una app?</h3><p>No hay que instalar nada. Es una <b>página web que vive adentro del ESP32</b>. El ESP32 crea su propia red WiFi (<code>FENIXOBD</code>); te conectás desde el celular como a cualquier WiFi, abrís Chrome y vas a <code>192.168.4.1</code>. Si en Chrome tocás "Agregar a pantalla de inicio", te queda un ícono como si fuera una app.</p></div>
   <div class="card"><h3>¿Qué es "grabar el firmware"?</h3><p>El ESP32 viene vacío. "Grabar" (o "flashear") es <b>copiarle el programa</b> por el cable USB, una sola vez, como instalarle el sistema. Se hace desde una página web en la PC (<code>espressif.github.io/esptool-js</code>): conectás el ESP32, elegís el archivo <code>.bin</code> y apretás Program. Dos minutos.</p></div>
   <div class="card"><h3>¿Qué es un BC547?</h3><p>Un <b>transistor</b>: una llave electrónica de tres patas, del tamaño de un grano de arroz, cuesta centavos. Cuando le llega tensión por la pata del medio (base), deja pasar corriente entre las otras dos. Lo usamos para que los 12 V del auto nunca toquen al ESP32, que solo aguanta 3,3 V.</p></div>
   <div class="card"><h3>¿Puedo alimentar el ESP32 desde la ficha?</h3><p>Sí, es el paso 9. El <b>pin 6</b> trae +12 V de batería. La pieza que baja de 12 V a 5 V es un <b>módulo reductor (buck) LM2596</b> (o MP1584), que se ajusta a 5,0 V con su tornillito. Del pin 6 → <b>fusible 1 A</b> → entrada del módulo; salida 5 V → pin <b>5V/VIN</b> del ESP32; masas al pin 2. Ojo: el pin 6 es 12 V permanente, no corta con la llave, así que poné un interruptor o desenchufá la ficha al guardar el auto.</p></div>
@@ -289,7 +289,7 @@ const INFO={
  fuse:{t:'Fusible de 1 A',m:'Va en el cable que sale del pin 6, lo más pegado posible a la ficha. Si algo se llega a poner en corto, se corta el fusible y no el cableado del auto. Portafusibles de auto con fusible de 1 A (o hasta 2 A) alcanza de sobra: el conjunto consume menos de 250 mA.'},
  pin5v:{t:'Pin 5V / VIN del ESP32',m:'Es la entrada de alimentación de la placa. Acepta 5 V (viene de la salida del módulo reductor, o del USB). La placa tiene adentro su propio regulador que baja esos 5 V a los 3,3 V que usa el chip. Nunca le metas 12 V acá: solo 5 V.'},
  usb:{t:'Alimentación (opción alternativa)',m:'Si no querés armar lo del pin 6, un cargador USB común de auto en el encendedor y el cable USB del ESP32. La masa del cargador es la del chasis, igual que el pin 2, así que todo queda a la misma masa. Nunca conectes 12 V directo a la placa.'},
- phone:{t:'El celular',m:'Se conecta a la red WiFi "CLIO-WILLIAMS" (clave williams2000) y abre 192.168.4.1 en Chrome. Ahí está el tablero en vivo. No hace falta internet ni instalar nada.'},
+ phone:{t:'El celular',m:'Se conecta a la red WiFi "FENIXOBD" (clave williams2000) y abre 192.168.4.1 en Chrome. Ahí está el tablero en vivo. No hace falta internet ni instalar nada.'},
 };
 
 // ---- pasos ----
@@ -325,7 +325,7 @@ const STEPS=[
   m:'Para que se alimente solo de la ficha, sin cable al encendedor: del <b>pin 6</b> (+12 V) sale un cable con un <b>fusible de 1 A</b> hasta la entrada "IN" del <b>módulo reductor</b> (LM2596). La masa del módulo va a la barra de masa (pin 2). La salida "OUT" del módulo, ya en <b>5 V</b>, va al pin <b>5V (VIN)</b> del ESP32.',
   why:'<b>Ajustá el módulo a 5,0 V con el multímetro ANTES de conectar el ESP32</b>, girando su tornillito. Ojo: el pin 6 es +12 V permanente (no corta con la llave), así que poné un interruptor o desenchufá la ficha al dejar el auto, para no descargar la batería. Alternativa más simple: cargador USB en el encendedor (tocá el ESP32 para verla).'},
  {t:'Conectar el celular y listo',show:['phone','signal'],focus:['phone'],
-  m:'Llave en contacto: el LED de la placa deja de titilar y queda fijo (sincronizado). En el celular: WiFi <b>CLIO-WILLIAMS</b>, clave <b>williams2000</b>, y en Chrome abrís <b>192.168.4.1</b>.',
+  m:'Llave en contacto: el LED de la placa deja de titilar y queda fijo (sincronizado). En el celular: WiFi <b>FENIXOBD</b>, clave <b>williams2000</b>, y en Chrome abrís <b>192.168.4.1</b>.',
   why:'Los puntos amarillos muestran el camino de la señal: de la ECU, por R1 y el transistor, al GPIO16. De ahí el ESP32 la convierte en números y los manda por WiFi.'},
 ];
 let cur=0;

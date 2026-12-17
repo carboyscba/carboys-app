@@ -106,9 +106,11 @@ async function loadPhoneTrips(){
 }
 async function loadDevTrips(){
  try{const r=await fetch('/logs',{cache:'no-store'});const l=await r.json();
-  for(const x of l){if(trips.find(t=>t.id==='dev:'+x.name))continue;
+  for(const x of l){const ex=trips.find(t=>t.id==='dev:'+x.name);
+   if(ex){if(ex.rec&&!x.rec)ex.st=null;Object.assign(ex,{size:x.size,rec:x.rec,prot:!!x.prot,n:x.n||0});continue}
    const m=/(\d{4})-(\d{2})-(\d{2})_(\d{2})(\d{2})/.exec(x.name);
-   trips.push({id:'dev:'+x.name,file:x.name,name:x.name.replace('.csv',''),note:'',start:m?new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]).getTime():Date.now(),size:x.size,rec:x.rec,src:'dev',st:null,prot:false,phone:false})}
+   trips.push({id:'dev:'+x.name,file:x.name,name:m?'':'Grabación N° '+(x.n||x.name.replace('.csv','')),note:'',start:m?new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]).getTime():Date.now()-(1e6-(x.n||0))*1000,nodate:!m,size:x.size,rec:x.rec,n:x.n||0,src:'dev',st:null,prot:!!x.prot,phone:false})}
+  const names=new Set(l.map(x=>'dev:'+x.name));trips=trips.filter(t=>t.src!=='dev'||names.has(t.id)||RP.trip===t);
  }catch(e){}
 }
 async function loadTrip(m){

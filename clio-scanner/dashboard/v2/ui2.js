@@ -80,17 +80,20 @@ function rPruebas(){
 let TF={f:'all',q:''};
 const CAP=13e6,BPS=60;
 function rGrab(){
- const used=trips.reduce((s,t)=>s+(t.dur||0)*BPS,0)+(BASE==='demo'?(Date.now()-sessionStart)/1000*BPS:0),prot=trips.filter(t=>t.prot).reduce((s,t)=>s+(t.dur||0)*BPS,0);
- const oldest=trips.filter(t=>!t.prot&&t.src==='bb').sort((a,b)=>a.start-b.start)[0];
- const devFree=lastJ&&lastJ.total?`<p class="small">Memoria del equipo ahora: ${fmt((lastJ.total-lastJ.free)/1e6,1)} MB usados de ${fmt(lastJ.total/1e6,1)} MB.</p>`:'';
- setHTML($('#gStore'),`<h3>Caja negra del equipo</h3><div class="meter"><i style="width:${prot/CAP*100}%;background:var(--gold)"></i><i style="width:${(used-prot)/CAP*100}%;background:var(--blue)"></i></div>
-  <div class="row small mut" style="margin-top:6px"><span>${fmt(used/1e6,1)} MB de ${fmt(CAP/1e6,0)} MB</span><span class="sp"></span><span>quedan unas ${fmt((CAP-used)/BPS/3600,0)} h</span></div>
-  <p class="small">Graba sola cuando la ECU empieza a transmitir y corta un minuto después de sacar el contacto. Guarda 5 muestras por segundo comprimidas (unas 60 h en total) y, alrededor de cada falla o marca, la trama completa a ritmo máximo. Con la memoria llena pisa el recorrido más viejo que no esté protegido${oldest?`: ahora sería <b>${esc(tripName(oldest))}</b>`:''}.</p>${devFree}
+ const dev=BASE==='live'&&lastJ&&lastJ.total,hz=CFGDEV.hz||5,rate=dev?230*hz:BPS;
+ let tot,used,prot,oldest;
+ if(dev){tot=lastJ.total;used=tot-lastJ.free;const dt=trips.filter(t=>t.src==='dev');prot=dt.filter(t=>t.prot).reduce((s,t)=>s+(t.size||0),0);oldest=dt.filter(t=>!t.prot&&!t.rec).sort((a,b)=>(a.n||0)-(b.n||0)||(a.file<b.file?-1:1))[0]}
+ else{tot=CAP;used=trips.reduce((s,t)=>s+(t.dur||0)*BPS,0)+(BASE==='demo'?(Date.now()-sessionStart)/1000*BPS:0);prot=trips.filter(t=>t.prot).reduce((s,t)=>s+(t.dur||0)*BPS,0);oldest=trips.filter(t=>!t.prot&&t.src==='bb').sort((a,b)=>a.start-b.start)[0]}
+ const hLeft=Math.max(0,tot-prot-32768)/rate/3600,hTxt=hLeft>=2?'unas '+fmt(hLeft,0)+' h':'unos '+fmt(hLeft*60,0)+' min';
+ setHTML($('#gStore'),`<h3>Caja negra del equipo</h3><div class="meter"><i style="width:${prot/tot*100}%;background:var(--gold)"></i><i style="width:${Math.max(0,used-prot)/tot*100}%;background:var(--blue)"></i></div>
+  <div class="row small mut" style="margin-top:6px"><span>${MB(used)} usados de ${MB(tot)}${prot?' · '+MB(prot)+' protegidos':''}</span><span class="sp"></span><span>entran ${hTxt} de grabación</span></div>
+  <p class="small">Graba sola cuando la ECU empieza a transmitir y corta un minuto después de sacar el contacto. Guarda ${hz} muestras por segundo con la trama completa${dev?` (unos ${fmt(rate*60/1024,0)} KB por minuto)`:''}. Con la memoria llena borra la grabación más vieja que no esté protegida${oldest?`: ahora sería <b>${esc(tripName(oldest))}</b>`:''}. Las marcas quedan escritas dentro de la grabación.</p>
   <label class="row small"><input type="checkbox" id="gAuto" ${cfg.auto_phone?'checked':''}> Copiar cada recorrido a este celular cuando se conecta</label>`);
  const g=$('#gAuto');if(g)g.onchange=()=>{cfg.auto_phone=g.checked;saveCfg()};
  const L=live,f=L.n?L.get(L.n-1):{};
  setHTML($('#gCur'),`<h3>${BASE==='demo'?'Recorrido actual (demo)':'Sesión actual'}</h3><div class="kv"><div class="tile"><div class="l">Duración</div><div class="v">${L.n?hms((L.t1-L.t0)/1000):'—'}</div></div><div class="tile"><div class="l">Distancia</div><div class="v">${fmt(f.km,1)}<small>km</small></div></div><div class="tile"><div class="l">Eventos</div><div class="v">${L.ev.length}</div></div></div>
-  <div class="row" style="margin-top:10px"><button class="sm" id="cExp">Exportar CSV</button><button class="sm" id="cPh">Guardar en el celular</button>${mode==='replay'?'<button class="sm pri" id="cBack">Volver al vivo</button>':''}</div>`);
+  <div class="row" style="margin-top:10px">${BASE==='live'&&lastJ?(lastJ.rec?`<button class="sm bad" id="cRec" data-r="stop">Detener grabación</button>`:`<button class="sm pri" id="cRec" data-r="start" ${lastJ.sync?'':'disabled'}>● Grabar ahora</button>`):''}<button class="sm" id="cExp">Exportar CSV</button><button class="sm" id="cPh">Guardar en el celular</button>${mode==='replay'?'<button class="sm pri" id="cBack">Volver al vivo</button>':''}</div>`);
+ const cr=$('#cRec');if(cr)cr.onclick=async()=>{try{const r=await fetch('/rec?'+cr.dataset.r+'=1');const o=await r.json();lastJ.rec=o.on;toast(o.on?'Grabando en el equipo':'Grabación cerrada');await loadDevTrips();rGrab()}catch(x){toast('El equipo no respondió','bad')}};
  $('#cExp').onclick=()=>download('sesion_'+new Date(sessionStart).toISOString().slice(0,16).replace(/[:T]/g,'-')+'.csv',toCsv(live));
  $('#cPh').onclick=()=>toPhone({id:'s'+sessionStart,name:'Sesión del '+dstr(sessionStart),start:sessionStart,st:live});
  const cb=$('#cBack');if(cb)cb.onclick=closeReplay;
@@ -99,7 +102,7 @@ function rGrab(){
  const list=trips.filter(t=>(TF.f==='all'||(TF.f==='prot'&&t.prot)||(TF.f==='fault'&&t.nf)||(TF.f==='mark'&&t.nm))&&(!q||(tripName(t)+' '+(t.note||'')).toLowerCase().includes(q))).sort((a,b)=>b.start-a.start);
  const SRC={bb:'en el equipo',dev:'en el equipo',phone:'solo en el celular',file:'archivo abierto'};
  const html=(PREVIEW?'<p class="note" style="margin:0 0 10px">Grabaciones de ejemplo, generadas con el simulador.</p>':'')+(list.length?list.map(t=>{const on=RP.trip===t;const evs=t.st?t.st.ev:[];
-  return`<div class="trip" data-id="${esc(t.id)}" style="${on?'border-color:#3a6cf4':''}"><div><h4>${esc(tripName(t))}${t.prot?' <span class="badge gd">protegida</span>':''}</h4><div class="mut small">${dstr(t.start)} · ${SRC[t.src]||''}${t.phone&&t.src!=='phone'?' · copia en el celular':''}</div></div>
+  return`<div class="trip" data-id="${esc(t.id)}" style="${on?'border-color:#3a6cf4':''}"><div><h4>${esc(tripName(t))}${t.prot?' <span class="badge gd">protegida</span>':''}</h4><div class="mut small">${t.nodate?(t.rec?'grabando ahora':'sin fecha'):dstr(t.start)} · ${SRC[t.src]||''}${t.phone&&t.src!=='phone'?' · copia en el celular':''}</div></div>
    <div class="row" style="justify-content:flex-end">${t.nf?`<span class="badge bad">${t.nf} falla${t.nf>1?'s':''}</span>`:''}${t.nm?`<span class="badge gd">${t.nm} marca${t.nm>1?'s':''}</span>`:''}${t.na?`<span class="badge">${t.na} aviso${t.na>1?'s':''}</span>`:''}</div>
    <div class="st">${t.dur!=null?`<span>Duración <b>${hms(t.dur)}</b></span><span>Distancia <b>${fmt(t.km,1)} km</b></span><span>Vel. máx <b>${fmt(t.vmax)} km/h</b></span><span>RPM máx <b>${fmt(t.rmax)}</b></span><span>Agua máx <b>${fmt(t.amax)} °C</b></span>${t.km>1?`<span>Consumo <b>${fmt(t.fuel/t.km*100,1)} l/100</b></span>`:''}`:`<span>${t.size?fmt(t.size/1024,0)+' KB':''} · se lee al abrirla</span>`}</div>
    ${t.st?`<canvas data-sp="${esc(t.id)}"></canvas>`:''}${t.note?`<p class="small" style="grid-column:1/-1;margin:0">${esc(t.note)}</p>`:''}
@@ -116,7 +119,7 @@ $('#tList').addEventListener('click',async e=>{
  const b=e.target.closest('button[data-a]');if(!b)return;const t=trips.find(x=>x.id===b.closest('.trip').dataset.id);if(!t)return;const act=b.dataset.a;
  if(act==='open')openTrip(t);
  else if(act==='csv'){const st=await loadTrip(t);if(st)download(tripName(t).replace(/[^\w-]+/g,'_')+'.csv',toCsv(st))}
- else if(act==='prot'){t.prot=!t.prot;if(t.phone)toPhone(t,true);rGrab()}
+ else if(act==='prot'){t.prot=!t.prot;if(t.phone)toPhone(t,true);if(t.src==='dev')fetch('/logs/protect?f='+encodeURIComponent(t.file)+'&on='+(t.prot?1:0)).catch(()=>{});rGrab()}
  else if(act==='ph'){await toPhone(t);rGrab()}
  else if(act==='ren')sheet(`<h3 style="font-size:26px">Nombre y nota</h3><label class="small mut" for="rnN">Nombre</label><input id="rnN" value="${esc(t.name||'')}" placeholder="${esc(tripName(t))}" maxlength="60"><label class="small mut" for="rnO" style="display:block;margin-top:10px">Nota</label><textarea id="rnO" rows="3" maxlength="400">${esc(t.note||'')}</textarea><div class="row" style="margin-top:12px"><button class="pri" id="rnOk">Guardar</button><span class="sp"></span><button data-close>Cancelar</button></div>`,bx=>{bx.querySelector('#rnOk').onclick=()=>{t.name=bx.querySelector('#rnN').value.trim();t.note=bx.querySelector('#rnO').value.trim();if(t.phone)toPhone(t,true);closeSheet();rGrab()}});
  else if(act==='del'){if(t.prot){toast('Está protegida: desprotegela primero','warn');return}
@@ -157,9 +160,33 @@ function buildCfg(){
  <div class="pan"><h3>Consumo</h3>${F('inj_cc','Caudal de cada inyector','cc/min')}${F('inj_dead','Tiempo muerto del inyector','ms',0.05)}${F('cons_k','Factor de corrección','',0.01,'Llená el tanque, andá y volvé a llenar: si cargaste 10 % más de lo que calculó, poné 1,10.')}</div>
  <div class="pan"><h3>Marchas</h3><p class="small mut" style="margin-top:0">Km/h cada 1000 rpm en cada marcha. Para calibrar: andá parejo en una marcha y tocá "Tomar".</p>${cfg.gears.map((g,i)=>`<div class="fr" style="grid-template-columns:minmax(0,1fr) 110px 80px"><label for="c_g${i}">${i+1}ª</label><input id="c_g${i}" type="number" step="0.1" data-g="${i}" value="${g}"><button class="sm" data-tk="${i}">Tomar</button></div>`).join('')}</div>
  <div class="pan"><h3>Ralentí (referencias)</h3>${F('idle_rpm','RPM objetivo','rpm',10)}${F('idle_tol','Tolerancia','± rpm',5)}${F('idle_lo','Válvula mínima','%')}${F('idle_hi','Válvula máxima','%')}<h3 style="margin-top:16px">Cuentavueltas</h3>${F('tppr','Chispas por vuelta','',1,'Motor de 4 cilindros con distribuidor: 2.')}</div>
- <div class="pan"><h3>Equipo</h3><p class="small">${PREVIEW?'Vista previa: no hay equipo conectado.':'Conectado a '+esc(location.host)}</p><div class="row"><button class="sm" disabled>Actualizar firmware por WiFi</button><span class="mut small">llega con el firmware 0.5</span></div><div class="row" style="margin-top:12px"><button class="sm bad" id="cReset">Volver a los valores de fábrica</button></div></div>`;
- $('#c_lang').value=cfg.lang;rEcuBox();
+ <div class="pan"><h3>Equipo</h3><div id="devBox"></div>${PREVIEW?'':`<div id="devCtl" style="margin-top:10px"><label class="small" style="display:flex;gap:10px;align-items:center;margin:6px 0"><input type="checkbox" data-dv="autorec" style="flex:none"><span>Grabar solo cuando la ECU transmite (caja negra)</span></label><label class="small" style="display:flex;gap:10px;align-items:center;margin:6px 0"><input type="checkbox" data-dv="invert" style="flex:none"><span>Invertir la polaridad de la señal <span class="mut">(si llegan bytes pero no sincroniza)</span></span></label><div class="fr"><label for="c_hz">Muestras por segundo en la grabación</label><select id="c_hz" data-dv="hz"><option>1</option><option>2</option><option>5</option><option>10</option><option>20</option></select><div class="mut">Más muestras = más detalle y menos horas en la memoria.</div></div></div>`}<div class="row" style="margin-top:12px"><button class="sm" id="cOta" ${PREVIEW?'disabled':''}>Actualizar firmware por WiFi</button><input type="file" id="cOtaF" accept=".bin" hidden><span class="mut small" id="cOtaS">${PREVIEW?'solo con el equipo conectado':'archivo .bin de FENIXOBD'}</span></div><div class="meter" id="cOtaM" style="display:none;margin-top:8px"><i style="width:0%;background:var(--blue)"></i></div><div class="row" style="margin-top:12px"><button class="sm bad" id="cReset">Volver a los valores de fábrica</button></div></div>`;
+ $('#c_lang').value=cfg.lang;rCfgLive();
+ const ob=$('#cOta'),of=$('#cOtaF');if(ob)ob.onclick=()=>of.click();if(of)of.onchange=()=>{const f=of.files[0];of.value='';if(f)otaUpload(f)};
 }
+function rCfgLive(){rEcuBox();rDevBox();syncDevCtl()}
+function syncDevCtl(){const c=$('#devCtl');if(!c||!CFGDEV.fw||c._ok)return;c._ok=1;
+ c.querySelectorAll('[data-dv]').forEach(el=>{const k=el.dataset.dv;if(el.type==='checkbox')el.checked=!!+CFGDEV[k];else el.value=String(CFGDEV[k])});
+ c.onchange=async e=>{const el=e.target,k=el.dataset.dv;if(!k)return;const v=el.type==='checkbox'?(el.checked?1:0):el.value;
+  try{const r=await fetch(`/config?${k}=${v}`);Object.assign(CFGDEV,await r.json());toast(k==='invert'?'Polaridad cambiada: fijate si sincroniza':'Guardado en el equipo')}catch(x){toast('No se pudo guardar en el equipo','bad')}}}
+const MB=b=>fmt(b/1048576,b<10485760?1:0)+' MB';
+function rDevBox(){const b=$('#devBox');if(!b)return;
+ if(PREVIEW){setHTML(b,'<p class="small">Vista previa: no hay equipo conectado.</p>');return}
+ const d=CFGDEV;if(!d.fw){setHTML(b,`<p class="small">Conectado a ${esc(location.host)}. Leyendo datos del equipo…</p>`);return}
+ const j=lastJ||{};
+ setHTML(b,`<div class="kv"><div class="tile"><div class="l">Firmware</div><div class="v" style="font-size:22px">${esc(d.fw)}</div></div><div class="tile"><div class="l">Placa</div><div class="v" style="font-size:22px">${esc(d.chip||'ESP32')}</div></div><div class="tile"><div class="l">Flash</div><div class="v" style="font-size:22px">${d.flash?MB(d.flash):'—'}</div></div></div>
+ <p class="small mut" style="margin-bottom:0">Red ${esc(d.ssid||'')} · ${esc(d.ip||location.host)} · ECU en GPIO${d.rxpin} a ${d.baud} baudios · graba ${d.hz} muestras por segundo${j.total?` · memoria ${MB(j.total-j.free)} usados de ${MB(j.total)}`:''}</p>`)}
+function otaUpload(f){
+ if(!/\.bin$/i.test(f.name)){toast('Elegí el archivo .bin del firmware','warn');return}
+ if(/merged|full|completo/i.test(f.name)){toast('Ese es el archivo para cable USB. Por WiFi va el .bin sin "merged"','warn');return}
+ if(CFGDEV.app_max&&f.size>CFGDEV.app_max){toast('El archivo es más grande que el lugar libre del equipo','bad');return}
+ const m=$('#cOtaM'),s=$('#cOtaS'),bar=m.querySelector('i');m.style.display='';s.textContent='Subiendo '+f.name+'…';$('#cOta').disabled=true;
+ const fd=new FormData();fd.append('firmware',f,f.name);const x=new XMLHttpRequest();
+ x.upload.onprogress=e=>{if(e.lengthComputable){bar.style.width=(e.loaded/e.total*100)+'%';s.textContent='Subiendo… '+Math.round(e.loaded/e.total*100)+' %'}};
+ const fin_=(ok,msg)=>{s.textContent=msg;$('#cOta').disabled=false;toast(msg,ok?'ok':'bad');if(ok)setTimeout(()=>location.reload(),9000)};
+ x.onload=()=>{let r={};try{r=JSON.parse(x.responseText)}catch(e){}x.status===200&&r.ok?fin_(true,'Listo: el equipo se reinicia con el firmware nuevo'):fin_(false,'No se pudo actualizar'+(r.err?': '+r.err:''))};
+ x.onerror=()=>fin_(false,'Se cortó la conexión durante la subida');
+ x.open('POST','/update');x.send(fd)}
 function rEcuBox(){const b=$('#ecuBox');if(!b)return;const e=ecuId();setHTML(b,!e?'<b>Sin datos de la ECU</b>Dá contacto con el equipo enchufado.':e.known?`<b>ECU detectada: ${e.id}</b>Programa y calibración de una ${esc(e.name)}. Mapa de bytes verificado.`:`<b>ECU ${e.id}: no la conocemos todavía</b>El protocolo es el mismo, pero hay que verificar los bytes con un recorrido grabado. Mientras, elegí el modelo más parecido.`)}
 $('#cfgGrid').addEventListener('change',e=>{const el=e.target;
  if(el.id==='c_lang'){cfg.lang=el.value;saveCfg();applyLang();return}
@@ -187,7 +214,7 @@ $('#rClose').onclick=closeReplay;
  cv.addEventListener('pointerdown',e=>{d=true;cv.setPointerCapture(e.pointerId);seek(e)});cv.addEventListener('pointermove',e=>{if(d)seek(e)});cv.addEventListener('pointerup',()=>d=false)})();
 
 // ---------------- bucle de dibujo ----------------
-const R={tablero:rTablero,sensores:rSensores,fallas:rFallas,graficos:drawGraph,mapas:rMapas,hist:rHist,ajustes:rAjustes,pruebas:rPruebas,grab:rGrab,experto:rExperto,config:rEcuBox};
+const R={tablero:rTablero,sensores:rSensores,fallas:rFallas,graficos:drawGraph,mapas:rMapas,hist:rHist,ajustes:rAjustes,pruebas:rPruebas,grab:rGrab,experto:rExperto,config:rCfgLive};
 const EVERY={tablero:0,graficos:80,sensores:200,fallas:300,mapas:400,hist:1500,ajustes:250,pruebas:700,grab:1000,experto:250,config:1000};
 let lastR=0,lastH=0;
 function renderNow(){lastR=0;try{R[view]&&R[view]()}catch(e){console.error(e)}rHeader();rReplay();lastR=performance.now()}
@@ -207,3 +234,7 @@ if(BASE==='demo')for(let i=0;i<4800;i++){const f=sim.step(0.1);f.t=Date.now()-(4
 setInterval(tick,100);
 requestAnimationFrame(loop);
 setTimeout(async()=>{if(PREVIEW)genTrips();await loadPhoneTrips();if(BASE==='live'){await loadDevTrips();try{const r=await fetch('/config');Object.assign(CFGDEV,await r.json())}catch(e){}}if(view==='grab'||view==='hist')renderNow()},60);
+// en vivo: mandar la hora del celular (nombra las grabaciones) y refrescar la lista del equipo
+const p2=n=>String(n).padStart(2,'0');
+function sendTime(){const d=new Date();fetch(`/time?t=${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}`).catch(()=>{})}
+if(BASE==='live'){sendTime();setInterval(sendTime,30000);setInterval(async()=>{await loadDevTrips();if(view==='grab')renderNow()},20000)}

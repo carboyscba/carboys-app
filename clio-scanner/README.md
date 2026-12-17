@@ -1,11 +1,14 @@
-# Scanner casero para el Clio Williams (ECU Siemens Fenix 3B) con ESP32
+# FENIXOBD: scanner para el Clio Williams (ECU Siemens Fenix 3B) con ESP32
 
 Lee en vivo todo lo que la ECU manda por su ficha de diagnóstico de 12 pines
 (la misma que usaba la valija XR25 de Renault) y lo muestra en el celular:
 RPM, mariposa (TPS), avance de encendido, presión de colector (MAP), sonda
 lambda, tiempo de inyección, temperaturas de agua y aire, tensión de batería,
 válvula de ralentí, cliquetis, velocidad, estados de entradas/salidas y
-fallas memorizadas. Graba logs en CSV para que Claude los analice.
+fallas memorizadas. Graba sola cada viaje como una caja negra (CSV) para que
+Claude los analice. Desde el firmware 0.5.0 trae la app **FENIXOBD** completa
+(tablero, sensores, fallas, gráficos, mapas 3D, histogramas, ajustes, pruebas,
+grabaciones con reproducción, modo experto) y se actualiza por WiFi.
 
 Es **solo lectura**: no puede cambiar nada en la ECU, así que no hay riesgo
 de arruinarla.
@@ -21,8 +24,9 @@ Ficha 12 pines ──pin 9 (datos)──► adaptador de nivel (1 transistor) �
 | Carpeta / archivo | Qué es |
 |---|---|
 | `firmware/clio_scanner/` | Código del ESP32 (Arduino). `fenix3.h` decodifica las tramas, `tacho.h` mide la señal del cuentavueltas, `clio_scanner.ino` hace WiFi + web. |
-| `firmware/bin/` | Binarios ya compilados, listos para grabar sin instalar nada: `clio_scanner_esp32s3_merged.bin` para **ESP32-S3** y `clio_scanner_esp32_merged.bin` para el ESP32 clásico. |
-| `dashboard/index.html` | El tablero web (se incrusta en el firmware con `tools/build_web.py`). Se puede abrir en la PC con `?demo=1` para verlo con datos simulados. |
+| `firmware/bin/` | Binarios ya compilados. Por cable USB: `fenixobd_esp32s3_merged.bin` para **ESP32-S3** y `fenixobd_esp32_merged.bin` para el ESP32 clásico. Por WiFi (desde la app): `fenixobd_esp32s3_app.bin` / `fenixobd_esp32_app.bin`. |
+| `dashboard/v2/` | La app FENIXOBD, en partes (`head.html`, `core.js`, `data.js`, `ui.js`, `ui2.js`). `python3 tools/build_v2.py` arma `index.html` (se abre en la PC con un recorrido simulado) y `python3 tools/build_web.py` la comprime y la mete en el firmware. |
+| `dashboard/index.html` | El tablero viejo (hasta el firmware 0.4.0). |
 | `tools/analizar_log.py` | Analiza un CSV grabado y escribe un informe con lo que está bien y lo que está mal. |
 | `tests/test_parser.cpp` | Tests del decodificador (pasan, incluso con una grabación real de una ECU Fenix). |
 | `docs/CIRCUITO.md` | Esquema del adaptador, pines de la ficha, alimentación. |
@@ -73,8 +77,9 @@ masa del ESP32 haya 3,3 V con la entrada al aire (pull-up funcionando).
 2. Baudrate 460800, botón **Connect**, elegí el puerto del ESP32.
 3. Fijate qué chip detectó la página (dice "Chip is ESP32-S3" o "Chip is
    ESP32"). En "Flash Address" poné `0x0` y elegí el archivo que corresponde:
-   `firmware/bin/clio_scanner_esp32s3_merged.bin` para el S3, o
-   `firmware/bin/clio_scanner_esp32_merged.bin` para el clásico.
+   `firmware/bin/fenixobd_esp32s3_merged.bin` para el S3, o
+   `firmware/bin/fenixobd_esp32_merged.bin` para el clásico.
+   Ojo: grabar por cable **borra las grabaciones** que haya en el equipo.
 4. **Program**. Cuando termine, desconectá y volvé a conectar el ESP32.
 
 Si la placa no entra en modo de grabación, mantené apretado el botón
@@ -84,17 +89,21 @@ Si la placa no entra en modo de grabación, mantené apretado el botón
 placas "esp32" de Espressif (Boards Manager), abrir
 `firmware/clio_scanner/clio_scanner.ino`, placa "ESP32S3 Dev Module" (o "ESP32
 Dev Module" para el clásico), Upload.
-Si tocás `dashboard/index.html`, correr antes `python3 tools/build_web.py`.
+Si tocás la app (`dashboard/v2/`), correr antes `python3 tools/build_v2.py` y
+`python3 tools/build_web.py`.
+
+**Actualizar sin cable (desde 0.5.0):** conectado al WiFi del equipo, en la
+app: **Configuración → Equipo → Actualizar firmware por WiFi** y elegir el
+`fenixobd_..._app.bin` (el que NO dice merged). Las grabaciones no se borran.
 
 ### 3. Prueba de mesa (5 minutos)
 
 Con el ESP32 enchufado por USB:
 
-1. En el celular, buscá la red WiFi **CLIO-WILLIAMS**, clave `williams2000`.
-2. Abrí el navegador en `http://192.168.4.1`. Tiene que aparecer el tablero
-   con el punto rojo y "ESP32 conectado, sin señal de la ECU".
-3. Tocá **Demo** para ver el tablero con datos simulados y recorrer las
-   pestañas. Volvé a tocarlo para salir.
+1. En el celular, buscá la red WiFi **FENIXOBD**, clave `williams2000`
+   (hasta el firmware 0.4.0 se llamaba CLIO-WILLIAMS).
+2. Abrí el navegador en `http://192.168.4.1`. Tiene que aparecer la app con
+   el punto rojo y "Equipo conectado · sin señal de la ECU".
 
 ### 4. Conectar al auto
 
@@ -109,9 +118,9 @@ Con el ESP32 enchufado por USB:
    temperaturas y presión atmosférica. Todavía sin RPM, obvio.
 5. Arrancá. RPM, MAP, lambda, avance, etc. tienen que moverse.
 
-**Si el LED sigue titilando:** andá a **Config**, marcá "Invertir polaridad",
-**Guardar**. Si en la pestaña **Crudo** dice que llegan bytes pero no
-sincroniza, es casi seguro la polaridad. Si llegan 0 bytes/s, revisá el pin 9,
+**Si el LED sigue titilando:** andá a **Configuración → Equipo** y marcá
+"Invertir la polaridad de la señal". Si en **Experto** dice que llegan bytes
+por segundo pero no sincroniza, es casi seguro la polaridad. Si llegan 0 bytes/s, revisá el pin 9,
 la masa y el transistor.
 
 ### 5. Los logs y cómo mandármelos
@@ -119,16 +128,19 @@ la masa y el transistor.
 Los logs se graban **en la memoria del ESP32**, no en el celular, y quedan
 guardados aunque se apague todo. Por defecto graba solo: arranca cuando la
 ECU empieza a transmitir (llave en contacto) y se corta a los 60 segundos
-sin señal. Cada viaje es un archivo. También podés grabar a mano con el
-botón **● Grabar** del tablero. Con 5 muestras por segundo entran unos 40
-minutos de grabación; cuando se llena, deja de grabar y hay que borrar.
+sin señal. Cada viaje es un archivo. También podés grabar a mano desde
+**Grabaciones → ● Grabar ahora**. Con 5 muestras por segundo, en una placa de
+4 MB entran unos 20 a 30 minutos; desde 0.5.0, cuando se llena **borra sola la
+grabación más vieja que no esté protegida** (botón **Proteger** en cada
+grabación). El botón **Marcar** escribe una marca con la hora exacta adentro
+de la grabación (columna `evento` del CSV).
 
 Lo ideal para un primer análisis: arrancar en frío, dejarlo en ralentí hasta
 que llegue a temperatura, un par de acelerones en vacío y 10 minutos de
 manejo normal con algún tramo a fondo en 2ª o 3ª.
 
-Para bajarlos: pestaña **Logs** del tablero, botón **Descargar** en cada
-archivo. Si el navegador abre una pestaña en blanco, es porque entraste por
+Para bajarlos: **Grabaciones**, botón **CSV** en cada una (o **Al celular**
+para guardarla en el teléfono). Si el navegador abre una pestaña en blanco, es porque entraste por
 la ventanita que abre sola el WiFi: cerrala y entrá a `192.168.4.1` desde
 Chrome. También se pueden bajar desde una notebook conectada al WiFi del
 ESP32. El botón **Copiar** deja el contenido en el portapapeles para pegarlo
