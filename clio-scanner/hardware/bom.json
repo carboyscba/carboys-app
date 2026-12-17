@@ -263,21 +263,12 @@
   },
   {
    "cant": 3,
-   "item": "Tornillo M2 × 6 mm cabeza cilíndrica (base → placa)",
+   "item": "Tornillo M2 × 12 mm, cabeza de 4 mm o menos (autorroscante para plástico o común)",
    "refs": "",
    "donde": "bulonera / ML",
    "usd": 0.05,
-   "nota": "",
+   "nota": "Entra por abajo, pasa la base y la placa y rosca en el poste de la tapa: cierra todo junto",
    "valor": "TOR"
-  },
-  {
-   "cant": 3,
-   "item": "Tornillo autorroscante M2 × 16–20 mm (tapa → base)",
-   "refs": "",
-   "donde": "bulonera / ML",
-   "usd": 0.05,
-   "nota": "Pasa por la placa y se rosca en el poste de la tapa",
-   "valor": "TOR2"
   },
   {
    "cant": 4,
@@ -298,5 +289,5 @@
    "valor": "FIL"
   }
  ],
- "total": 18.2
+ "total": 18.1
 }

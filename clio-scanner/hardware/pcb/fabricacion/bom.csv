@@ -28,7 +28,6 @@ Cantidad,Componente,Referencias en la placa,Dónde,USD aprox c/u,Nota
 8,"Terminales macho planos 2,8 mm (tipo faston/Junior Timer) para crimpar",,casa de repuestos eléctricos del auto / ML,0.10,Para el enchufe impreso. Llevar 2 o 3 de más.
 1,"Cable multifilar 0,35–0,5 mm² (≈ 1 m en total, varios colores)",,electrónica / casa de electricidad del automotor,1.00,"Rojo pin 6, negro pin 2, amarillo pin 9: ver guía."
 1,Termocontraíble 2–3 mm,,electrónica,0.50,
-3,Tornillo M2 × 6 mm cabeza cilíndrica (base → placa),,bulonera / ML,0.05,
-3,Tornillo autorroscante M2 × 16–20 mm (tapa → base),,bulonera / ML,0.05,Pasa por la placa y se rosca en el poste de la tapa
+3,"Tornillo M2 × 12 mm, cabeza de 4 mm o menos (autorroscante para plástico o común)",,bulonera / ML,0.05,"Entra por abajo, pasa la base y la placa y rosca en el poste de la tapa: cierra todo junto"
 4,Gomitas autoadhesivas 8 mm,,ferretería,0.05,Opcional
 1,Filamento PETG o ASA (≈ 40 g),,ML,1.00,PLA se deforma en un auto al sol

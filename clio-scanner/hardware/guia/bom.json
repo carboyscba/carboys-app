@@ -1,0 +1,293 @@
+{
+ "rows": [
+  {
+   "cant": 1,
+   "item": "Fusible rearmable PTC 0,5 A, 30 V o más (MF-R050 / RXEF050 / 60V050)",
+   "refs": "F1",
+   "donde": "electrónica local / ML",
+   "usd": 0.2,
+   "nota": "≥ 30 V",
+   "valor": "PTC 0,5 A"
+  },
+  {
+   "cant": 2,
+   "item": "Diodo Schottky 1N5819 (1 A 40 V)",
+   "refs": "D1 D3",
+   "donde": "electrónica local",
+   "usd": 0.1,
+   "nota": "",
+   "valor": "1N5819"
+  },
+  {
+   "cant": 1,
+   "item": "Supresor TVS P6KE24A (unidireccional, 600 W)",
+   "refs": "D2",
+   "donde": "electrónica local / ML / AliExpress",
+   "usd": 0.3,
+   "nota": "NO la versión CA (bidireccional)",
+   "valor": "P6KE24A"
+  },
+  {
+   "cant": 1,
+   "item": "Electrolítico 47 µF 50 V, 6,3 mm de diámetro, paso 2,5 mm",
+   "refs": "C1",
+   "donde": "electrónica local",
+   "usd": 0.15,
+   "nota": "105 °C si se consigue",
+   "valor": "47µF 50V"
+  },
+  {
+   "cant": 3,
+   "item": "Capacitor cerámico 100 nF 50 V (código 104)",
+   "refs": "C2 C7 C6",
+   "donde": "electrónica local",
+   "usd": 0.05,
+   "nota": "",
+   "valor": "100nF"
+  },
+  {
+   "cant": 1,
+   "item": "Regulador conmutado 7805: Mornsun K7805-500R3 o RECOM R-78HB5.0-0.5",
+   "refs": "U1",
+   "donde": "ML / AliExpress / Mouser",
+   "usd": 3.5,
+   "nota": "Entrada ≥ 36 V. NO usar un 7805 lineal común (calienta) ni módulos de 24 V máx.",
+   "valor": "K7805-500R3"
+  },
+  {
+   "cant": 1,
+   "item": "Electrolítico 22 µF 16 V (o 25 V), 5 mm, paso 2 mm",
+   "refs": "C3",
+   "donde": "electrónica local",
+   "usd": 0.1,
+   "nota": "",
+   "valor": "22µF 16V"
+  },
+  {
+   "cant": 6,
+   "item": "Resistencia 4,7 kΩ 1/4 W",
+   "refs": "R4 R3 R6 R10 R11 R21",
+   "donde": "electrónica local / ML",
+   "usd": 0.02,
+   "nota": "",
+   "valor": "4,7k"
+  },
+  {
+   "cant": 2,
+   "item": "Resistencia 10 kΩ 1/4 W",
+   "refs": "R1 R9",
+   "donde": "electrónica local / ML",
+   "usd": 0.02,
+   "nota": "",
+   "valor": "10k"
+  },
+  {
+   "cant": 5,
+   "item": "Resistencia 100 kΩ 1/4 W",
+   "refs": "R2 R16 R14 R18 R19",
+   "donde": "electrónica local / ML",
+   "usd": 0.02,
+   "nota": "",
+   "valor": "100k"
+  },
+  {
+   "cant": 1,
+   "item": "Capacitor cerámico 220 pF 50 V (código 221)",
+   "refs": "C5",
+   "donde": "electrónica local",
+   "usd": 0.05,
+   "nota": "",
+   "valor": "220pF"
+  },
+  {
+   "cant": 3,
+   "item": "Diodo 1N4148",
+   "refs": "D4 D5 D6",
+   "donde": "electrónica local",
+   "usd": 0.03,
+   "nota": "",
+   "valor": "1N4148"
+  },
+  {
+   "cant": 3,
+   "item": "Transistor NPN BC547 (o BC548 / 2N3904)",
+   "refs": "Q1 Q3 Q5",
+   "donde": "electrónica local",
+   "usd": 0.05,
+   "nota": "",
+   "valor": "BC547"
+  },
+  {
+   "cant": 1,
+   "item": "Tira de pines macho 2,54 mm (cortar 2×3) + 1 jumper",
+   "refs": "JP1",
+   "donde": "electrónica local",
+   "usd": 0.15,
+   "nota": "",
+   "valor": "K: 11/1/7"
+  },
+  {
+   "cant": 2,
+   "item": "Resistencia 510 Ω 1/2 W",
+   "refs": "R5 R13",
+   "donde": "electrónica local / ML",
+   "usd": 0.05,
+   "nota": "1/2 W: con la línea en corto disipa ~0,3 W",
+   "valor": "510"
+  },
+  {
+   "cant": 2,
+   "item": "Transistor NPN BC337-40",
+   "refs": "Q2 Q4",
+   "donde": "electrónica local",
+   "usd": 0.06,
+   "nota": "",
+   "valor": "BC337"
+  },
+  {
+   "cant": 3,
+   "item": "Resistencia 47 kΩ 1/4 W",
+   "refs": "R7 R12 R20",
+   "donde": "electrónica local / ML",
+   "usd": 0.02,
+   "nota": "",
+   "valor": "47k"
+  },
+  {
+   "cant": 1,
+   "item": "Resistencia 33 kΩ 1/4 W",
+   "refs": "R8",
+   "donde": "electrónica local / ML",
+   "usd": 0.02,
+   "nota": "",
+   "valor": "33k"
+  },
+  {
+   "cant": 2,
+   "item": "Resistencia 22 kΩ 1/4 W",
+   "refs": "R17 R15",
+   "donde": "electrónica local / ML",
+   "usd": 0.02,
+   "nota": "",
+   "valor": "22k"
+  },
+  {
+   "cant": 1,
+   "item": "Capacitor cerámico 10 nF 50 V (código 103)",
+   "refs": "C8",
+   "donde": "electrónica local",
+   "usd": 0.05,
+   "nota": "",
+   "valor": "10nF"
+  },
+  {
+   "cant": 2,
+   "item": "Resistencia 330 Ω 1/4 W",
+   "refs": "R22 R23",
+   "donde": "electrónica local / ML",
+   "usd": 0.02,
+   "nota": "",
+   "valor": "330"
+  },
+  {
+   "cant": 1,
+   "item": "LED verde 3 mm difuso",
+   "refs": "LED1",
+   "donde": "electrónica local",
+   "usd": 0.05,
+   "nota": "",
+   "valor": "verde"
+  },
+  {
+   "cant": 1,
+   "item": "LED rojo 3 mm difuso",
+   "refs": "LED2",
+   "donde": "electrónica local",
+   "usd": 0.05,
+   "nota": "",
+   "valor": "rojo"
+  },
+  {
+   "cant": 1,
+   "item": "Pulsador táctil 6×6 mm, 4 patas, 13 mm de alto",
+   "refs": "SW1",
+   "donde": "electrónica local / ML",
+   "usd": 0.1,
+   "nota": "La altura importa: 13 mm",
+   "valor": "MARCAR"
+  },
+  {
+   "cant": 1,
+   "item": "Seeed Studio XIAO ESP32-S3 (con antena U.FL y tiras de pines)",
+   "refs": "",
+   "donde": "Mouser / DigiKey / AliExpress (tienda Seeed) / ML",
+   "usd": 7.5,
+   "nota": "La versión común, NO la «Sense» (cámara) ni la «Plus». Viene con la antena: no perderla.",
+   "valor": "XIAO"
+  },
+  {
+   "cant": 1,
+   "item": "Placa FENIXOBD v1 (66 × 46 mm, 2 capas, 1,6 mm)",
+   "refs": "",
+   "donde": "JLCPCB / PCBWay / fabricante local",
+   "usd": 1.0,
+   "nota": "Se piden mínimo 5 (≈ USD 2–5 más envío).",
+   "valor": "PCB"
+  },
+  {
+   "cant": 8,
+   "item": "Terminales macho planos 2,8 mm (tipo faston/Junior Timer) para crimpar",
+   "refs": "",
+   "donde": "casa de repuestos eléctricos del auto / ML",
+   "usd": 0.1,
+   "nota": "Para el enchufe impreso. Llevar 2 o 3 de más.",
+   "valor": "LAM"
+  },
+  {
+   "cant": 1,
+   "item": "Cable multifilar 0,35–0,5 mm² (≈ 1 m en total, varios colores)",
+   "refs": "",
+   "donde": "electrónica / casa de electricidad del automotor",
+   "usd": 1.0,
+   "nota": "Rojo pin 6, negro pin 2, amarillo pin 9: ver guía.",
+   "valor": "CAB"
+  },
+  {
+   "cant": 1,
+   "item": "Termocontraíble 2–3 mm",
+   "refs": "",
+   "donde": "electrónica",
+   "usd": 0.5,
+   "nota": "",
+   "valor": "TERM"
+  },
+  {
+   "cant": 3,
+   "item": "Tornillo M2 × 12 mm, cabeza de 4 mm o menos (autorroscante para plástico o común)",
+   "refs": "",
+   "donde": "bulonera / ML",
+   "usd": 0.05,
+   "nota": "Entra por abajo, pasa la base y la placa y rosca en el poste de la tapa: cierra todo junto",
+   "valor": "TOR"
+  },
+  {
+   "cant": 4,
+   "item": "Gomitas autoadhesivas 8 mm",
+   "refs": "",
+   "donde": "ferretería",
+   "usd": 0.05,
+   "nota": "Opcional",
+   "valor": "GOM"
+  },
+  {
+   "cant": 1,
+   "item": "Filamento PETG o ASA (≈ 40 g)",
+   "refs": "",
+   "donde": "ML",
+   "usd": 1.0,
+   "nota": "PLA se deforma en un auto al sol",
+   "valor": "FIL"
+  }
+ ],
+ "total": 18.1
+}

@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FENIXOBD armado completo</title>
+<meta name="claude:search" content="Guía para armar desde cero un lector de ECU OBD1 con ficha Renault de 12 vías: placa propia de agujero pasante, lista de componentes, caja impresa en 3D, cableado del enchufe, pruebas con tester y carga del firmware. Tiene un mapa interactivo de la placa que marca cada componente paso a paso para soldar. Parecido a un manual de kit electrónico o a una hoja de armado.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#060a12);--bg2:light-dark(#f1f3f7,#0c1322);--ink:light-dark(#0b1220,#eef3fb);--mut:light-dark(#4d5870,#9aa7c0);
+--line:light-dark(#dde2eb,#1e2d48);--navy:#0a1120;--gold:#e3b64c;--gold2:light-dark(#8a6512,#e3b64c);--blue:light-dark(#2556d9,#7ea2ff);--red:light-dark(#c62828,#ff6b6b);--grn:light-dark(#17803f,#3fd88a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,sans-serif;line-height:1.08;margin:0 0 .5em}
+h1{font-size:clamp(36px,6vw,58px);font-weight:800}
+h2{font-size:clamp(28px,3.6vw,40px);font-weight:800}
+h3{font-size:21px;font-weight:700;margin-top:1.2em}
+p{margin:0 0 1em;max-width:70ch}
+a{color:var(--blue)}
+code,kbd{font:14px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--bg2);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+img{max-width:100%;height:auto;display:block}
+.band{padding-block:clamp(32px,5vw,72px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.alt{background:var(--bg2)}
+.mut{color:var(--mut)}.small{font-size:14.5px}
+.scroll,pre{overflow-x:auto}
+
+/* portada */
+.hero{background:var(--navy);color:#eef3fb}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero p{color:#c3cde0;font-size:18px}
+.hero .pic{position:relative;border-radius:22px;background:radial-gradient(closest-side,#e9edf5 0,#cdd5e3 55%,#0a1120 100%);padding:4% 2%}
+.hero .pic img{filter:drop-shadow(0 18px 18px rgba(0,0,0,.35))}
+.kicker{color:var(--gold);font-weight:600;font-size:17px;margin-bottom:10px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
+.facts div{border-top:2px solid #2a3a5a;padding-top:8px}
+.facts b{display:block;font:800 30px/1.1 "Barlow Semi Condensed",sans-serif;color:#fff}
+.facts span{font-size:14px;color:#9aa7c0}
+nav.toc{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.toc .scroll{display:flex;gap:4px;padding:6px max(5vw,16px);white-space:nowrap;scrollbar-width:thin}
+nav.toc a{flex:none;text-decoration:none;color:var(--ink);padding:10px 12px;border-radius:8px;font-weight:600;font-size:15px}
+nav.toc a:hover,nav.toc a:focus-visible{background:var(--bg2)}
+
+/* flujo */
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0 0;padding:0;list-style:none;counter-reset:f}
+.flow li{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--bg);counter-increment:f}
+.flow li::before{content:counter(f);display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--gold);color:#1a1300;font-weight:800;margin-bottom:8px}
+.flow b{display:block;font-size:17px}
+.flow span{font-size:14.5px;color:var(--mut)}
+
+/* tablas */
+table{border-collapse:collapse;width:100%;font-size:15.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mut);font-size:14px}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px;border:1px solid rgba(0,0,0,.25)}
+
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+.card{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--bg)}
+.warn{border-left:4px solid var(--red);background:light-dark(#fff4f4,#1d0f12);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+.tip{border-left:4px solid var(--gold);background:light-dark(#fff9ea,#1a1609);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+.ok{color:var(--grn);font-weight:600}.no{color:var(--red);font-weight:600}
+figure{margin:0}figcaption{font-size:14.5px;color:var(--mut);margin-top:8px}
+svg text{font-family:Barlow,system-ui,sans-serif}
+
+/* mapa de la placa */
+.board{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;align-items:start}
+.mapbox{position:sticky;top:64px;background:light-dark(#e8ecf2,#0c1322);border-radius:16px;padding:12px}
+#map{width:100%;height:auto;display:block;touch-action:manipulation}
+#map .fp{cursor:pointer}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+button{font:600 15px Barlow,sans-serif;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#info{min-height:3.4em;margin-top:10px;font-size:15px}
+#info b{font-size:17px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.step{border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.step[aria-current=true]{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset}
+.step .hd{display:flex;gap:10px;align-items:center;padding:6px 12px 6px 6px}
+.step .hd button{flex:1;text-align:left;border:0;background:none;padding:8px;display:flex;gap:10px;align-items:center}
+.step .n{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--bg2);font-weight:800}
+.step.done .n{background:var(--grn);color:#fff}
+.step .hd label{flex:none;display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mut);min-height:44px;cursor:pointer}
+.step .hd input{width:22px;height:22px;accent-color:var(--grn)}
+.step .bd{padding:0 16px 14px 52px;font-size:15.5px}
+.step .bd p{margin-bottom:.6em}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chips span{font-size:14px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:var(--bg2)}
+.bands{display:flex;gap:3px;vertical-align:middle;margin-left:6px}
+.bands i{display:inline-block;width:9px;height:18px;border-radius:2px;border:1px solid rgba(0,0,0,.3)}
+.pieces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
+.pieces figure{background:var(--bg2);border-radius:14px;padding:14px}
+ol.plain{padding-left:1.3em}ol.plain li{margin-bottom:.55em}
+.big{font:800 clamp(30px,4vw,44px)/1 "Barlow Semi Condensed",sans-serif}
+footer{font-size:14.5px}
+@media(max-width:900px){.hero .wrap,.two,.board{grid-template-columns:minmax(0,1fr)}.mapbox{position:static}.flow{grid-template-columns:repeat(2,minmax(0,1fr))}.pieces{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;white-space:normal;color:var(--mut);font-size:13px}.stack td:empty{display:none}.facts b{font-size:24px}.step .bd{padding-left:16px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero">
+ <div class="wrap">
+  <div>
+   <div class="kicker">FENIXOBD v1 · equipo propio para OBD1</div>
+   <h1>Armado completo, desde la placa vacía hasta el auto</h1>
+   <p>Lee la ECU por la ficha de diagnóstico Renault de 12 vías y muestra todo en el celular por WiFi. Se arma con una placa fabricada a medida y componentes de agujero pasante: se ponen en su lugar y se sueldan. Va dentro de una caja impresa en 3D que se enchufa directo en la ficha.</p>
+   <div class="facts">
+    <div><b>≈ USD 18</b><span>componentes por equipo, más la placa</span></div>
+    <div><b>47</b><span>componentes, todos de agujero pasante</span></div>
+    <div><b>8</b><span>pines de la ficha conectados</span></div>
+   </div>
+  </div>
+  <figure class="pic"><img src="vista2.png" width="944" height="620" alt="Caja FENIXOBD cerrada: cuerpo oscuro, luces ECU y REC, botón Marcar dorado y el enchufe blanco saliendo por un costado"></figure>
+ </div>
+</header>
+
+<nav class="toc" aria-label="Secciones"><div class="scroll">
+ <a href="#ficha">Ficha</a><a href="#circuito">Circuito</a><a href="#compras">Compras</a><a href="#pedir">Pedir la placa</a><a href="#soldar">Soldar</a><a href="#caja">Caja</a><a href="#enchufe">Enchufe</a><a href="#pruebas">Pruebas</a><a href="#firmware">Firmware</a><a href="#auto">En el auto</a><a href="#problemas">Problemas</a><a href="#estado">Qué falta probar</a>
+</div></nav>
+
+<section class="band alt">
+ <div class="wrap">
+  <h2>El orden de todo el trabajo</h2>
+  <p>Mientras llega la placa del fabricante (2 o 3 semanas) se compran los componentes, se imprime la caja y se prueba el enchufe en el auto. Cuando llega, el soldado lleva una tarde.</p>
+  <ol class="flow">
+   <li><b>Pedir la placa</b><span>Mandar el ZIP de Gerbers al fabricante.</span></li>
+   <li><b>Comprar</b><span>Lista de abajo: electrónica local, ML o AliExpress.</span></li>
+   <li><b>Imprimir el enchufe</b><span>Probarlo en la ficha antes que nada.</span></li>
+   <li><b>Imprimir la caja</b><span>Base, tapa y botón, en PETG o ASA.</span></li>
+   <li><b>Soldar</b><span>De lo más bajo a lo más alto, 9 pasos.</span></li>
+   <li><b>Probar con tester</b><span>Con 12 V y sin el XIAO.</span></li>
+   <li><b>Cargar el firmware</b><span>Por USB, desde el navegador.</span></li>
+   <li><b>Cerrar y enchufar</b><span>Contacto, luz verde, celular.</span></li>
+  </ol>
+ </div>
+</section>
+
+<section class="band" id="ficha">
+ <div class="wrap two">
+  <div>
+   <h2>Ocho pines de la ficha de 12 vías</h2>
+   <p>Todo el equipo es para ECUs OBD1 con la ficha de diagnóstico Renault rectangular de 12 vías (hasta 1998 más o menos). No tiene nada de OBD2.</p>
+   <div class="scroll"><table class="stack">
+    <thead><tr><th>Pin</th><th>Para qué</th><th>Punto en la placa</th><th>Cable</th></tr></thead>
+    <tbody id="pinT"></tbody>
+   </table></div>
+   <div class="warn"><b>Antes de enchufar nada:</b> con el tester en la ficha del auto, entre el pin 6 (+) y el pin 2 (−) tiene que haber 12 V con la llave sacada. Si no da, la numeración de tu ficha es otra: no sigas hasta aclararlo.</div>
+  </div>
+  <figure>
+   <svg viewBox="0 0 360 400" role="img" aria-label="Ficha de 12 vías vista de frente: cuatro filas de tres contactos, con el 3 como guía; los pines usados están marcados en color" style="max-width:420px;width:100%;color:var(--ink)">
+    <rect x="40" y="20" width="280" height="350" rx="22" fill="var(--bg2)" stroke="currentColor" stroke-width="2"/>
+    <g id="fichaPins"></g>
+    <text x="180" y="392" text-anchor="middle" font-size="14" fill="currentColor">ficha del auto, mirándola de frente</text>
+   </svg>
+   <figcaption>Los colores son los de la tabla. El 3 es un tope de guía, no un contacto. El enchufe impreso es el espejo de esta vista.</figcaption>
+  </figure>
+ </div>
+</section>
+
+<section class="band alt" id="circuito">
+ <div class="wrap">
+  <h2>El circuito, bloque por bloque</h2>
+  <p>Cada flecha es un cable real de la placa. La fuente aguanta lo que tira un auto: picos, polaridad invertida y cortos. Los canales de lectura no dejan que los 12 V lleguen al XIAO, que trabaja con 3,3 V.</p>
+  <figure>
+   <div class="scroll"><svg viewBox="0 0 1070 500" role="img" aria-label="Diagrama de bloques: pines de la ficha a la izquierda, bloques de fuente, canal Renix, línea K, línea L y mediciones en el medio, y el XIAO ESP32-S3 a la derecha con luces, botón y cuentavueltas" style="min-width:820px;width:100%;color:var(--ink)">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+    <g font-size="14" fill="currentColor">
+     <g id="blk"></g>
+    </g>
+   </svg></div>
+   <figcaption>El canal del pin 9 es el mismo del prototipo que ya funciona con tu Clio. Las líneas K y L quedan listas en la placa para otras ECUs; el programa para hablarles todavía no está hecho.</figcaption>
+  </figure>
+ </div>
+</section>
+
+<section class="band" id="compras">
+ <div class="wrap">
+  <h2>Lista de compras</h2>
+  <p>Las cantidades son para un equipo. Los precios son aproximados, en dólares, solo para tener una idea. Conviene comprar de más resistencias y diodos: salen centavos.</p>
+  <div class="scroll"><table class="stack" id="bomT">
+   <thead><tr><th class="num">Cant.</th><th>Componente</th><th>En la placa</th><th>Dónde</th><th>Ojo con</th></tr></thead>
+   <tbody></tbody>
+  </table></div>
+  <p class="big" style="margin-top:18px" id="bomTot"></p>
+  <div class="tip"><b>Las tres piezas que no hay que cambiar:</b> el regulador tiene que ser conmutado y aguantar 36 V de entrada (un 7805 común calienta y no aguanta los picos). El supresor es P6KE24<b>A</b>, no P6KE24<b>CA</b>. El XIAO es el ESP32-S3 común, no la versión Sense ni la Plus. Viene con su antena: hay que conectarla, sin antena casi no tiene alcance.</div>
+ </div>
+</section>
+
+<section class="band alt" id="pedir">
+ <div class="wrap two">
+  <div>
+   <h2>Pedir la placa al fabricante</h2>
+   <ol class="plain">
+    <li>Entrar a <a href="https://jlcpcb.com">jlcpcb.com</a> o <a href="https://www.pcbway.com">pcbway.com</a>, o llevarle el archivo a un fabricante de Argentina.</li>
+    <li>Subir el archivo <code>fenixobd_v1_gerbers.zip</code> tal cual, sin descomprimir. La página muestra la placa: tiene que verse de 66 × 46 mm con el texto FENIXOBD v1.</li>
+    <li>Dejar todo como viene salvo lo de la tabla.</li>
+    <li>Pedir 5 placas (es el mínimo y cuesta lo mismo que 1). Sale USD 2 a 5 más el envío. No hace falta el servicio de montaje: los componentes los soldás vos.</li>
+   </ol>
+  </div>
+  <div class="card">
+   <table>
+    <tbody>
+     <tr><td>Capas</td><td><b>2</b></td></tr>
+     <tr><td>Espesor</td><td><b>1,6 mm</b></td></tr>
+     <tr><td>Terminación</td><td><b>HASL lead free</b> (o con plomo, da igual)</td></tr>
+     <tr><td>Cobre</td><td><b>1 oz</b></td></tr>
+     <tr><td>Color</td><td>El que quieras. Verde es el más rápido; negro queda bien dentro de la caja.</td></tr>
+     <tr><td>Remove order number</td><td>Si lo ofrece gratis, elegilo: si no, imprimen un número en la placa.</td></tr>
+    </tbody>
+   </table>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="soldar">
+ <div class="wrap">
+  <h2>Soldar: nueve pasos, de lo más bajo a lo más alto</h2>
+  <p>Así la placa queda apoyada sobre la mesa en cada paso y nada se cae. Tocá un paso para ver en el mapa dónde va cada pieza; tocá una pieza del mapa para ver qué es. Lo que marques como hecho queda guardado en este navegador.</p>
+  <div class="board">
+   <div class="mapbox">
+    <div class="seg" role="group" aria-label="Cara de la placa">
+     <button id="vTop" aria-pressed="true">Cara de componentes</button>
+     <button id="vBot" aria-pressed="false">Cara de abajo</button>
+     <button id="vTrk" aria-pressed="false">Ver pistas</button>
+    </div>
+    <svg id="map" viewBox="-2 -2 70 50" role="img" aria-label="Mapa de la placa FENIXOBD v1 con la ubicación de cada componente"></svg>
+    <div id="info" aria-live="polite"><span class="mut">El agujero cuadrado de cada pieza es su pata 1: el cátodo en diodos y luces, el + en electrolíticos, la entrada en el regulador.</span></div>
+   </div>
+   <ol class="steps" id="steps"></ol>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="caja">
+ <div class="wrap">
+  <div class="two">
+   <div>
+    <h2>La caja impresa</h2>
+    <p>Diseño propio: una cápsula compacta que se enchufa directo en la ficha, con el enchufe como pieza aparte para poder ajustarlo sin reimprimir todo. Tiene las luces y el botón arriba y la salida USB-C a un costado para cargar firmware sin abrirla.</p>
+    <p>Mide 84 × 52 × 23 mm cerrada, más el enchufe. Se cierra con 3 tornillos M2 × 12 desde abajo, que pasan por la base y la placa y roscan en los postes de la tapa.</p>
+    <h3>Cómo imprimir</h3>
+    <div class="scroll"><table class="stack">
+     <thead><tr><th>Pieza</th><th>Archivo</th><th>Posición</th><th>Relleno</th></tr></thead>
+     <tbody>
+      <tr><td>Enchufe</td><td><code>fenixobd_enchufe.stl</code></td><td>Cara de contactos abajo, como viene</td><td>4 paredes, 40 %</td></tr>
+      <tr><td>Base</td><td><code>fenixobd_base.stl</code></td><td>Piso abajo, como viene</td><td>3 paredes, 20 %</td></tr>
+      <tr><td>Tapa</td><td><code>fenixobd_tapa.stl</code></td><td>Techo abajo, como viene</td><td>3 paredes, 20 %</td></tr>
+      <tr><td>Botón</td><td><code>fenixobd_boton.stl</code></td><td>Ala abajo</td><td>100 %</td></tr>
+     </tbody>
+    </table></div>
+    <p class="small mut">PETG o ASA, capa de 0,2 mm, sin soportes. El PLA se ablanda dentro de un auto al sol. Si el enchufe no entra en la ficha y no querés ajustarlo, imprimí <code>fenixobd_base_cable.stl</code> y <code>fenixobd_tapa_cable.stl</code>: tienen un pasacable en lugar de la ventana del enchufe, para usar un cable con ficha.</p>
+   </div>
+   <figure><img src="vista3.png" width="1279" height="883" alt="Vista de la caja abierta: la tapa separada arriba con los postes, la placa verde dentro de la base y el enchufe blanco al costado"><figcaption>La tapa baja sobre la base con un encastre escalonado; los postes de la tapa aprietan la placa contra los soportes.</figcaption></figure>
+  </div>
+  <div class="pieces">
+   <figure><img src="pieza_enchufe.png" width="605" height="593" alt="Pieza enchufe vista desde adentro, con las ranuras numeradas"><figcaption>Enchufe: ranuras para las láminas con el número del pin grabado del lado de adentro.</figcaption></figure>
+   <figure><img src="pieza_base.png" width="698" height="417" alt="Base de la caja con tres soportes y la ventana del enchufe"><figcaption>Base: tres soportes, la ventana del enchufe y un tope que lo frena.</figcaption></figure>
+   <figure><img src="pieza_tapa.png" width="696" height="433" alt="Tapa dada vuelta mostrando los tres postes"><figcaption>Tapa (dada vuelta, como se imprime): postes, agujeros de luces, botón y USB.</figcaption></figure>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="enchufe">
+ <div class="wrap two">
+  <div>
+   <h2>El enchufe: primero se prueba, después se cablea</h2>
+   <p>No conseguí las medidas oficiales de la ficha Renault, así que el enchufe está dibujado con medidas estimadas (contactos de 2,8 mm separados 5 mm). <b>Es lo primero que hay que imprimir</b>, porque tarda 20 minutos y dice si todo lo demás va a encajar.</p>
+   <ol class="plain">
+    <li>Imprimí solo <code>fenixobd_enchufe.stl</code>.</li>
+    <li>Metele dos láminas macho de 2,8 mm en las ranuras 2 y 6 y probalo en la ficha del auto, con la llave sacada.</li>
+    <li>Si entra firme y las láminas tocan (medí continuidad), está listo.</li>
+    <li>Si no entra, medí con calibre la ficha del auto: la distancia entre centros de contactos en la misma fila, entre filas, y el tamaño total de la boca. Cambiá <code>paso_col</code>, <code>paso_fila</code> y <code>borde</code> al principio de <code>fenixobd_caja.scad</code> (se abre con OpenSCAD, gratis) y volvé a exportar enchufe, base y tapa. O pasame las medidas y lo ajusto yo.</li>
+   </ol>
+   <h3>Cablearlo</h3>
+   <ol class="plain">
+    <li>Cortá 8 cables de unos 5 cm, cada uno de su color (tabla de la ficha).</li>
+    <li>Crimpá o soldá una lámina en una punta de cada cable y poné termocontraíble.</li>
+    <li>Metelas desde adentro en la ranura del número que corresponde: el número está grabado al lado.</li>
+    <li>La otra punta va al punto J de la placa, del lado izquierdo, donde dice el número del pin. Se mete por arriba y se suelda por abajo.</li>
+    <li>Calzá el enchufe en la ventana de la base con el ala adentro, contra el tope.</li>
+   </ol>
+  </div>
+  <figure><img src="vista1.png" width="915" height="610" alt="Caja cerrada vista desde el lado del enchufe, mostrando la cara de contactos del enchufe"><figcaption>El enchufe asoma por el costado de la caja. Los cables quedan en el espacio libre a la izquierda de la placa.</figcaption></figure>
+ </div>
+</section>
+
+<section class="band alt" id="pruebas">
+ <div class="wrap">
+  <h2>Pruebas con el tester, antes del XIAO y antes del auto</h2>
+  <p>Se suelda todo menos el XIAO y se prueba con una fuente de 12 V o con la batería de un auto, usando cocodrilos al cable del pin 6 (+) y al del pin 2 (−). Si algo no da, se corrige sin arriesgar la pieza más cara.</p>
+  <div class="scroll"><table class="stack">
+   <thead><tr><th>Prueba</th><th>Cómo</th><th>Tiene que dar</th></tr></thead>
+   <tbody>
+    <tr><td>1. Sin cortos</td><td>Sin alimentar, tester en ohms entre pin 6 y pin 2</td><td>Más de 1 kΩ (sube despacio mientras se cargan los capacitores)</td></tr>
+    <tr><td>2. Sin cortos en 5 V</td><td>Entre el agujero 5V del XIAO (abajo a la derecha) y masa</td><td>Más de 1 kΩ</td></tr>
+    <tr><td>3. Entrada</td><td>Con 12 V, entre las patas del capacitor grande C1</td><td>La tensión de la fuente menos 0,3 V (≈ 11,7 V)</td></tr>
+    <tr><td>4. Regulador</td><td>Pata 3 de U1 contra masa</td><td>5,0 V (entre 4,9 y 5,1)</td></tr>
+    <tr><td>5. Hacia el XIAO</td><td>Agujero 5V del XIAO contra masa</td><td>4,6 a 4,8 V (cae un poco en el diodo D3)</td></tr>
+    <tr><td>6. Consumo</td><td>Tester en amperes en serie con el pin 6</td><td>Menos de 10 mA sin el XIAO; 60 a 120 mA con el XIAO y el WiFi</td></tr>
+    <tr><td>7. Pin 9 en reposo</td><td>Con 12 V, del punto J1 (pin 9) contra masa, sin auto</td><td>≈ 11,7 V: es la resistencia R4 que levanta la línea</td></tr>
+   </tbody>
+  </table></div>
+  <div class="warn">Si la prueba 4 da 12 V, el regulador está al revés o es uno lineal mal conectado: desconectá ya. Si la 3 da cero, revisá el fusible F1 y la vuelta del diodo D1.</div>
+ </div>
+</section>
+
+<section class="band" id="firmware">
+ <div class="wrap two">
+  <div>
+   <h2>Cargar el firmware</h2>
+   <p>Con el XIAO ya soldado y la antena conectada. Se carga por el USB-C, desde la computadora, con Chrome o Edge. No hace falta instalar nada. La placa no necesita los 12 V para esto: el USB la alimenta.</p>
+   <ol class="plain">
+    <li>Abrí <a href="https://espressif.github.io/esptool-js/">espressif.github.io/esptool-js</a>.</li>
+    <li>Enchufá el XIAO con un cable USB-C de datos. Tocá <b>Connect</b> y elegí el puerto que aparece.</li>
+    <li>Si no aparece ningún puerto: desenchufá, mantené apretado el botón chiquito <b>B</b> del XIAO, enchufá y soltalo.</li>
+    <li>En <i>Flash Address</i> dejá <code>0x0</code> y elegí el archivo <code>fenixobd_xiao_merged.bin</code>.</li>
+    <li>Tocá <b>Program</b> y esperá que llegue al 100 %. Después tocá el botón <b>R</b> del XIAO o desenchufalo y volvelo a enchufar.</li>
+    <li>En el celular va a aparecer la red <b>FENIXOBD</b> (clave <code>williams2000</code>). El tablero está en <code>192.168.4.1</code>.</li>
+   </ol>
+   <p class="small mut">Las próximas versiones se cargan por WiFi, sin abrir nada: Configuración → Equipo → Actualizar firmware por WiFi, con el archivo <code>fenixobd_xiao_app.bin</code>. El archivo merged es solo para la primera vez, por cable.</p>
+  </div>
+  <div class="card">
+   <h3 style="margin-top:0">Firmware 0.6.0 en esta placa</h3>
+   <table>
+    <tbody>
+     <tr><td>Datos de la ECU</td><td>Pin 9 → GPIO3, 62500 baudios</td></tr>
+     <tr><td>Luz verde ECU</td><td>Destello cada 2 s: esperando a la ECU · fija: recibiendo datos</td></tr>
+     <tr><td>Luz roja REC</td><td>Fija: grabando · parpadeo rápido: marca guardada</td></tr>
+     <tr><td>Botón Marcar</td><td>Toque corto: marca en la grabación · 2 segundos: empezar o terminar de grabar</td></tr>
+     <tr><td>Mediciones</td><td>Batería y pin 8, en Configuración → Equipo</td></tr>
+     <tr><td>Memoria</td><td>≈ 3,9 MB para grabaciones (el doble que la placa de prueba)</td></tr>
+     <tr><td>Líneas K y L</td><td>Quedan apagadas hasta que tengan su programa</td></tr>
+    </tbody>
+   </table>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="auto">
+ <div class="wrap two">
+  <div>
+   <h2>Cerrar y enchufar en el auto</h2>
+   <ol class="plain">
+    <li>Pegá la antena del XIAO (el autoadhesivo) en el techo de la tapa, por dentro, lejos del regulador.</li>
+    <li>Calzá el botón impreso en su agujero de la tapa, desde adentro.</li>
+    <li>Poné la placa sobre los soportes de la base, con el enchufe ya calzado en su ventana.</li>
+    <li>Bajá la tapa; mirá que las luces entren en sus agujeros y que el USB quede frente a su ventana.</li>
+    <li>Tres tornillos M2 × 12 desde abajo. Sin forzar: roscan en plástico.</li>
+    <li>Llave sacada: enchufá en la ficha. La luz verde destella cada 2 segundos: el equipo está prendido.</li>
+    <li>Contacto o motor en marcha: la luz verde queda fija cuando llegan datos de la ECU. Si tenés la grabación automática activada, se prende la roja.</li>
+    <li>Conectá el celular a FENIXOBD y abrí el tablero.</li>
+   </ol>
+  </div>
+  <div>
+   <h3 style="margin-top:0">El jumper de la línea K</h3>
+   <p>Elige a cuál pin de la ficha se conecta la línea K. Para tu Clio Williams (Fenix 3B por el pin 9) no importa dónde esté: dejalo en <b>11</b>.</p>
+   <svg viewBox="0 0 300 150" role="img" aria-label="Jumper JP1: tres pares de pines; la columna izquierda es la línea K de la placa y la derecha los pines 11, 1 y 7 de la ficha; el puente está puesto en 11" style="max-width:320px;width:100%;color:var(--ink)">
+    <g font-size="15" fill="currentColor">
+     <text x="20" y="40">línea K</text><text x="20" y="80">línea K</text><text x="20" y="120">línea K</text>
+     <text x="210" y="40">pin 11</text><text x="210" y="80">pin 1</text><text x="210" y="120">pin 7</text>
+    </g>
+    <g fill="var(--gold)"><rect x="112" y="25" width="16" height="16" rx="2"/><circle cx="168" cy="33" r="8"/><circle cx="120" cy="73" r="8"/><circle cx="168" cy="73" r="8"/><circle cx="120" cy="113" r="8"/><circle cx="168" cy="113" r="8"/></g>
+    <rect x="102" y="20" width="76" height="26" rx="6" fill="none" stroke="currentColor" stroke-width="3"/>
+    <text x="140" y="148" text-anchor="middle" font-size="13" fill="currentColor">el puente une un par de la misma fila</text>
+   </svg>
+   <p class="small mut">Pin 11: inyección en ECUs más nuevas. Pines 1 o 7: caja automática u otros módulos. Una sola posición a la vez.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="problemas">
+ <div class="wrap">
+  <h2>Si algo no anda</h2>
+  <div class="scroll"><table class="stack">
+   <thead><tr><th>Qué pasa</th><th>Qué revisar</th></tr></thead>
+   <tbody>
+    <tr><td>Ninguna luz al enchufar</td><td>Medí 12 V entre los cables del pin 6 y 2 dentro de la caja. Revisá F1, D1 y las pruebas 3 a 5.</td></tr>
+    <tr><td>Luz verde destella pero nunca queda fija</td><td>Contacto puesto. En el tablero, Configuración: si llegan bytes pero no sincroniza, activá «Invertir la polaridad». Si no llegan bytes, revisá el cable del pin 9, R1, R4, Q1 (posición de la cara plana) y D4.</td></tr>
+    <tr><td>No aparece la red FENIXOBD</td><td>La antena tiene que estar conectada al XIAO (el conector chiquito hace clic). Probá con el USB a la computadora: el XIAO tiene que aparecer como puerto.</td></tr>
+    <tr><td>La batería medida no coincide con el tester</td><td>Hasta 0,3 V de diferencia es normal. Más que eso: revisá R16 (100k) y R17 (22k), que no estén cambiadas.</td></tr>
+    <tr><td>El botón no marca</td><td>El pulsador tiene que ser de 13 mm de alto. Si es más bajo, el botón impreso no llega: pegale un disco de 1 a 2 mm abajo.</td></tr>
+    <tr><td>Las luces no se ven por los agujeros</td><td>Soldalas con las patas largas: la base del LED a unos 10 mm de la placa. Un taquito de cartón de 10 mm como guía mientras soldás.</td></tr>
+    <tr><td>El enchufe entra flojo o no entra</td><td>Ver «El enchufe»: medir la ficha y ajustar las tres medidas del archivo.</td></tr>
+   </tbody>
+  </table></div>
+ </div>
+</section>
+
+<section class="band alt" id="estado">
+ <div class="wrap two">
+  <div>
+   <h2>Qué está comprobado y qué falta probar</h2>
+   <p><span class="ok">Comprobado en la computadora:</span> la placa pasa el control de diseño (cero conexiones faltantes, cero cruces, separaciones correctas). Los Gerbers se abren bien. El firmware compila para esta placa y para las de prueba. La caja exporta las piezas sin errores, y el armado virtual coincide con la placa.</p>
+   <p><span class="no">Falta probar con las piezas reales:</span> no se fabricó ni se soldó ninguna placa todavía. Las medidas de la ficha del auto son estimadas y hay que comprobarlas con el enchufe de prueba. Hay que medir con calibre el XIAO real (las dos filas deberían estar a 15,24 mm). Las alturas de las luces dentro de la caja se ajustan al armar. Las líneas K y L están en la placa pero todavía no tienen programa.</p>
+  </div>
+  <div class="card">
+   <h3 style="margin-top:0">Archivos que te mandé</h3>
+   <table>
+    <tbody>
+     <tr><td><code>fenixobd_v1_gerbers.zip</code></td><td>Para el fabricante de placas</td></tr>
+     <tr><td><code>fenixobd_*.stl</code></td><td>Las piezas de la caja</td></tr>
+     <tr><td><code>bom.csv</code></td><td>La lista de compras en planilla</td></tr>
+     <tr><td><code>fenixobd_xiao_merged.bin</code></td><td>Firmware, primera carga por USB</td></tr>
+     <tr><td><code>fenixobd_xiao_app.bin</code></td><td>Firmware, actualizaciones por WiFi</td></tr>
+    </tbody>
+   </table>
+   <p class="small mut" style="margin:10px 0 0">Todo está también en la carpeta <code>clio-scanner/hardware</code> del repositorio, con los archivos de origen para cambiar placa y caja.</p>
+  </div>
+ </div>
+</section>
+
+<footer class="band"><div class="wrap mut">FENIXOBD v1 · placa de agujero pasante para ECUs OBD1 con ficha Renault de 12 vías · diseño propio de placa, caja y firmware.</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- ficha ---------- */
+const PINS=[
+ {n:'9',f:'Datos de la ECU: Renix, Siemens, Fenix 1 a 3B (lo que usa tu Clio)',j:'J1',col:'#f2c200',cn:'amarillo'},
+ {n:'8',f:'Línea L o testigo de falla, según el modelo: se mide',j:'J2',col:'#f4f4f4',cn:'blanco'},
+ {n:'10',f:'Línea L: despierta a ECUs más nuevas',j:'J3',col:'#2f6fe0',cn:'azul'},
+ {n:'11',f:'Línea K de inyección (ECUs más nuevas)',j:'J4',col:'#1f9d55',cn:'verde'},
+ {n:'1',f:'Línea K de caja automática',j:'J5',col:'#9aa0a6',cn:'gris'},
+ {n:'7',f:'Línea K de otros módulos',j:'J6',col:'#8b5a2b',cn:'marrón'},
+ {n:'2',f:'Masa',j:'J7',col:'#111',cn:'negro'},
+ {n:'6',f:'+12 V de batería, permanente',j:'J8',col:'#d62828',cn:'rojo'}];
+$('#pinT').innerHTML=PINS.map(p=>`<tr><td><b>${p.n}</b></td><td>${p.f}</td><td>${p.j}</td><td><span class="dot" style="background:${p.col}"></span>${p.cn}</td></tr>`).join('');
+const GRID=[['1','2','3'],['4','5','6'],['7','8','9'],['10','11','12']];
+const byN=Object.fromEntries(PINS.map(p=>[p.n,p]));
+let g='';
+GRID.forEach((row,r)=>row.forEach((n,c)=>{const x=100+c*80,y=70+r*80,p=byN[n];
+ if(n==='3'){g+=`<circle cx="${x}" cy="${y}" r="13" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/><text x="${x}" y="${y+34}" text-anchor="middle" font-size="13" fill="currentColor">guía</text>`;return}
+ g+=p?`<rect x="${x-20}" y="${y-8}" width="40" height="16" rx="3" fill="${p.col}" stroke="currentColor" stroke-width="1.5"/><text x="${x}" y="${y-16}" text-anchor="middle" font-size="17" font-weight="700" fill="currentColor">${n}</text>`
+   :`<rect x="${x-20}" y="${y-8}" width="40" height="16" rx="3" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="1.5"/><text x="${x}" y="${y-16}" text-anchor="middle" font-size="15" fill="currentColor" fill-opacity=".5">${n}</text>`}));
+$('#fichaPins').innerHTML=g;
+
+/* ---------- diagrama de bloques ---------- */
+const B=[
+ {x:150,y:20,w:330,h:92,t:'Fuente protegida',s:['PTC 0,5 A → diodo 1N5819 (polaridad)','supresor 24 V + 47 µF (picos)','K7805 conmutado → 5 V → diodo → XIAO'],c:'var(--red)'},
+ {x:150,y:128,w:330,h:72,t:'Canal pin 9 (Renix / Fenix)',s:['10k / 100k + 220 pF → BC547','pull-up 4,7k a 3,3 V'],c:'var(--gold2)'},
+ {x:150,y:216,w:330,h:92,t:'Línea K (jumper 11 / 1 / 7)',s:['pull-up 510 Ω a batería','recibe: 33k / 10k → BC547','transmite: BC337'],c:'var(--blue)'},
+ {x:150,y:324,w:330,h:54,t:'Línea L (pin 10)',s:['transmite: BC337 + pull-up 510 Ω'],c:'var(--blue)'},
+ {x:150,y:394,w:330,h:72,t:'Mediciones',s:['batería: 100k / 22k','pin 8: 100k / 22k'],c:'var(--grn)'}];
+const IN=[['6  +12 V',66],['2  masa',96],['9  datos',164],['11 · 1 · 7  K',262],['10  L',351],['8',438]];
+const X={x:640,y:20,w:200,h:446};
+const OUT=[['5V',66],['GPIO3',164],['GPIO5 rx',245],['GPIO6 tx',280],['GPIO7',351],['GPIO1',418],['GPIO2',448]];
+let s='';
+B.forEach(b=>{s+=`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="10" fill="var(--bg)" stroke="${b.c}" stroke-width="2.5"/><text x="${b.x+14}" y="${b.y+24}" font-weight="700" font-size="16">${b.t}</text>`+b.s.map((l,i)=>`<text x="${b.x+14}" y="${b.y+46+i*20}" fill-opacity=".8">${l}</text>`).join('')});
+IN.forEach(([t,y])=>{s+=`<text x="10" y="${y+5}" font-weight="600">${t}</text><line x1="110" y1="${y}" x2="148" y2="${y}" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar)"/>`});
+s+=`<rect x="${X.x}" y="${X.y}" width="${X.w}" height="${X.h}" rx="12" fill="var(--navy)" stroke="currentColor" stroke-width="1.5"/><text x="${X.x+145}" y="${X.y+210}" text-anchor="middle" font-weight="800" font-size="20" fill="#fff">XIAO</text><text x="${X.x+145}" y="${X.y+232}" text-anchor="middle" font-size="14" fill="#c3cde0">ESP32-S3</text><text x="${X.x+145}" y="${X.y+252}" text-anchor="middle" font-size="14" fill="#c3cde0">WiFi</text>`;
+OUT.forEach(([t,y])=>{const tx=t==='GPIO6 tx'||t==='GPIO7';s+=tx?`<line x1="${X.x-2}" y1="${y}" x2="482" y2="${y}" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar)"/>`:`<line x1="482" y1="${y}" x2="${X.x-2}" y2="${y}" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar)"/>`;s+=`<text x="${X.x+10}" y="${y+5}" font-size="13" fill="#fff">${t}</text>`});
+const R=[['GPIO8 → luz verde ECU',90],['GPIO9 → luz roja REC',130],['GPIO44 ← botón Marcar',170],['GPIO4 ← sonda cuentavueltas',250],['USB-C ↔ computadora',330]];
+R.forEach(([t,y])=>{s+=`<line x1="${X.x+X.w}" y1="${y}" x2="${X.x+X.w+18}" y2="${y}" stroke="currentColor" stroke-width="1.6"/><text x="${X.x+X.w+24}" y="${y+5}" font-size="14">${t}</text>`});
+$('#blk').innerHTML=s;
+
+/* ---------- pasos de soldado ---------- */
+const RC={'4,7k':['#f2c200','#7b2fbf','#d62828'],'10k':['#8b5a2b','#111','#ff8c1a'],'100k':['#8b5a2b','#111','#f2c200'],'47k':['#f2c200','#7b2fbf','#ff8c1a'],'33k':['#ff8c1a','#ff8c1a','#ff8c1a'],'22k':['#d62828','#d62828','#ff8c1a'],'330':['#ff8c1a','#ff8c1a','#8b5a2b'],'510':['#1f9d55','#8b5a2b','#8b5a2b']};
+const STEPS=[
+ {t:'Resistencias',refs:/^R\d+$/,b:`<p>Van paradas: el cuerpo sobre el agujero marcado con un círculo y la otra pata doblada hacia abajo. No tienen sentido. El valor está escrito al lado de cada una; los colores de las bandas son:</p><div class="chips" id="rcol"></div><p>R5 y R13 (510 Ω) son de 1/2 W, un poco más gordas.</p>`},
+ {t:'Diodos chicos 1N4148',refs:/^D[456]$/,b:`<p>Tienen sentido. Van parados con la banda negra arriba: la pata que baja desde la banda entra en el agujero cuadrado.</p>`},
+ {t:'Capacitores cerámicos',refs:/^C[25678]$/,b:`<p>Sin sentido. Vienen marcados con números: <b>104</b> = 100 nF (C2, C6, C7), <b>221</b> = 220 pF (C5), <b>103</b> = 10 nF (C8).</p>`},
+ {t:'Transistores',refs:/^Q\d$/,b:`<p>La cara plana mira hacia donde la dibuja la serigrafía. <b>BC547</b> en Q1, Q3 y Q5. <b>BC337</b> en Q2 y Q4. Están impresos en la cara plana: no los mezcles. Dejalos 3 a 4 mm por encima de la placa.</p>`},
+ {t:'Jumper de la línea K',refs:/^JP1$/,b:`<p>Un pedazo de tira de pines macho de 2 × 3, con la parte corta hacia la placa. El puente va en la fila de arriba (pin 11).</p>`},
+ {t:'Fuente',refs:/^(F1|D[123]|C[13]|U1)$/,b:`<p><b>F1</b> (fusible, sin sentido). <b>D1 y D3</b> (1N5819) y <b>D2</b> (P6KE24A): parados, banda arriba, la pata de la banda al agujero cuadrado. <b>C1</b> 47 µF y <b>C3</b> 22 µF: la pata larga (+) al agujero cuadrado; la franja del costado del capacitor marca el −. <b>U1</b> regulador: la pata 1 (marcada con un punto o con «+Vin») al agujero cuadrado, con la pata 1 en el cuadrado, las letras quedan mirando al borde de abajo de la placa.</p>`},
+ {t:'Luces y botón',refs:/^(LED[12]|SW1)$/,b:`<p>LED1 verde, LED2 rojo. La pata corta (y el lado plano del LED) al agujero cuadrado. <b>Dejá unos 10 mm entre la placa y el LED</b>, para que asome por el agujero de la tapa: usá un taquito de cartón como guía. El pulsador entra de una sola forma; apretalo contra la placa al soldar.</p>`},
+ {t:'XIAO ESP32-S3',refs:/^U[23]$/,b:`<p>Va soldado directo con sus tiras de pines, sin zócalo, para que el USB quede a la altura de su ventana. Poné las dos tiras en la placa con lo largo hacia abajo, apoyá el XIAO encima con el USB hacia el borde derecho, soldá los 14 pines del lado del XIAO y después los de abajo. Conectá la antena. <b>Hacé las pruebas con el tester antes de este paso.</b></p>`},
+ {t:'Cables de la ficha y sonda',refs:/^J\d+$/,b:`<p>Del J1 al J8, cada cable al punto del número del pin que dice la serigrafía (ver tabla de la ficha). J9 es la sonda del cuentavueltas (opcional) y J10 queda libre para el futuro.</p>`}];
+let done={};try{done=JSON.parse(localStorage.getItem('fenixobd-pasos')||'{}')}catch(e){}
+let cur=0,view='top',trk=false,sel=null,P=null;
+const stepOf=ref=>STEPS.findIndex(s=>s.refs.test(ref));
+function drawSteps(){
+ $('#steps').innerHTML=STEPS.map((st,i)=>{const n=P?P.fps.filter(f=>st.refs.test(f.ref)).length:'';
+  return `<li class="step${done[i]?' done':''}" aria-current="${i===cur}"><div class="hd"><button data-s="${i}" aria-expanded="${i===cur}"><span class="n">${i+1}</span><span><b>${st.t}</b>${n?` <span class="mut small">· ${n} ${n===1?'pieza':'piezas'}</span>`:''}</span></button><label><input type="checkbox" id="paso${i}" data-d="${i}" ${done[i]?'checked':''}>hecho</label></div>${i===cur?`<div class="bd">${st.b}</div>`:''}</li>`}).join('');
+ const rc=$('#rcol');if(rc)rc.innerHTML=Object.entries(RC).map(([v,c])=>`<span>${v}<span class="bands">${c.map(x=>`<i style="background:${x}"></i>`).join('')}<i style="background:#c9a227"></i></span></span>`).join('');
+}
+$('#steps').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;cur=+b.dataset.s;sel=null;drawSteps();drawMap();info()});
+$('#steps').addEventListener('change',e=>{const c=e.target.closest('input[data-d]');if(!c)return;done[c.dataset.d]=c.checked;try{localStorage.setItem('fenixobd-pasos',JSON.stringify(done))}catch(x){}
+ if(c.checked&&+c.dataset.d===cur&&cur<STEPS.length-1)cur++;drawSteps();drawMap();info()});
+
+const GCOL={renix:'#e3b64c',k:'#7ea2ff',l:'#7ea2ff',fuente:'#ff6b6b',medir:'#3fd88a',taco:'#c08cff',panel:'#ffd27a',mcu:'#ffffff',ficha:'#ffffff',mec:'#999'};
+function drawMap(){
+ if(!P)return;const svg=$('#map'),bot=view==='bot',W=P.w,H=P.h;
+ let o=`<g transform="${bot?`translate(${W},0) scale(-1,1)`:''}">`;
+ o+=`<rect x="0" y="0" width="${W}" height="${H}" rx="3" fill="${bot?'#174a2f':'#1b5e3a'}"/>`;
+ if(trk||bot){for(const t of P.tracks){const mine=(t.l==='F')!==bot;o+=`<line x1="${t.a[0]}" y1="${t.a[1]}" x2="${t.b[0]}" y2="${t.b[1]}" stroke="${mine?'#4fbf7f':'#2f8a58'}" stroke-opacity="${mine?.95:.35}" stroke-width="${t.w}" stroke-linecap="round"/>`}
+  for(const v of P.vias)o+=`<circle cx="${v.p[0]}" cy="${v.p[1]}" r="${v.d/2}" fill="#d9c27a"/>`}
+ const st=STEPS[cur];
+ for(const f of P.fps){
+  const on=st.refs.test(f.ref),isSel=sel===f.ref,[x,y,w,h]=f.bb;
+  const dim=!on&&!isSel;
+  o+=`<g class="fp" data-r="${esc(f.ref)}" opacity="${bot?1:dim?.45:1}">`;
+  if(!bot&&f.g!=='mec')o+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx=".6" fill="${on||isSel?'rgba(227,182,76,.28)':'rgba(0,0,0,.18)'}" stroke="${isSel?'#fff':on?'#e3b64c':'rgba(255,255,255,.35)'}" stroke-width="${isSel||on?.35:.15}"/>`;
+  for(const p of f.pads){
+   if(f.g==='mec'){o+=`<circle cx="${p.p[0]}" cy="${p.p[1]}" r="2.3" fill="#0b1220" stroke="#d9c27a" stroke-width=".4"/>`;continue}
+   const r=p.sh==='r';const sx=Math.max(p.sx,1.2),sy=Math.max(p.sy,1.2);
+   o+=r?`<rect x="${p.p[0]-sx/2}" y="${p.p[1]-sy/2}" width="${sx}" height="${sy}" fill="#e6cf86"/>`:`<ellipse cx="${p.p[0]}" cy="${p.p[1]}" rx="${sx/2}" ry="${sy/2}" fill="#e6cf86"/>`;
+   o+=`<circle cx="${p.p[0]}" cy="${p.p[1]}" r="${Math.max(p.drill/2,.3)}" fill="#0b1220"/>`}
+  o+=`</g>`}
+ o+=`</g>`;
+ // etiquetas, sin espejar el texto
+ for(const f of P.fps){if(f.g==='mec')continue;const on=st.refs.test(f.ref)||sel===f.ref;if(bot&&!on)continue;
+  const cx=f.bb[0]+f.bb[2]/2,cy=f.bb[1]+f.bb[3]/2,X=bot?W-cx:cx;
+  const lab=f.ref.startsWith('U')?(f.ref==='U2'?'XIAO':''):f.ref;if(!lab)continue;
+  o+=`<text x="${X}" y="${cy+.55}" text-anchor="middle" font-size="${on?1.55:1.2}" font-weight="${on?700:500}" fill="${on?'#fff':'rgba(255,255,255,.75)'}" pointer-events="none" style="paint-order:stroke" stroke="rgba(0,0,0,.55)" stroke-width=".35">${esc(lab)}</text>`}
+ if(!bot)o+=`<text x="${W-1}" y="${H/2+.5}" text-anchor="end" font-size="1.4" fill="#fff" pointer-events="none">USB →</text>`;
+ o+=`<text x="${W/2}" y="${H+1.6}" text-anchor="middle" font-size="1.5" fill="currentColor" style="color:var(--mut)">${bot?'cara de abajo: se ve espejada, como al darla vuelta':'66 × 46 mm · cara de los componentes'}</text>`;
+ svg.innerHTML=o;
+}
+function info(){
+ const el=$('#info');if(!P)return;
+ if(!sel){const f=P.fps.filter(f=>STEPS[cur].refs.test(f.ref)).sort((a,b)=>a.ref.localeCompare(b.ref,'es',{numeric:true}));el.innerHTML=`<b>Paso ${cur+1}: ${STEPS[cur].t}</b><br><span class="mut">${f.map(x=>esc(x.ref)+(x.val&&!/^pin|XIAO/.test(x.val)?' '+esc(x.val):'')).join(' · ')}</span>`;return}
+ const f=P.fps.find(x=>x.ref===sel);const i=stepOf(sel);
+ el.innerHTML=`<b>${esc(f.ref)} · ${esc(f.val)}</b><br>${esc(f.desc||'Agujero de fijación de la caja')}${i>=0?`<br><span class="mut">Se suelda en el paso ${i+1}: ${STEPS[i].t}</span>`:''}`;
+}
+$('#map').addEventListener('click',e=>{const g=e.target.closest('.fp');sel=g?g.dataset.r:null;const i=sel?stepOf(sel):-1;if(i>=0&&i!==cur){cur=i;drawSteps()}drawMap();info()});
+const setV=v=>{view=v;$('#vTop').setAttribute('aria-pressed',v==='top');$('#vBot').setAttribute('aria-pressed',v==='bot');drawMap()};
+$('#vTop').onclick=()=>setV('top');$('#vBot').onclick=()=>setV('bot');
+$('#vTrk').onclick=()=>{trk=!trk;$('#vTrk').setAttribute('aria-pressed',trk);drawMap()};
+drawSteps();
+fetch('placa.json').then(r=>r.json()).then(d=>{P=d;drawSteps();drawMap();info()}).catch(()=>{$('#info').textContent='No se pudo cargar el mapa de la placa.'});
+
+/* ---------- compras ---------- */
+fetch('bom.json').then(r=>r.json()).then(d=>{
+ $('#bomT tbody').innerHTML=d.rows.map(r=>`<tr><td class="num"><b>${esc(r.cant)}</b></td><td>${esc(r.item)}</td><td>${esc(r.refs)}</td><td>${esc(r.donde)}</td><td>${esc(r.nota)}</td></tr>`).join('');
+ $('#bomT').dataset.rows=JSON.stringify(d.rows);
+ $('#bomTot').textContent=`≈ USD ${Math.round(d.total)} por equipo, sin envíos`;
+}).catch(()=>{$('#bomT tbody').innerHTML='<tr><td colspan="5">No se pudo cargar la lista.</td></tr>'});
+addEventListener('claude:export',e=>{try{const rows=JSON.parse($('#bomT').dataset.rows||'[]');e.detail.setRows('#bomT',rows.map(r=>({'Cant.':String(r.cant),'Componente':r.item,'En la placa':r.refs,'Dónde':r.donde,'Ojo con':r.nota})))}catch(x){}});
+}
+</script>
+</body>
+</html>
