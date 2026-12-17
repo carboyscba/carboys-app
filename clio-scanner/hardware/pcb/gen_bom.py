@@ -1,4 +1,4 @@
-"""Lista de compras de FENIXOBD v2 (placa portadora), generada desde circuito.py.
+"""Lista de compras de FENIXOBD v3 (placa portadora), generada desde circuito.py.
 
 Salidas:
   ../BOM.md               lista para llevar al local, en castellano
@@ -19,15 +19,17 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 # valor en circuito.py -> (como pedirlo, nota, colores/marca para reconocerlo)
 COMPRA = OrderedDict([
+    ("330", ("Resistencia 330 Ω 1/4 W", "", "naranja · naranja · marrón · dorado")),
+    ("2,2k", ("Resistencia 2,2 kΩ (2K2) 1/4 W", "", "rojo · rojo · rojo · dorado")),
     ("4,7k", ("Resistencia 4,7 kΩ (4K7) 1/4 W", "", "amarillo · violeta · rojo · dorado")),
-    ("10k", ("Resistencia 10 kΩ 1/4 W", "", "marrón · negro · naranja · dorado")),
-    ("33k", ("Resistencia 33 kΩ 1/4 W", "", "naranja · naranja · naranja · dorado")),
+    ("15k", ("Resistencia 15 kΩ 1/4 W", "", "marrón · verde · naranja · dorado")),
+    ("22k", ("Resistencia 22 kΩ 1/4 W", "", "rojo · rojo · naranja · dorado")),
     ("47k", ("Resistencia 47 kΩ 1/4 W", "", "amarillo · violeta · naranja · dorado")),
     ("100k", ("Resistencia 100 kΩ 1/4 W", "", "marrón · negro · amarillo · dorado")),
-    ("330", ("Resistencia 330 Ω 1/4 W", "", "naranja · naranja · marrón · dorado")),
     ("510", ("Resistencia 510 Ω de 1/2 W", "Tiene que ser de 1/2 W (más gorda). Si no hay 510, sirve 560 Ω.",
              "verde · marrón · marrón · dorado")),
-    ("220pF", ("Capacitor cerámico 220 pF", "", "lenteja con el número 221")),
+    ("47pF", ("Capacitor cerámico 47 pF 50 V", "Si no hay 47, sirve cualquiera entre 33 y 68 pF.",
+              "lenteja chica con el número 47 o 470")),
     ("100nF", ("Capacitor cerámico 100 nF 50 V", "", "lenteja con el número 104")),
     ("47µF 50V", ("Capacitor electrolítico 47 µF × 50 V", "No más de 6,3 mm de diámetro. Si hay de 105 °C, mejor.",
                   "cilindro, la raya marca el negativo")),
@@ -37,9 +39,12 @@ COMPRA = OrderedDict([
     ("1N5819", ("Diodo Schottky 1N5819", "Si no hay, sirve 1N5817, 1N5818 o SB140.", "negro, banda plateada")),
     ("P6KE24A", ("Supresor de picos (TVS) P6KE24A", "Que sea «A» sola (unidireccional), no «CA». Si no hay, sirve 1.5KE24A.",
                  "negro, más gordo que un diodo común, banda plateada")),
-    ("BC547", ("Transistor BC547", "Sirven BC546, BC548, BC549 y BC550 (mismas patas). No el 2N3904: tiene las patas al revés.",
+    ("BC327", ("Transistor BC327 (PNP)", "BC327-25 o BC327-40. Sirve BC328. No el 2N3906: tiene las patas al revés.",
                "media caña negra, 3 patas")),
-    ("BC337", ("Transistor BC337", "BC337-25 o BC337-40. Sirve BC338.", "media caña negra, 3 patas")),
+    ("ULN2003A", ("Integrado ULN2003A (DIP de 16 patas)", "Se pide ULN2003A, ULN2003AN o ULN2003APG. No sirve el ULN2004 ni el ULN2803 (18 patas).",
+                  "integrado negro de 16 patas, 8 por lado")),
+    ("LM339", ("Integrado LM339 (DIP de 14 patas)", "LM339N. Sirve LM2901N.", "integrado negro de 14 patas, 7 por lado")),
+    ("LM393", ("Integrado LM393 (DIP de 8 patas)", "LM393N o LM393P. Sirve LM2903.", "integrado negro de 8 patas, 4 por lado")),
     ("PTC 0,5 A", ("Fusible rearmable (PTC, «polyswitch») de 0,5 A, 30 V o más",
                    "Se piden como RXEF050, MF-R050 o «polyswitch 500 mA». Si no hay: 0,75 A.", "disco amarillo o naranja, 2 patas")),
     ("REG 5V", ("Regulador de 12 V a 5 V — ver las tres opciones abajo", "", "")),
@@ -51,13 +56,15 @@ EXTRA = [
      "La que elegimos en MercadoLibre. Si se puede elegir memoria: N16R8 (16 MB) o N8R2. Dos puertos USB-C es lo normal.", ""),
     ("ZOCALO", 2, "Tira de pines hembra de 2,54 mm, 1 × 40 (de las comunes, no torneadas)",
      "Se cortan dos tramos de 22 pines (al cortar se pierde un pin). Son el zócalo donde se enchufa el ESP32.", ""),
-    ("PINES", 1, "Tira de pines macho de 2,54 mm, 1 × 40", "Se usan 9 pines: los puentes de las líneas K y L.", ""),
-    ("JUMPER", 2, "Puente (jumper) de 2,54 mm", "De los de las placas de PC. Llevar alguno de más.", ""),
-    ("PCB", 1, "Placa FENIXOBD v2 (82,5 × 32 mm, 2 capas, 1,6 mm)",
-     "Se manda a fabricar con el archivo fenixobd_v2_gerbers.zip. El mínimo suele ser 5 placas.", ""),
-    ("CABLE", 1, "Cable multifilar de 0,35 a 0,5 mm², 1 m (mejor 3 colores: rojo, negro y otro)",
-     "Del tipo que se usa en instalaciones de autos. Va de la placa a los pines de la ficha.", ""),
-    ("TERMO", 1, "Termocontraíble de 2 a 3 mm, 30 cm", "", ""),
+    ("ZOC16", 2, "Zócalo para integrado DIP de 16 patas (opcional, recomendado)",
+     "Con zócalo no se calienta el integrado al soldar y se puede cambiar si se quema. Comunes, de doble contacto.", ""),
+    ("ZOC14", 2, "Zócalo para integrado DIP de 14 patas (opcional, recomendado)", "", ""),
+    ("ZOC8", 1, "Zócalo para integrado DIP de 8 patas (opcional, recomendado)", "", ""),
+    ("PCB", 1, "Placa FENIXOBD v3 (90 × 62 mm, 2 capas, 1,6 mm)",
+     "Se manda a fabricar con el archivo fenixobd_v3_gerbers.zip. El mínimo suele ser 5 placas.", ""),
+    ("CABLE", 1, "Cable multifilar de 0,35 a 0,5 mm², unos 4 m en total (mejor en varios colores)",
+     "Del tipo que se usa en instalaciones de autos. Va de la placa a los pines de la ficha: 11 cables de unos 30 cm. Para el Clio Williams alcanzan 3 (pines 2, 6 y 9).", ""),
+    ("TERMO", 1, "Termocontraíble de 2 a 3 mm, 50 cm", "", ""),
     ("ESTAÑO", 1, "Estaño de 0,7 a 1 mm con resina", "Si ya tenés, no hace falta.", ""),
 ]
 
@@ -99,7 +106,7 @@ def main():
         for k, que, nota in REGULADOR:
             w.writerow([1, f"Opción {k}: {que}", "", nota])
 
-    md = ["# FENIXOBD v2 — Lista de compras", "",
+    md = ["# FENIXOBD v3 — Lista de compras", "",
           "Placa portadora para ficha de diagnóstico Renault de 12 vías (OBD1) con un ESP32-S3 de 44 pines enchufado arriba.",
           "Generada por `hardware/pcb/gen_bom.py` desde `circuito.py`.", "",
           "| Cant. | Cómo pedirlo | Cómo reconocerlo | Nota |", "|---:|---|---|---|"]
@@ -109,7 +116,7 @@ def main():
     for k, que, nota in REGULADOR:
         md.append(f"| {k} | {que} | {nota} |")
     n = sum(r["cant"] for r in rows if r["refs"])
-    md += ["", f"En la placa se sueldan {n} componentes, más las dos tiras del zócalo y los puentes.", ""]
+    md += ["", f"En la placa se sueldan {n} componentes, más las dos tiras del zócalo del ESP32. No lleva puentes: el programa elige qué pin usar.", ""]
     with open(os.path.join(HERE, "..", "BOM.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(md))
     # version para imprimir o ver en el celular (se pasa a PDF con lista_pdf.cjs)
@@ -119,7 +126,7 @@ def main():
                  + (f'<div class="t">{H.escape(r["nota"])}</div>' if r["nota"] else "") + "</td></tr>" for r in rows)
     rg = "".join(f'<tr><td class="n">{H.escape(k.split(" — ")[0])}</td><td class="c"></td><td><b>{H.escape(que)}</b><div class="t">{H.escape(nota)}</div></td></tr>'
                  for k, que, nota in REGULADOR)
-    page = f"""<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>FENIXOBD v2 - Lista de compras</title><style>
+    page = f"""<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>FENIXOBD v3 - Lista de compras</title><style>
 @page{{size:A4;margin:14mm 13mm}}
 body{{font:10.5pt/1.35 "DejaVu Sans","Liberation Sans",Arial,sans-serif;color:#111;margin:0}}
 h1{{font-size:17pt;margin:0 0 2pt}} h2{{font-size:12pt;margin:14pt 0 4pt}} .s{{color:#444;margin:0 0 8pt}}
@@ -130,7 +137,7 @@ td.n{{font-weight:700;font-size:12pt;white-space:nowrap;width:1%}}
 td.c{{width:1%}} td.c:before{{content:"";display:block;width:9pt;height:9pt;border:1pt solid #111;margin-top:2pt}}
 .p{{color:#444;font-size:9pt}} .t{{font-size:9pt;font-style:italic}}
 </style></head><body>
-<h1>FENIXOBD v2 · Lista de compras</h1>
+<h1>FENIXOBD v3 · Lista de compras</h1>
 <p class="s">Placa para ficha de diagnóstico Renault de 12 vías (OBD1) con un ESP32-S3 de 44 pines. Todo es de agujero pasante (no de montaje superficial).</p>
 <table><thead><tr><th>Cant.</th><th></th><th>Cómo pedirlo · cómo reconocerlo · nota</th></tr></thead><tbody>{tr}</tbody></table>
 <h2>El regulador de 12 V a 5 V: una sola de estas tres opciones</h2>

@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FENIXOBD v2 · Armado de la placa paso a paso</title>
-<meta name="claude:search" content="Guía interactiva y animada para armar la placa portadora FENIXOBD v2: una plaqueta de 82,5 × 32 mm donde se sueldan resistencias, diodos, transistores y un regulador, y arriba se enchufa un ESP32-S3 de 44 pines para leer la ficha de diagnóstico Renault de 12 vías (OBD1). Se avanza con Siguiente y cada componente aparece en su lugar sobre el dibujo real de la placa; tocando cada pieza se explica qué es. Incluye la lista de compras, las tres opciones de regulador, los puentes de línea K y L y preguntas frecuentes.">
+<title>FENIXOBD v3 · Armado de la placa paso a paso</title>
+<meta name="claude:search" content="Guía interactiva y animada para armar la placa portadora FENIXOBD v3, sin puentes: una plaqueta de 90 × 62 mm donde se sueldan resistencias, diodos, cinco integrados y un regulador, y arriba se enchufa un ESP32-S3 de 44 pines para leer la ficha de diagnóstico Renault de 12 vías (OBD1). Cada uno de los nueve pines de señal tiene su propio circuito y el programa elige cuál usar. Se avanza con Siguiente y cada componente aparece en su lugar sobre el dibujo real de la placa; tocando cada pieza se explica qué es. Incluye la lista de compras, las tres opciones de regulador, qué hace la placa en cada pin y preguntas frecuentes.">
 <style>
 /*CSS*/
 </style>
 </head>
 <body>
 <header>
-  <h1>Armado de la placa · <small>FENIXOBD v2</small></h1>
+  <h1>Armado de la placa · <small>FENIXOBD v3</small></h1>
   <p class="sub">Tocá <b>Siguiente</b> para ir soldando de a un grupo de piezas. Tocá cualquier pieza o lugar del dibujo para saber qué es.</p>
 </header>
 <main>
@@ -44,25 +44,34 @@
 <!--REGS-->
 </div>
 
-<h2 class="sec">Qué puente va en cada auto</h2>
-<div class="tw"><table class="jt"><thead><tr><th>Puente</th><th>Para qué</th></tr></thead><tbody>
-<tr><td><b>Ninguno</b></td><td>Clio Williams y todas las inyecciones que transmiten solas por el <b>pin 9</b>: Renix, Siemens / Bendix y Fenix 1, 3 y 3B. Es lo único que el programa lee hoy.</td></tr>
-<tr><td><b>K11</b> + <b>L10</b></td><td>Inyecciones con línea K y L: Fenix 5, Sagem, Magneti Marelli, Bosch Motronic. También ABS y airbag (solo K11).</td></tr>
-<tr><td><b>K1</b></td><td>Caja automática AD4.</td></tr>
-<tr><td><b>K7</b></td><td>Otros módulos que cuelgan del pin 7.</td></tr>
-<tr><td><b>L8</b></td><td>Modelos donde la línea L está en el pin 8 (algunos Siemens / Bendix / Renix).</td></tr>
+<h2 class="sec">Qué hace la placa en cada pin de la ficha</h2>
+<div class="tw"><table class="jt"><thead><tr><th>Pin</th><th>Qué es en el auto</th><th>Qué puede hacer la placa</th></tr></thead><tbody>
+<tr><td><b>1</b></td><td>Caja automática AD4 / AD8, línea «A»</td><td>Escuchar · transmitir · pull-up de 4,7 kΩ</td></tr>
+<tr><td><b>2</b></td><td>Masa</td><td>Masa de la placa</td></tr>
+<tr><td><b>4</b></td><td>Regulador de velocidad (Renault 21, Alpine)</td><td>Escuchar</td></tr>
+<tr><td><b>5</b></td><td>Dirección asistida variable (Renault 25)</td><td>Escuchar</td></tr>
+<tr><td><b>6</b></td><td>+12 V de batería</td><td>Alimenta la placa y se mide la tensión</td></tr>
+<tr><td><b>7</b></td><td>Caja automática, línea «M», y su testigo</td><td>Escuchar · transmitir · pull-up de 4,7 kΩ</td></tr>
+<tr><td><b>8</b></td><td>Cable del testigo de inyección</td><td>Escuchar · prender el testigo (llave doble)</td></tr>
+<tr><td><b>9</b></td><td>Datos de la inyección Renix / Siemens / Fenix 1 a 3B. <b>El del Clio Williams.</b></td><td>Escuchar · transmitir · pull-up de 4,7 kΩ</td></tr>
+<tr><td><b>10</b></td><td>Línea L (o «selección de diagnóstico» en los más viejos)</td><td>Escuchar · transmitir · pull-up de 510 Ω</td></tr>
+<tr><td><b>11</b></td><td>Línea K: inyecciones más nuevas, ABS, airbag, inmovilizador</td><td>Escuchar · transmitir · pull-up de 510 Ω</td></tr>
+<tr><td><b>12</b></td><td>Butacas con memoria (Renault 25)</td><td>Escuchar · transmitir</td></tr>
 </tbody></table></div>
-<p class="mut" style="margin:8px 4px">Va un solo puente K y un solo puente L por vez. Las líneas K y L quedan listas en la placa, pero el programa todavía no habla esos protocolos: llega con una actualización por WiFi, sin tocar la placa.</p>
+<p class="mut" style="margin:8px 4px">Todos los pines de señal tienen además un pull-up suave de 15 kΩ, siempre conectado. Al encender, la placa <b>solo escucha</b>: transmitir y conectar los pull-up más fuertes son decisiones del programa. El programa de hoy lee el pin 9; lo demás llega con actualizaciones por WiFi, sin tocar la placa.</p>
 
 <h2 class="sec">Preguntas frecuentes</h2>
 <div class="grid faq">
   <div class="card"><h3>¿Sirve para OBD2?</h3><p>No. Está hecha solo para la <b>ficha Renault de 12 vías</b> (OBD1) de los autos de los 80 y 90. No tiene el conector de 16 pines ni la electrónica de CAN.</p></div>
-  <div class="card"><h3>¿Ya está probada?</h3><p>Todavía no. El diseño pasó el control de reglas del programa de placas (ninguna pista suelta, ninguna pegada a otra), y el circuito del pin 9 es el mismo del prototipo. Pero <b>nadie fabricó ni soldó esta placa todavía</b>: la primera tanda es de prueba.</p></div>
-  <div class="card"><h3>¿Cómo la mando a fabricar?</h3><p>Con el archivo <code>fenixobd_v2_gerbers.zip</code>. En la página del fabricante (JLCPCB, PCBWay o uno local) se sube el zip y se deja todo como viene: <b>2 capas, 1,6 mm</b>, cualquier color. El pedido mínimo suele ser de 5 placas.</p></div>
-  <div class="card"><h3>¿Por qué el ESP32 va enchufado y no soldado?</h3><p>Porque así se puede <b>sacar para grabarle el programa por USB</b>, cambiarlo si se quema y reutilizarlo. Debajo quedan 11 mm libres, y ahí van acostadas las resistencias y los diodos.</p></div>
+  <div class="card"><h3>¿Por qué ya no tiene puentes?</h3><p>Porque cada pin de señal tiene ahora su propio circuito de escucha, y los que pueden hablar, su propia llave. El ESP32 mira los nueve a la vez y el programa decide cuál usar según el auto. No hay que abrir nada ni cambiar nada de lugar.</p></div>
+  <div class="card"><h3>¿Ya está probada?</h3><p>Todavía no. El diseño pasó el control de reglas del programa de placas (ninguna pista suelta, ninguna pegada a otra), pero <b>nadie fabricó ni soldó esta placa todavía</b>, y el circuito de entrada es nuevo (comparadores en lugar del transistor del prototipo). La primera tanda es de prueba: armá una, probala, y recién después el resto.</p></div>
+  <div class="card"><h3>¿Cómo la mando a fabricar?</h3><p>Con el archivo <code>fenixobd_v3_gerbers.zip</code>. En la página del fabricante (JLCPCB, PCBWay o uno local) se sube el zip y se deja todo como viene: <b>2 capas, 1,6 mm</b>, cualquier color. El pedido mínimo suele ser de 5 placas.</p></div>
+  <div class="card"><h3>¿En qué autos NO hay que enchufarla?</h3><p>En los Renault <b>a carburador o anteriores a 1986</b> (R18, Fuego, R9 y R11 viejos, Trafic naftera a carburador). Algunos traen una ficha parecida, pero por sus pines van las señales del encendido, con picos de cientos de voltios: no hay nada para leer y se puede dañar la placa.</p></div>
+  <div class="card"><h3>¿Por qué el ESP32 va enchufado y no soldado?</h3><p>Porque así se puede <b>sacar para grabarle el programa por USB</b>, cambiarlo si se quema y reutilizarlo. Debajo quedan 11 mm libres, y ahí van dos integrados, resistencias y transistores.</p></div>
   <div class="card"><h3>¿Qué fila de abajo uso para el zócalo?</h3><p>Hay dos filas porque estas placas ESP32 vienen en dos anchos. La más segura: enchufá las dos tiras hembra en los pines del ESP32 y presentalo sobre la placa. <b>La fila donde caen los pines es la tuya</b>; la otra queda vacía.</p></div>
-  <div class="card"><h3>¿Puedo dejarla enchufada siempre?</h3><p>El pin 6 trae 12 V permanentes, con la llave sacada también. La placa consume poco (menos de 0,1 A), pero si el auto va a estar parado más de unos días, <b>desenchufala</b> para no descargar la batería.</p></div>
-  <div class="card"><h3>¿Puedo romper la ECU?</h3><p>Por el pin 9 la placa solo <b>escucha</b>, a través de una resistencia de 10 kΩ. Las líneas K y L sí pueden transmitir, pero el programa las deja apagadas y sin puentes ni siquiera están conectadas.</p></div>
+  <div class="card"><h3>¿Puedo dejarla enchufada siempre?</h3><p>Según el auto, el pin 6 trae 12 V permanentes o solo con contacto. La placa consume poco (menos de 0,1 A), pero si en tu auto es permanente y va a estar parado más de unos días, <b>desenchufala</b> para no descargar la batería.</p></div>
+  <div class="card"><h3>¿Puedo romper la computadora del auto?</h3><p>Al encender, la placa solo <b>escucha</b>: cada pin entra por una resistencia de 47 kΩ y todas las llaves de transmisión arrancan abiertas. Transmitir es una decisión del programa, pin por pin. El programa de hoy no transmite nada.</p></div>
+  <div class="card"><h3>¿Y el testigo del tablero?</h3><p>En muchos autos la tapa de la ficha une los pines 8 y 9 para que la inyección pueda prender la luz de falla. Con el scanner enchufado esa unión no está; por eso la placa tiene una llave en el pin 8 para que el programa pueda prender el testigo.</p></div>
   <div class="card"><h3>¿Y la caja?</h3><p>Viene después. Para diseñar un enchufe que entre justo en la ficha hacen falta las <b>medidas reales de la ficha de tu auto</b> (con calibre) o una foto de frente con una regla al lado.</p></div>
   <div class="card"><h3>¿Y si no funciona?</h3><p>Mirá el LED: <b>un destello cada 2 segundos</b> = hay alimentación pero no llegan datos; <b>fijo</b> = leyendo la ECU; <b>apagado</b> = no llegan los 5 V (revisá el paso del tester). Si destella con el contacto puesto, en el tablero entrá a Config y probá «Invertir la polaridad».</p></div>
 </div>

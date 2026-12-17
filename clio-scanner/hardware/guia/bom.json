@@ -1,33 +1,49 @@
 {
  "rows": [
   {
+   "cant": 1,
+   "item": "Resistencia 330 Ω 1/4 W",
+   "refs": "RL",
+   "nota": "",
+   "pista": "naranja · naranja · marrón · dorado",
+   "valor": "330"
+  },
+  {
+   "cant": 1,
+   "item": "Resistencia 2,2 kΩ (2K2) 1/4 W",
+   "refs": "RV1",
+   "nota": "",
+   "pista": "rojo · rojo · rojo · dorado",
+   "valor": "2,2k"
+  },
+  {
    "cant": 6,
    "item": "Resistencia 4,7 kΩ (4K7) 1/4 W",
-   "refs": "R4 R3 R9 R10 R6 R11",
+   "refs": "RU9 RQ1 RM9 RM1 RM7 RQ3",
    "nota": "",
    "pista": "amarillo · violeta · rojo · dorado",
    "valor": "4,7k"
   },
   {
-   "cant": 1,
-   "item": "Resistencia 10 kΩ 1/4 W",
-   "refs": "R1",
+   "cant": 11,
+   "item": "Resistencia 15 kΩ 1/4 W",
+   "refs": "RP1 RP4 RP5 RP7 RP8 RP9 RP10 RP11 RP12 RQ2 RQ4",
    "nota": "",
-   "pista": "marrón · negro · naranja · dorado",
-   "valor": "10k"
+   "pista": "marrón · verde · naranja · dorado",
+   "valor": "15k"
   },
   {
-   "cant": 1,
-   "item": "Resistencia 33 kΩ 1/4 W",
-   "refs": "R8",
+   "cant": 3,
+   "item": "Resistencia 22 kΩ 1/4 W",
+   "refs": "RB2 RV2 RV3",
    "nota": "",
-   "pista": "naranja · naranja · naranja · dorado",
-   "valor": "33k"
+   "pista": "rojo · rojo · naranja · dorado",
+   "valor": "22k"
   },
   {
-   "cant": 2,
+   "cant": 9,
    "item": "Resistencia 47 kΩ 1/4 W",
-   "refs": "R7 R12",
+   "refs": "RI1 RI4 RI5 RI7 RI8 RI9 RI10 RI11 RI12",
    "nota": "",
    "pista": "amarillo · violeta · naranja · dorado",
    "valor": "47k"
@@ -35,39 +51,31 @@
   {
    "cant": 1,
    "item": "Resistencia 100 kΩ 1/4 W",
-   "refs": "R2",
+   "refs": "RB1",
    "nota": "",
    "pista": "marrón · negro · amarillo · dorado",
    "valor": "100k"
   },
   {
-   "cant": 1,
-   "item": "Resistencia 330 Ω 1/4 W",
-   "refs": "R22",
-   "nota": "",
-   "pista": "naranja · naranja · marrón · dorado",
-   "valor": "330"
-  },
-  {
    "cant": 2,
    "item": "Resistencia 510 Ω de 1/2 W",
-   "refs": "R5 R13",
+   "refs": "RS10 RS11",
    "nota": "Tiene que ser de 1/2 W (más gorda). Si no hay 510, sirve 560 Ω.",
    "pista": "verde · marrón · marrón · dorado",
    "valor": "510"
   },
   {
-   "cant": 1,
-   "item": "Capacitor cerámico 220 pF",
-   "refs": "C5",
-   "nota": "",
-   "pista": "lenteja con el número 221",
-   "valor": "220pF"
+   "cant": 9,
+   "item": "Capacitor cerámico 47 pF 50 V",
+   "refs": "CI1 CI4 CI5 CI7 CI8 CI9 CI10 CI11 CI12",
+   "nota": "Si no hay 47, sirve cualquiera entre 33 y 68 pF.",
+   "pista": "lenteja chica con el número 47 o 470",
+   "valor": "47pF"
   },
   {
-   "cant": 1,
+   "cant": 6,
    "item": "Capacitor cerámico 100 nF 50 V",
-   "refs": "C2",
+   "refs": "C2 CB C5 C6 C7 CV",
    "nota": "",
    "pista": "lenteja con el número 104",
    "valor": "100nF"
@@ -89,9 +97,9 @@
    "valor": "22µF 16V"
   },
   {
-   "cant": 2,
+   "cant": 5,
    "item": "Diodo 1N4148",
-   "refs": "D4 D5",
+   "refs": "DM9 DM1 DM7 DS10 DS11",
    "nota": "",
    "pista": "vidrio naranja chiquito, banda negra",
    "valor": "1N4148"
@@ -105,28 +113,44 @@
    "valor": "1N5819"
   },
   {
-   "cant": 1,
+   "cant": 2,
    "item": "Supresor de picos (TVS) P6KE24A",
-   "refs": "D2",
+   "refs": "D2 D4",
    "nota": "Que sea «A» sola (unidireccional), no «CA». Si no hay, sirve 1.5KE24A.",
    "pista": "negro, más gordo que un diodo común, banda plateada",
    "valor": "P6KE24A"
   },
   {
    "cant": 2,
-   "item": "Transistor BC547",
-   "refs": "Q1 Q3",
-   "nota": "Sirven BC546, BC548, BC549 y BC550 (mismas patas). No el 2N3904: tiene las patas al revés.",
+   "item": "Transistor BC327 (PNP)",
+   "refs": "Q1 Q2",
+   "nota": "BC327-25 o BC327-40. Sirve BC328. No el 2N3906: tiene las patas al revés.",
    "pista": "media caña negra, 3 patas",
-   "valor": "BC547"
+   "valor": "BC327"
   },
   {
    "cant": 2,
-   "item": "Transistor BC337",
-   "refs": "Q2 Q4",
-   "nota": "BC337-25 o BC337-40. Sirve BC338.",
-   "pista": "media caña negra, 3 patas",
-   "valor": "BC337"
+   "item": "Integrado ULN2003A (DIP de 16 patas)",
+   "refs": "U8 U9",
+   "nota": "Se pide ULN2003A, ULN2003AN o ULN2003APG. No sirve el ULN2004 ni el ULN2803 (18 patas).",
+   "pista": "integrado negro de 16 patas, 8 por lado",
+   "valor": "ULN2003A"
+  },
+  {
+   "cant": 2,
+   "item": "Integrado LM339 (DIP de 14 patas)",
+   "refs": "U5 U6",
+   "nota": "LM339N. Sirve LM2901N.",
+   "pista": "integrado negro de 14 patas, 7 por lado",
+   "valor": "LM339"
+  },
+  {
+   "cant": 1,
+   "item": "Integrado LM393 (DIP de 8 patas)",
+   "refs": "U7",
+   "nota": "LM393N o LM393P. Sirve LM2903.",
+   "pista": "integrado negro de 8 patas, 4 por lado",
+   "valor": "LM393"
   },
   {
    "cant": 1,
@@ -169,40 +193,48 @@
    "valor": "ZOCALO"
   },
   {
-   "cant": 1,
-   "item": "Tira de pines macho de 2,54 mm, 1 × 40",
+   "cant": 2,
+   "item": "Zócalo para integrado DIP de 16 patas (opcional, recomendado)",
    "refs": "",
-   "nota": "Se usan 9 pines: los puentes de las líneas K y L.",
+   "nota": "Con zócalo no se calienta el integrado al soldar y se puede cambiar si se quema. Comunes, de doble contacto.",
    "pista": "",
-   "valor": "PINES"
+   "valor": "ZOC16"
   },
   {
    "cant": 2,
-   "item": "Puente (jumper) de 2,54 mm",
+   "item": "Zócalo para integrado DIP de 14 patas (opcional, recomendado)",
    "refs": "",
-   "nota": "De los de las placas de PC. Llevar alguno de más.",
+   "nota": "",
    "pista": "",
-   "valor": "JUMPER"
+   "valor": "ZOC14"
   },
   {
    "cant": 1,
-   "item": "Placa FENIXOBD v2 (82,5 × 32 mm, 2 capas, 1,6 mm)",
+   "item": "Zócalo para integrado DIP de 8 patas (opcional, recomendado)",
    "refs": "",
-   "nota": "Se manda a fabricar con el archivo fenixobd_v2_gerbers.zip. El mínimo suele ser 5 placas.",
+   "nota": "",
+   "pista": "",
+   "valor": "ZOC8"
+  },
+  {
+   "cant": 1,
+   "item": "Placa FENIXOBD v3 (90 × 62 mm, 2 capas, 1,6 mm)",
+   "refs": "",
+   "nota": "Se manda a fabricar con el archivo fenixobd_v3_gerbers.zip. El mínimo suele ser 5 placas.",
    "pista": "",
    "valor": "PCB"
   },
   {
    "cant": 1,
-   "item": "Cable multifilar de 0,35 a 0,5 mm², 1 m (mejor 3 colores: rojo, negro y otro)",
+   "item": "Cable multifilar de 0,35 a 0,5 mm², unos 4 m en total (mejor en varios colores)",
    "refs": "",
-   "nota": "Del tipo que se usa en instalaciones de autos. Va de la placa a los pines de la ficha.",
+   "nota": "Del tipo que se usa en instalaciones de autos. Va de la placa a los pines de la ficha: 11 cables de unos 30 cm. Para el Clio Williams alcanzan 3 (pines 2, 6 y 9).",
    "pista": "",
    "valor": "CABLE"
   },
   {
    "cant": 1,
-   "item": "Termocontraíble de 2 a 3 mm, 30 cm",
+   "item": "Termocontraíble de 2 a 3 mm, 50 cm",
    "refs": "",
    "nota": "",
    "pista": "",

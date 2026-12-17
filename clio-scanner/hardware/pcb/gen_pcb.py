@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Genera la placa FENIXOBD v2 en KiCad (fenixobd.kicad_pcb) a partir de circuito.py.
+"""Genera la placa FENIXOBD v3 en KiCad (fenixobd.kicad_pcb) a partir de circuito.py.
 
 Uso (con KiCad 7 instalado):
     python3 gen_pcb.py place      # ubica componentes y redes, exporta fenixobd.dsn
@@ -11,17 +11,17 @@ import sys
 
 import pcbnew
 
-from circuito import ESP_J1, FICHA, FP, PARTS, POWER_NETS
+from circuito import ESP_J1, ESP_J3, FICHA, FP, GPIO, PARTS, POWER_NETS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PCB = os.path.join(HERE, "fenixobd.kicad_pcb")
 DSN = os.path.join(HERE, "fenixobd.dsn")
 SES = os.path.join(HERE, "fenixobd.ses")
 
-W, H = 82.5, 32.0       # tamaño de la placa (mm)
+W, H = 90.0, 62.0       # tamaño de la placa (mm)
 OX, OY = 100.0, 100.0   # origen en la hoja de KiCad
-XU = 27.5               # pin 22 del ESP32 (lado del USB, hacia la ficha)
-X1 = XU + 21 * 2.54     # pin 1 del ESP32 (lado de la antena, al fondo)
+X1 = W - 1.7            # pin 1 del ESP32 (lado de la antena, al fondo)
+XU = X1 - 21 * 2.54     # pin 22 del ESP32 (lado del USB, hacia la ficha)
 YJ1 = 3.3               # fila J1 del ESP32
 YJ3A = YJ1 + 25.4       # fila J3 para placas anchas
 YJ3B = YJ1 + 22.86      # fila J3 para placas angostas
@@ -32,36 +32,68 @@ def V(x, y):
     return pcbnew.VECTOR2I(mm(OX + x), mm(OY + y))
 
 
+def xj(j):
+    """x del pin j (1..22) de las tiras del ESP32."""
+    return X1 - (j - 1) * 2.54
+
+
 # ------------------------------------------------------------------ ubicaciones
-# Filas que se arman solas, de izquierda a derecha, con el tamaño real de cada
-# componente (su "courtyard"). Adelante (x chico, lado de la ficha) va lo alto:
-# regulador, electroliticos, fusible y puentes. Debajo del ESP32 va todo lo
-# bajo, acostado: resistencias, diodos y transistores.
-RA, RB = 4.8, 14.92     # y de arriba de las dos filas de abajo del ESP32
+# Zonas de la placa:
+#   adelante-arriba  (x < 33, y < 30)   pull-up medio y fuerte, LED: todo bajo,
+#                                        porque ahi encima quedan los USB del ESP32
+#   adelante-abajo   (x < 33, y > 30)   fuente: lo alto (regulador, electroliticos)
+#   debajo del ESP32 (y 5 a 25)         los dos ULN2003A justo debajo de sus GPIO,
+#                                        y los pull-up suaves debajo de cada salida
+#   abajo            (y > 30)           comparadores debajo de la fila J3 y, mas
+#                                        abajo, la entrada de escucha de cada pin
+YU = 6.2                # fila de entradas de los ULN2003A
+YR = 16.0               # pata de arriba de las piezas paradas debajo de los ULN
+YC = 35.6               # fila de la pata 1 de los comparadores
+YCI = 47.05             # fila de los capacitores de entrada
+YRI = 49.95              # pata de arriba de las resistencias de entrada
+COLS = ["5", "12", "7", "4", "8", "1", "11", "10", "9"]     # orden de los canales de escucha, de adelante al fondo
+XCOL = {k: 42.2 + 4.85 * i for i, k in enumerate(COLS)}
 ROWS = [
     # (y de arriba, x de inicio, [(ref, rotacion), ...])
-    (1.0, 6.0, [("U1", 0)]),
-    (10.25, 6.0, [("C1", 0), ("C3", 0)]),
-    (17.3, 6.0, [("F1", 0), ("C2", 0)]),
-    (22.3, 6.0, [("JP1", 0), ("_", 2.5), ("JP2", 0)]),
-    (1.0, 18.5, [("LED1", 0)]),
-    (8.0, 20.8, [("D2", 270), ("D1", 270), ("D3", 270), ("R22", 270)]),
-    (7.3, 35.3, [("R5", 270), ("R13", 270)]),
-    (RA, 43.2, [("R4", 270), ("R1", 90), ("R2", 90), ("C5", 90), ("D4", 90), ("Q1", 90), ("R3", 270),
-                ("_", 0.6), ("R11", 90), ("R12", 90), ("Q4", 90)]),
-    (RB, 43.2, [("R8", 90), ("R9", 90), ("D5", 90), ("Q3", 90), ("R10", 270), ("_", 0.6),
-                ("R6", 90), ("R7", 90), ("Q2", 90)]),
-    (13.6, 74.3, [("J9", 0)]),
+    (0.9, 7.4, [("LED1", 0), ("RL", 0), ("RQ2", 0)]),
+    (5.9, 6.6, [("RM9", 0), ("DM9", 0)]),
+    (9.6, 6.6, [("RM1", 0), ("DM1", 0)]),
+    (13.3, 6.6, [("RM7", 0), ("DM7", 0)]),
+    (17.0, 6.6, [("RS10", 0), ("DS10", 0)]),
+    (21.4, 6.6, [("RS11", 0), ("DS11", 0)]),
+    (25.8, 6.6, [("RP4", 0), ("RP5", 0)]),
+    # fuente
+    (29.5, 6.4, [("D1", 0), ("RB1", 0)]),
+    (33.4, 6.4, [("D2", 0), ("RB2", 0)]),
+    (38.2, 6.4, [("D4", 0), ("F1", 0)]),
+    (43.0, 6.4, [("D3", 0), ("C2", 0), ("CB", 0)]),
+    (46.9, 7.3, [("U1", 0), ("C1", 0), ("C3", 0)]),
 ]
 GAP = 0.25
 PLACE = {
-    # cables de la ficha: columna en el borde de adelante (tan cerca del borde
-    # que no entra una pista entre el punto de soldar y el canto)
-    **{f"J{i+1}": (1.7, 3.75 + 3.5 * i, 0) for i in range(8)},
+    # cables de la ficha: columna en el borde de adelante
+    **{f"J{i+1}": (1.7, 8.8 + 4.2 * i, 0) for i in range(11)},
     # ESP32: tiras hembra, pin 1 al fondo (antena), pin 22 adelante (USB)
     "U2": (X1, YJ1, 270), "U3": (X1, YJ3A, 270), "U4": (X1, YJ3B, 270),
+    # ULN2003A: cada entrada queda justo debajo de su GPIO de la fila J1
+    "U9": (xj(6), YU, 270), "U8": (xj(15), YU, 270),
+    # piezas paradas debajo de los ULN, cada una cerca de su salida
+    "Q1": (35.7, 16.1, 270), "Q2": (40.7, 16.1, 270),
+    "RQ1": (45.0, YR, 270), "RQ3": (48.1, YR, 270), "RP7": (51.2, YR, 270), "RP8": (54.3, YR, 270),
+    "RP1": (59.5, YR, 270), "RP9": (62.6, YR, 270), "RP11": (65.7, YR, 270),
+    "RP10": (70.1, YR, 270), "RV1": (73.2, YR, 270), "RP12": (76.3, YR, 270), "RU9": (79.5, YR, 270),
+    "RQ4": (28.6, 6.9, 270),
+    # comparadores, debajo de la fila J3
+    "U5": (86.0, YC, 270), "U6": (67.2, YC, 270), "U7": (48.5, YC, 270),
+    "C5": (79.7, 31.75, 0), "C6": (60.9, 31.75, 0), "C7": (42.6, 31.75, 0),
+    # nivel de decision
+    "RV2": (34.7, 35.7, 270), "RV3": (37.8, 35.7, 270), "CV": (35.1, YCI, 0),
+    # entrada de escucha de cada pin: capacitor arriba, resistencia abajo
+    **{f"CI{k}": (x - 1.25, YCI, 0) for k, x in XCOL.items()},
+    **{f"RI{k}": (x, YRI + 7.62, 90) for k, x in XCOL.items()},
+    "J12": (83.5, 7.2, 0),
 }
-MOUNT = [(80.7, 20.6), (22.8, 29.2)]   # en diagonal; el del fondo, con tornillo de plastico (antena)
+MOUNT = [(3.7, 3.7), (3.7, H - 3.7), (W - 3.7, H - 3.7), (85.9, 20.8)]   # M3; el de debajo del ESP32, con tornillo de plastico
 
 
 def pack_rows(fps):
@@ -149,13 +181,13 @@ def place():
     ds = board.GetDesignSettings()
     board.SetCopperLayerCount(2)
     nc = ds.m_NetSettings.m_DefaultNetClass
-    nc.SetTrackWidth(mm(0.35))
+    nc.SetTrackWidth(mm(0.3))
     nc.SetClearance(mm(0.2))
     nc.SetViaDiameter(mm(0.7))
     nc.SetViaDrill(mm(0.35))
     ds.m_TrackMinWidth = mm(0.2)
     ds.m_MinClearance = mm(0.2)
-    ds.m_CopperEdgeClearance = mm(0.4)
+    ds.m_CopperEdgeClearance = mm(0.25)
     ds.m_ViasMinSize = mm(0.6)
     ds.m_MinThroughDrill = mm(0.3)
     ds.m_MinResolvedSpokes = 1      # todas las masas van ademas con pista
@@ -219,9 +251,9 @@ def place():
         if n in POWER_NETS:
             nets[n].SetNetClass(pw)
 
-    # agujeros de montaje M2
+    # agujeros de montaje M3
     for i, (hx, hy) in enumerate(MOUNT):
-        fp = load_fp("MountingHole:MountingHole_2.2mm_M2")
+        fp = load_fp("MountingHole:MountingHole_3.2mm_M3")
         fp.SetReference(f"H{i+1}")
         fp.SetPosition(V(hx, hy))
         fp.Reference().SetVisible(False)
@@ -338,73 +370,59 @@ def finish():
             if pd.GetNumber() == str(n):
                 return pcbnew.ToMM(pd.GetPosition().x) - OX, pcbnew.ToMM(pd.GetPosition().y) - OY
 
-    # El ruteador automatico deja sin hacer la pista de 5 V del diodo D3 al pin
-    # "5V" del ESP32 (6 mm en linea recta): la trazo aca, por la cara de arriba.
-    a, b = pad_xy("U2", 21), pad_xy("D3", 1)
-    pts = [a, (a[0], b[1] - 2.0), b]
-    for p, q in zip(pts, pts[1:]):
-        t = pcbnew.PCB_TRACK(board)
-        t.SetStart(V(*p))
-        t.SetEnd(V(*q))
-        t.SetWidth(mm(0.6))
-        t.SetLayer(pcbnew.F_Cu)
-        t.SetNet(board.FindNet("V5X"))
-        board.Add(t)
-
     for fp in board.GetFootprints():
         fp.Reference().SetLayer(pcbnew.F_Fab)       # las referencias no se imprimen: va el valor
     # cables de la ficha
     for i, (k, _net, _d) in enumerate(FICHA):
         x, y = pad_xy(f"J{i+1}", 1)
         text(board, k, x + 1.5, y, 0.9, just=-1)
-    short = {"4,7k": "4k7", "220pF": "220p", "100nF": "100n", "1N4148": "4148", "1N5819": "5819",
-             "P6KE24A": "P6KE", "47µF 50V": "47u", "22µF 16V": "22u", "PTC 0,5 A": "PTC"}
+    short = {"4,7k": "4k7", "2,2k": "2k2", "1N4148": "4148", "1N5819": "5819", "P6KE24A": "P6KE",
+             "47µF 50V": "47u", "22µF 16V": "22u", "PTC 0,5 A": "PTC", "ULN2003A": "ULN2003A"}
     for p in PARTS:
         ref, v = p["ref"], p["val"]
         lab = short.get(v, v)
         fp, x, y, w, h = bb_of(ref)
         cx, cy = x + w / 2, y + h / 2
         kind = p["fp"]
-        if "R_Axial" in kind or "D_DO" in kind:      # acostados: el valor adentro del cuerpo
+        if "R_Axial" in kind or "D_DO" in kind:      # el valor adentro del cuerpo
             if "DO-35" in kind:                      # corrido para no pisar la banda del catodo
                 text(board, lab, cx, cy - 0.75, 0.7, rot=90)
             else:
                 text(board, lab, cx, cy, 0.8, rot=90 if h > w else 0)
-        elif "TO-92" in kind:                        # transistor: el nombre al pie
-            text(board, lab, cx, y + h + 1.25, 0.8)
-        elif ref == "C5":
-            text(board, lab, cx, y + h + 1.9, 0.8, rot=90)
+        elif "DIP" in kind:
+            text(board, lab, cx, cy, 1.0, bold=True)
+        elif "TO-92" in kind:                        # transistor: el nombre al costado, de canto
+            text(board, lab, x + w - 0.3, cy + 0.6, 0.8, rot=90)
         elif ref in ("C1", "C3"):
             text(board, lab, cx - (1.3 if ref == "C1" else 1.0), cy - (1.95 if ref == "C1" else 1.55), 0.65)
-        elif ref in ("F1", "C2"):
-            text(board, lab, cx, y + h + 0.75, 0.8)
+        elif ref == "F1":
+            text(board, lab, cx, y + h + 0.6, 0.8)
+        elif ref in ("C5", "C6", "C7"):                # 100 nF de cada comparador
+            text(board, "100n", x + w + 0.4, cy, 0.8, just=-1)
+        elif ref == "CV":
+            text(board, "100n", cx, y + h + 0.9, 0.8)
+        elif ref == "CB":
+            text(board, "100n x2", x + w + 1.0, cy, 0.8, rot=90)
+        elif ref == "CI9":
+            text(board, "47p", x + w + 0.5, cy - 0.6, 0.8, just=-1)
+            text(board, "x9", x + w + 0.5, cy + 0.7, 0.8, just=-1)
         elif ref == "U1":
             text(board, "REG 5V", cx, cy - 2.2, 1.0, bold=True)
             for n, t in ((1, "IN"), (2, "G"), (3, "OUT")):
                 px, py = pad_xy("U1", n)
                 text(board, t, px, py - 1.7, 0.7)
-    # puentes
-    for n, t in ((2, "K11"), (4, "K1"), (6, "K7")):
-        px, py = pad_xy("JP1", n)
-        text(board, t, px + 1.4, py, 0.8, just=-1)
-    for n, t in ((1, "L10"), (3, "L8")):
-        px, py = pad_xy("JP2", n)
-        text(board, t, px + 1.4, py, 0.8, just=-1)
-    # ESP32: pines usados de la fila J1 y carteles
+    # ESP32: nombre de cada pin usado de la fila J1 (los de la fila J3 no entran)
+    usados = {str(g) for g in GPIO.values()} | {"3V3", "5V", "GND", "4", "5"}
     for i, nm in enumerate(ESP_J1):
-        if nm in ("3V3", "5V", "GND", "16", "17", "18", "15", "14", "4", "5") and i != 1:
+        if nm in usados and i != 1:
             px, py = pad_xy("U2", i + 1)
-            text(board, {"GND": "G"}.get(nm, nm), px, py - 1.75, 0.75)
-    text(board, "FENIXOBD v2 · ESP32-S3 44 pines: USB de este lado, antena al fondo", (XU + X1) / 2, H - 1.05, 0.8)
-    px, py = pad_xy("J9", 1)
+            text(board, {"GND": "G"}.get(nm, nm), px, py - 2.05, 0.8)
     for n, t in ((1, "3V3"), (2, "G"), (3, "4"), (4, "5")):
-        px, py = pad_xy("J9", n)
+        px, py = pad_xy("J12", n)
         text(board, t, px + 1.4, py, 0.75, just=-1)
-    fp, x, y, w, h = bb_of("LED1")
-    text(board, "LED", x + w / 2, y + h + 0.55, 0.75)
-    text(board, "FENIXOBD v2 · placa portadora OBD1", W / 2, H / 2 - 2.2, 1.6, layer=pcbnew.B_SilkS, bold=True)
-    text(board, "Ficha Renault 12 vías · 12 V pin 6 · masa pin 2 · datos pin 9", W / 2, H / 2 + 0.4, 1.0, layer=pcbnew.B_SilkS)
-    text(board, "Líneas K (11/1/7) y L (10/8) con puentes", W / 2, H / 2 + 2.4, 1.0, layer=pcbnew.B_SilkS)
+    text(board, "FENIXOBD v3", 20.0, H - 4.0, 1.6, bold=True)
+    text(board, "ESP32-S3 44 pines: USB adelante", 20.0, H - 1.9, 0.8)
+    text(board, "FENIXOBD v3 · placa portadora Renault OBD1 · sin puentes", W / 2, H - 1.7, 1.1, layer=pcbnew.B_SilkS)
 
     # planos de masa en las dos caras
     gnd = board.FindNet("GND")

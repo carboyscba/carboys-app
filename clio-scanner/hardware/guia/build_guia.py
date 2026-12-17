@@ -14,8 +14,8 @@ G = json.load(open(os.path.join(HERE, "placa.json"), encoding="utf-8"))
 BOM = json.load(open(os.path.join(HERE, "bom.json"), encoding="utf-8"))
 FPS = {f["ref"]: f for f in G["fps"]}
 W, H = G["w"], G["h"]
-BX, BY, K = 262, 78, 10          # origen de la placa en el dibujo y px por mm
-VW, VH = 1185, 470
+BX, BY, K = 282, 78, 10          # origen de la placa en el dibujo y px por mm
+VW, VH = 1290, 720
 
 
 def pad(ref, n):
@@ -74,9 +74,9 @@ def board_svg():
 # ------------------------------------------------------------- componentes
 BAND = {"negro": "#111", "marron": "#7b3f00", "rojo": "#e02020", "naranja": "#ff8c00", "amarillo": "#ffd60a",
         "verde": "#2e9e4f", "violeta": "#8a3fc0", "dorado": "#d4af37"}
-RCOL = {"4,7k": ["amarillo", "violeta", "rojo"], "10k": ["marron", "negro", "naranja"], "33k": ["naranja", "naranja", "naranja"],
-        "47k": ["amarillo", "violeta", "naranja"], "100k": ["marron", "negro", "amarillo"], "330": ["naranja", "naranja", "marron"],
-        "510": ["verde", "marron", "marron"]}
+RCOL = {"4,7k": ["amarillo", "violeta", "rojo"], "2,2k": ["rojo", "rojo", "rojo"], "15k": ["marron", "verde", "naranja"],
+        "22k": ["rojo", "rojo", "naranja"], "47k": ["amarillo", "violeta", "naranja"], "100k": ["marron", "negro", "amarillo"],
+        "330": ["naranja", "naranja", "marron"], "510": ["verde", "marron", "marron"]}
 
 
 def solder(ref):
@@ -208,6 +208,27 @@ def jumper(ref, n1, n2):
             f'<rect x="{f(x0+.5)}" y="{f(y0+.5)}" width="{f(x1-x0-1)}" height="{f(y1-y0-1)}" rx=".2" fill="none" stroke="#9cc6ff" stroke-width=".12"/>')
 
 
+def dip(ref):
+    """Integrado visto de arriba: cuerpo negro, muesca del lado de la pata 1 y el nombre."""
+    fp = FPS[ref]
+    ps = [p["p"] for p in fp["pads"]]
+    x0, x1 = min(p[0] for p in ps), max(p[0] for p in ps)
+    y0, y1 = min(p[1] for p in ps), max(p[1] for p in ps)
+    p1 = pad(ref, 1)
+    bx0, bx1, by0, by1 = x0 - 1.1, x1 + 1.1, y0 + 0.75, y1 - 0.75
+    nx = bx1 if abs(p1[0] - x1) < abs(p1[0] - x0) else bx0          # la muesca, del lado de la pata 1
+    sw = 1 if nx == bx1 else 0
+    o = solder(ref)
+    o += f'<rect x="{f(bx0)}" y="{f(by0)}" width="{f(bx1-bx0)}" height="{f(by1-by0)}" rx=".3" fill="#17191d" stroke="#6b7480" stroke-width=".18"/>'
+    for p in ps:                      # patas
+        yy = by0 - 0.55 if p[1] < (y0 + y1) / 2 else by1
+        o += f'<rect x="{f(p[0]-.35)}" y="{f(yy)}" width=".7" height=".55" fill="#aab4bf"/>'
+    o += f'<path d="M{f(nx)} {f((by0+by1)/2-1)}A1 1 0 0 {sw} {f(nx)} {f((by0+by1)/2+1)}" fill="#0e4a35" stroke="#6b7480" stroke-width=".18"/>'
+    o += f'<circle cx="{f(p1[0])}" cy="{f(by0+0.9)}" r=".35" fill="#6b7480"/>'
+    o += f'<text x="{f((bx0+bx1)/2)}" y="{f((by0+by1)/2)}" font-size="1.7" fill="#e6edf3" text-anchor="middle" dominant-baseline="central" font-weight="700">{fp["val"]}</text>'
+    return o
+
+
 def socket(ref):
     ps = [p["p"] for p in FPS[ref]["pads"]]
     x0, x1 = min(p[0] for p in ps) - 1.27, max(p[0] for p in ps) + 1.27
@@ -261,8 +282,12 @@ def component(ref):
         return to92(ref)
     if "CP_Radial" in n:
         return elec(ref)
+    if "C_Disc_D3.8" in n:
+        return blob(ref, 1.95, 1.2, "#d9a441", "#8a5a14")
     if "C_Disc" in n:
         return blob(ref, 2.6, 1.25, "#c98a2b", "#8a5a14")
+    if "DIP-" in n:
+        return dip(ref)
     if "Fuse" in n:
         return blob(ref, 3.9, 1.6, "#e8b730", "#9a7410", "PTC")
     if "Converter" in n:
@@ -277,19 +302,24 @@ def component(ref):
 
 
 # ------------------------------------------------------------------ la ficha
+FX, FY, FP_ = 58, 276, 58            # primera columna, primera fila y paso entre pines (px)
 PINXY = {}
 for ri, row in enumerate([[1, 2, 0], [4, 5, 6], [7, 8, 9], [10, 11, 12]]):
     for ci, n in enumerate(row):
-        PINXY[n if n else 3] = (72 + ci * 50, 184 + ri * 50)
-PINCOL = {2: "#3ddc84", 6: "#ff4d4d", 9: "#ffd60a", 11: "#4da3ff", 10: "#b98cff", 1: "#ff8c42", 7: "#e6edf3", 8: "#5ad1c8"}
-JOF = {1: "J1", 2: "J2", 6: "J3", 7: "J4", 8: "J5", 9: "J6", 10: "J7", 11: "J8"}
+        PINXY[n if n else 3] = (FX + ci * FP_, FY + ri * FP_)
+PINCOL = {1: "#ff8c42", 2: "#3ddc84", 4: "#f472b6", 5: "#a3e635", 6: "#ff4d4d", 7: "#e6edf3", 8: "#5ad1c8",
+          9: "#ffd60a", 10: "#b98cff", 11: "#4da3ff", 12: "#c9a27a"}
+JOF = {int(fp["val"].replace("pin ", "")): fp["ref"] for fp in G["fps"] if fp["val"].startswith("pin ")}
+OPC = (1, 4, 5, 7, 8, 10, 11, 12)    # los cables que no hacen falta en el Williams
 
 
 def ficha_svg():
+    x0, y0 = FX - 40, FY - 46
+    w, h = 2 * FP_ + 80, 3 * FP_ + 92
     return "\n".join([
         '<g id="ficha" class="comp" data-info="ficha">',
-        '<rect x="32" y="138" width="180" height="244" rx="16" fill="#2f3b48" stroke="#4a5b6e" stroke-width="3"/>',
-        '<rect x="24" y="222" width="10" height="76" rx="3" fill="#4a5b6e"/>',
+        f'<rect x="{x0}" y="{y0}" width="{w}" height="{h}" rx="16" fill="#2f3b48" stroke="#4a5b6e" stroke-width="3"/>',
+        f'<rect x="{x0-8}" y="{y0+h/2-38}" width="10" height="76" rx="3" fill="#4a5b6e"/>',
         '<text x="14" y="52" class="lbl b">Ficha del auto · 12 vías</text>',
         '<text x="14" y="72" class="lbl">vista de frente</text></g>'])
 
@@ -300,31 +330,29 @@ def pins_svg():
         if n == 3:
             o.append(f'<rect x="{x-9}" y="{y-6}" width="18" height="12" rx="2" fill="#4a5b6e"/>')
             continue
-        info = f"pin{n}" if n in PINCOL else "pinx"
-        o.append(f'<circle id="pin{n}" class="comp" data-info="{info}" cx="{x}" cy="{y}" r="16" fill="{PINCOL.get(n, "#8d97a3")}" stroke="#0b0f14" stroke-width="2"/>'
+        o.append(f'<circle id="pin{n}" class="comp" data-info="pin{n}" cx="{x}" cy="{y}" r="16" fill="{PINCOL[n]}" stroke="#0b0f14" stroke-width="2"/>'
                  f'<text x="{x}" y="{y}" class="pinnum">{n}</text>')
     o.append("</g>")
     return "\n".join(o)
 
 
 def wires_svg():
-    """Cables de la placa a la ficha. Cada uno entra a su pin por donde no cruza a ningun otro."""
-    def P(n):
-        x, y = pad(JOF[n], 1)
-        return BX + x * K - 10, BY + y * K
-    T = PINXY
+    """Cables de la placa a la ficha. Los de la columna del fondo entran derecho; los demas
+    corren por el hueco de arriba de su fila y bajan a su pin, asi ninguno se cruza."""
     d = {}
-    x, y = P(1); d[1] = f"M{x} {y}C{x-40} {y-16} {T[1][0]+90} {T[1][1]-92} {T[1][0]+40} {T[1][1]-88}S{T[1][0]} {T[1][1]-54} {T[1][0]} {T[1][1]}"
-    x, y = P(2); d[2] = f"M{x} {y}C{x-30} {y} {T[2][0]+112} {T[2][1]-72} {T[2][0]+68} {T[2][1]-76}S{T[2][0]} {T[2][1]-64} {T[2][0]} {T[2][1]}"
-    x, y = P(6); d[6] = f"M{x} {y}C{x-34} {y} {T[6][0]+60} {T[6][1]} {T[6][0]} {T[6][1]}"
-    x, y = P(9); d[9] = f"M{x} {y}C{x-34} {y} {T[9][0]+60} {T[9][1]} {T[9][0]} {T[9][1]}"
-    gy = (T[6][1] + T[9][1]) / 2          # el hueco entre la fila del 6 y la del 9
-    x, y = P(7); d[7] = f"M{x} {y}C{x-30} {y} {T[6][0]+44} {gy-5} {T[6][0]} {gy-5}S{T[8][0]} {gy-3} {T[7][0]} {T[7][1]}"
-    x, y = P(8); d[8] = f"M{x} {y}C{x-30} {y} {T[9][0]+34} {gy+4} {T[9][0]} {gy+4}S{T[8][0]+20} {gy+6} {T[8][0]} {T[8][1]}"
-    x, y = P(10); d[10] = f"M{x} {y}C{x-26} {y+4} {x-28} {T[10][1]+74} {T[12][0]+30} {T[10][1]+76}S{T[10][0]} {T[10][1]+86} {T[10][0]} {T[10][1]}"
-    x, y = P(11); d[11] = f"M{x} {y}C{x-20} {y+2} {T[12][0]+60} {T[11][1]+56} {T[12][0]+10} {T[11][1]+58}S{T[11][0]} {T[11][1]+64} {T[11][0]} {T[11][1]}"
+    for n, ref in JOF.items():
+        x, y = pad(ref, 1)
+        x, y = BX + x * K - 10, BY + y * K
+        px, py = PINXY[n]
+        col = round((px - FX) / FP_)
+        xr = FX + 2 * FP_ + 62                # borde derecho de la ficha
+        if col == 2:
+            d[n] = f"M{x} {y}C{x-46} {y} {xr+30} {py} {xr-10} {py}L{px} {py}"
+        else:
+            gy = py - FP_ / 2 + (5 if col == 1 else -5)
+            d[n] = f"M{x} {y}C{x-46} {y} {xr+34} {gy} {xr-6} {gy}L{px+12} {gy}Q{px} {gy} {px} {gy+12}L{px} {py}"
     o = []
-    for n in (1, 7, 8, 10, 11):
+    for n in OPC:
         o.append(f'<path id="w{n}" class="wire opt hid comp" data-info="pin{n}" d="{d[n]}" stroke="{PINCOL[n]}"/>')
     o.append(f'<path id="w2b" class="wire hid" d="{d[2]}" stroke="#8b949e" style="stroke-width:7"/>')
     o.append(f'<path id="w2" class="wire hid comp" data-info="pin2" d="{d[2]}" stroke="#15181d"/>')
@@ -337,7 +365,7 @@ def tester_svg():
     g5, gg = pad("U2", 21), pad("U2", 22)
     x5, y5 = BX + g5[0] * K, BY + g5[1] * K
     xg, yg = BX + gg[0] * K, BY + gg[1] * K
-    mx, my = x5 + 170, 6          # el tester, arriba a la derecha del titulo
+    mx, my = x5 + 250, 6          # el tester, arriba a la derecha del titulo
     return (f'<g id="tester" class="hid">'
             f'<path d="M{x5} {y5}C{x5+6} {y5-40} {mx-60} {my+34} {mx+4} {my+30}" fill="none" stroke="#ff4d4d" stroke-width="4" stroke-linecap="round"/>'
             f'<path d="M{xg} {yg}C{xg-4} {yg-62} {mx-70} {my+12} {mx+4} {my+16}" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/>'
@@ -349,8 +377,8 @@ def tester_svg():
 
 
 def stage_svg():
-    o = [f'<svg id="svg" viewBox="0 0 {VW} {VH}" role="img" aria-label="Dibujo de la placa FENIXOBD v2 y la ficha del auto">']
-    o.append(f'<text x="{BX}" y="{BY-26}" class="lbl b">Placa FENIXOBD v2 · vista de arriba, tamaño real 82,5 × 32 mm</text>')
+    o = [f'<svg id="svg" viewBox="0 0 {VW} {VH}" role="img" aria-label="Dibujo de la placa FENIXOBD v3 y la ficha del auto">']
+    o.append(f'<text x="{BX}" y="{BY-26}" class="lbl b">Placa FENIXOBD v3 · vista de arriba, tamaño real 90 × 62 mm</text>')
     o.append(f'<text x="{BX}" y="{BY-8}" class="lbl">← adelante: cables a la ficha</text>')
     o.append(f'<text x="{BX + W*K}" y="{BY-8}" class="lbl" text-anchor="end">fondo: antena del ESP32 →</text>')
     o.append(ficha_svg())
@@ -362,14 +390,12 @@ def stage_svg():
             continue
         x, y, w, h = fp["bb"]
         o.append(f'<rect class="comp hit" data-info="{fp["ref"]}" x="{x}" y="{y}" width="{w}" height="{h}" fill="transparent"/>')
-    order = [r for r in FPS if r not in ("U2", "U3", "U4", "JP1", "JP2")] + ["JP1", "JP2", "U2", "U3"]
+    order = [r for r in FPS if r not in ("U2", "U3", "U4")] + ["U2", "U3"]
     for ref in order:
         fp = FPS[ref]
-        if fp["g"] == "mec" or ref.startswith("J") and not ref.startswith("JP") or ref == "U4":
+        if fp["g"] == "mec" or ref.startswith("J") or ref == "U4":
             continue
         o.append(f'<g id="c_{ref}" class="comp part hid" data-info="{ref}">{component(ref)}</g>')
-    o.append(f'<g id="jmpK" class="comp part hid" data-info="JP1">{jumper("JP1", 1, 2)}</g>')
-    o.append(f'<g id="jmpL" class="comp part hid" data-info="JP2">{jumper("JP2", 1, 2)}</g>')
     o.append(f'<g id="esp" class="comp part hid" data-info="esp" opacity=".96">{esp32()}</g>')
     ax = pad("U2", 1)[0] + 6.5
     o.append(f'<g id="wifi" class="hid" fill="none" stroke="#3ddc84" stroke-width=".35" stroke-linecap="round">'
