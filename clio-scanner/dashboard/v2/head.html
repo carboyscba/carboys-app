@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08101f">
+<title>Clio Scanner 2</title>
+<meta name="claude:search" content="Software de diagnóstico para Renault clásicos con ECU Fenix 3B, servido por un ESP32 por WiFi. Tablero de relojes redondos, sensores con numeración XR25, fallas y entradas y salidas, gráficos por carriles con zoom, mapas 3D de inyección, encendido y lambda, histogramas, asistentes de ajuste de ralentí y mariposa, pruebas de cuentavueltas, picado, sonda y carga, grabaciones tipo caja negra con reproducción y modo experto con la trama cruda. Fuera del auto funciona con un recorrido simulado. Parecido a una valija XR25 o una app OBD2.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#060a12;--bg2:#0a1120;--pan:#0e1728;--pan2:#14213a;--line:#1e2d48;--ink:#eef3fb;--mut:#93a0b9;--blue:#3a6cf4;--blue2:#1c3b8f;--gold:#e3b64c;--red:#ff5252;--grn:#31d483;--amb:#ffae21}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:120px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--pan2);border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-height:44px;cursor:pointer}
+button:hover{border-color:#34507f}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button.pri{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+button.gold{background:var(--gold);border-color:var(--gold);color:#1b1404;font-weight:700}
+button.bad{background:#3a1216;border-color:#6d2129;color:#ffc2c2}
+button.sm{min-height:36px;padding:5px 11px;font-size:14px}
+input,select,textarea{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px;font-size:16px;width:100%}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--gold)}
+input[type=range]{accent-color:var(--gold);padding:0}
+h1,h2,h3,h4{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;line-height:1.05;margin:0;font-weight:700}
+a{color:#8fb0ff}
+.mut{color:var(--mut)}.small{font-size:14px}.ok{color:var(--grn)}.bad{color:var(--red)}.warn{color:var(--amb)}.gd{color:var(--gold)}
+.num{font-variant-numeric:tabular-nums}
+.sp{flex:1}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.scroll{overflow-x:auto}
+
+/* barra superior */
+.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));background:linear-gradient(180deg,#0d1836,#08101f);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:8px;font:700 23px/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.brand svg{width:30px;height:30px}
+.brand b{color:var(--gold)}
+.pill{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:5px 12px;min-height:38px;background:var(--pan);border:1px solid var(--line);font-size:14px;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mut);flex:none}
+.dot.live{background:var(--grn);box-shadow:0 0 10px var(--grn)}
+.dot.demo{background:var(--gold);box-shadow:0 0 10px var(--gold)}
+.dot.off{background:var(--red)}
+.dot.rp{background:var(--blue);box-shadow:0 0 10px var(--blue)}
+.recd{width:9px;height:9px;border-radius:50%;background:var(--red);animation:bl 1.4s infinite;flex:none}
+@keyframes bl{50%{opacity:.2}}
+@media (prefers-reduced-motion:reduce){.recd{animation:none}}
+
+/* navegación */
+.shell{display:grid;grid-template-columns:minmax(0,1fr)}
+nav{display:flex;gap:2px;overflow-x:auto;padding:6px 8px;background:var(--bg2);border-bottom:1px solid var(--line);position:sticky;top:var(--toph,55px);z-index:25;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:72px;background:transparent;border:0;border-radius:10px;font-size:13px;color:var(--mut);padding:5px 6px;min-height:52px}
+nav button svg{width:22px;height:22px}
+nav button.on{color:var(--ink);background:var(--pan2)}
+nav button.on svg{color:var(--gold)}
+@media(min-width:1000px){.shell{grid-template-columns:210px minmax(0,1fr)}nav{flex-direction:column;align-self:start;height:calc(100vh - var(--toph,55px));border-right:1px solid var(--line);border-bottom:0;padding:10px;gap:4px}nav button{flex-direction:row;gap:12px;justify-content:flex-start;font-size:16px;min-height:46px;padding:6px 12px}}
+main{padding:14px max(14px,env(safe-area-inset-right)) 130px max(14px,env(safe-area-inset-left));max-width:1280px;width:100%;margin:0 auto}
+.view{display:none}.view.on{display:block}
+.vh{display:flex;align-items:flex-end;gap:8px 14px;flex-wrap:wrap;margin:2px 0 14px}
+.vh h2{font-size:clamp(30px,4vw,40px)}
+.vh p{margin:0;color:var(--mut);max-width:70ch}
+.pan{background:var(--pan);border:1px solid var(--line);border-radius:16px;padding:14px}
+.pan h3{font-size:22px;margin-bottom:10px}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.note{font-size:14px;color:var(--mut);margin:10px 0 0}
+.banner{border-radius:14px;padding:12px 14px;border:1px solid var(--line);margin-bottom:12px}
+.banner b{display:block;font:700 22px/1.1 "Barlow Condensed",sans-serif}
+.banner.ok{background:#0c2a1d;border-color:#1d5a3c}.banner.bad{background:#2d0f13;border-color:#6d2129}.banner.warn{background:#2c2110;border-color:#6a4b17}.banner.info{background:#0f1d3d;border-color:#28437e}
+
+/* tablero */
+.cock{display:grid;gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"s r" "m m";padding:12px;border-radius:22px;border:1px solid var(--line);background:radial-gradient(120% 90% at 50% 0%,#15275a 0%,#0a1226 45%,#05080f 100%)}
+.dial{aspect-ratio:1;width:100%}
+.dial canvas,.sd canvas{width:100%;height:100%;display:block}
+#dS{grid-area:s}#dR{grid-area:r}
+.mid{grid-area:m;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sd{aspect-ratio:1}
+@media(min-width:860px){.cock{grid-template-columns:1.2fr 1fr 1.2fr;grid-template-areas:"s m r";align-items:center}.mid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.lights{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:12px 0}
+.lt{display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;border:1px solid var(--line);color:#3b4864;font-size:14px;background:var(--bg2)}
+.lt svg{width:20px;height:20px}
+.lt.bad{color:var(--red);border-color:#6d2129;background:#2a0e12}
+.lt.ok{color:var(--grn);border-color:#1d5a3c;background:#0b2519}
+.lt.warn{color:var(--amb);border-color:#6a4b17;background:#2a1f0d}
+.lt.info{color:#7fb2ff;border-color:#28437e;background:#0f1d3d}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+.tile{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.tile .l{color:var(--mut);font-size:14px}
+.tile .v{font:700 32px/1.1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tile .v small{font-size:15px;color:var(--mut);font-weight:500;margin-left:4px}
+
+/* sensores */
+.sg h3{color:var(--gold)}
+.sr{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:9px 4px;border-top:1px solid var(--line);cursor:pointer;border-radius:8px}
+.sr:hover{background:#121d33}
+.sg .sr:first-of-type{border-top:0}
+.tag{font:600 13px ui-monospace,Menlo,Consolas,monospace;color:var(--mut);background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:2px 0;text-align:center}
+.sr .vv{font:700 27px/1 "Barlow Condensed",sans-serif;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sr .vv small{font-size:14px;color:var(--mut);font-weight:500;margin-left:3px}
+.sr .bar{grid-column:2/4;height:6px;background:var(--bg2);border-radius:3px;position:relative}
+.bar .okz{position:absolute;top:0;bottom:0;background:#1d4a33;border-radius:3px}
+.bar .mk{position:absolute;top:-3px;width:4px;height:12px;border-radius:2px;background:var(--ink);transform:translateX(-2px)}
+.sr .mm{grid-column:2/4;font-size:13px;color:var(--mut);display:flex;justify-content:space-between;gap:8px}
+.sr.bad .vv{color:var(--red)}.sr.bad .mk{background:var(--red)}
+
+/* fallas */
+.fc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;padding:12px;border-radius:14px;background:var(--pan);border:1px solid var(--line);margin-bottom:8px}
+.fc.bad{border-color:#6d2129;background:#200c10}
+.fc .ic{width:30px;height:30px;color:var(--red)}
+.fc b{font-size:17px}
+.fc p{grid-column:2;margin:0;color:#c9d2e3;font-size:15px}
+.io{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:8px}
+.iol{display:flex;gap:10px;align-items:center;padding:9px 12px;border-radius:12px;background:var(--pan);border:1px solid var(--line);font-size:15px}
+.led{width:14px;height:14px;border-radius:50%;background:#26324c;flex:none}
+.led.on{background:var(--grn);box-shadow:0 0 9px var(--grn)}
+.led.bad{background:var(--red);box-shadow:0 0 9px var(--red)}
+.led.warn{background:var(--amb);box-shadow:0 0 9px var(--amb)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:600}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+
+/* gráficos */
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:5px 12px;border-radius:999px;font-size:14px;background:var(--pan);border:1px solid var(--line);color:var(--mut)}
+.chip i{width:10px;height:10px;border-radius:50%;flex:none}
+.chip.on{color:var(--ink);border-color:#4b6496;background:var(--pan2)}
+#gcv{width:100%;height:clamp(320px,62vh,620px);display:block;border-radius:14px;background:#070c18;border:1px solid var(--line);touch-action:pan-y;cursor:crosshair}
+.ctrl{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:38px;padding:5px 12px;background:var(--pan);font-size:14px}
+.seg button.on{background:var(--blue);color:#fff}
+
+/* mapas */
+#mcv{width:100%;height:clamp(320px,60vh,560px);display:block;border-radius:14px;background:radial-gradient(90% 80% at 50% 30%,#14234a,#060a14);border:1px solid var(--line);touch-action:none;cursor:grab}
+.mt td{font:13px/1 ui-monospace,Menlo,Consolas,monospace;padding:6px 4px;text-align:center;border:1px solid #0a1120;min-width:42px}
+.mt th{font-size:13px;text-align:center;padding:4px;white-space:nowrap}
+.mt td.cur{outline:2px solid var(--gold);outline-offset:-2px}
+
+/* histogramas */
+.hr{display:grid;grid-template-columns:96px minmax(0,1fr) 92px;gap:10px;align-items:center;padding:4px 0;font-size:14px}
+.hb{height:14px;border-radius:4px;background:var(--blue)}
+.hb.b2{background:var(--gold);height:8px;margin-top:3px}
+.hr .r{text-align:right;color:var(--mut);font-variant-numeric:tabular-nums}
+
+/* ajustes y pruebas */
+.big{font:700 clamp(48px,8vw,72px)/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.big small{font-size:20px;color:var(--mut);margin-left:6px;font-weight:500}
+.band{position:relative;height:16px;border-radius:8px;background:var(--bg2);margin:8px 0 4px;border:1px solid var(--line)}
+.band .z{position:absolute;top:0;bottom:0;background:#1d5a3c;border-radius:6px}
+.band .m{position:absolute;top:-5px;width:6px;height:24px;border-radius:3px;background:var(--gold);transform:translateX(-3px)}
+.chk{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:15px}
+.cvs{width:100%;height:150px;display:block;border-radius:10px;background:#070c18;border:1px solid var(--line)}
+
+/* grabaciones */
+.meter{height:14px;border-radius:7px;background:var(--bg2);overflow:hidden;border:1px solid var(--line);display:flex}
+.meter i{display:block;height:100%}
+.trip{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:14px;border-radius:16px;background:var(--pan);border:1px solid var(--line);margin-bottom:10px}
+.trip h4{font-size:22px}
+.trip .st{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:14px;color:var(--mut)}
+.trip .st b{color:var(--ink);font-weight:600}
+.trip canvas{grid-column:1/-1;width:100%;height:46px;display:block}
+.trip .acts{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:13px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
+.badge.bad{color:#ffb3b3;border-color:#6d2129}.badge.gd{color:var(--gold);border-color:#6a5420}.badge.ok{color:var(--grn);border-color:#1d5a3c}
+.evl{display:grid;grid-template-columns:70px 14px minmax(0,1fr);gap:4px 10px;align-items:center;font-size:14px;padding:6px 0;border-top:1px solid var(--line)}
+
+/* experto */
+.hexg{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px}
+.hx{background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:5px 0;text-align:center;font:600 17px ui-monospace,Menlo,Consolas,monospace;cursor:pointer;min-height:52px;transition:border-color .3s}
+.hx i{display:block;font:500 12px Barlow,sans-serif;color:var(--mut);font-style:normal}
+.hx.ch{border-color:var(--gold)}
+.hx.sel{background:var(--blue2);border-color:var(--blue)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+
+/* config */
+.fr{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:8px 12px;align-items:center;padding:6px 0}
+.fr label{font-size:15px}
+.fr .mut{grid-column:1/-1;font-size:13px;margin-top:-4px}
+.veh{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);margin-bottom:6px;cursor:pointer}
+.veh.on{border-color:var(--gold)}
+
+/* reproducción */
+.rbar{position:fixed;left:0;right:0;bottom:0;z-index:35;display:none;gap:8px 12px;align-items:center;flex-wrap:wrap;padding:8px max(12px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:#0b1534f5;border-top:1px solid #2d4a86;backdrop-filter:blur(8px)}
+.rbar.on{display:flex}
+#rtl{flex:1 1 280px;height:46px;touch-action:none;cursor:pointer;display:block}
+.rbar .nm{font-weight:600;max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* hoja modal y avisos */
+.sheet{position:fixed;inset:0;z-index:50;background:#000b;display:none;align-items:flex-end;justify-content:center}
+.sheet.on{display:flex}
+.sheet .box{background:var(--pan);border:1px solid var(--line);border-radius:18px 18px 0 0;max-width:660px;width:100%;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+@media(min-width:700px){.sheet{align-items:center}.sheet .box{border-radius:18px}}
+.toasts{position:fixed;top:70px;right:12px;left:12px;z-index:60;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}
+.toast{pointer-events:auto;max-width:420px;background:#13213d;border:1px solid #2d4a86;border-radius:12px;padding:10px 14px;font-size:15px;box-shadow:0 8px 24px #0008}
+.toast.bad{background:#2d0f13;border-color:#6d2129}.toast.warn{background:#2c2110;border-color:#6a4b17}
+.pv{display:inline-block;font-size:13px;color:#cdb56f;background:#1d1708;border:1px solid #4d3d14;border-radius:12px;padding:3px 10px}
+@media(max-width:640px){.brand{font-size:20px}.brand svg{width:26px;height:26px}#vehChip{display:none}.top .pill{font-size:13px;min-height:34px;padding:4px 10px}.hm{display:none}.top{gap:6px 8px}}
+</style>
+</head>
+<body>
+<header class="top" id="top">
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="17" r="12" fill="none" stroke="#e3b64c" stroke-width="2.5"/><path d="M16 17 L23 10" stroke="#ff5a2e" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="17" r="2.6" fill="#eef3fb"/></svg>Clio <b>Scanner</b></div>
+  <button class="pill" id="vehChip" title="Vehículo">Clio Williams 2.0 · F7R</button>
+  <span class="pill" id="srcPill"><span class="dot" id="srcDot"></span><span id="srcTxt">Conectando…</span></span>
+  <span class="sp"></span>
+  <button class="pill" id="recPill" title="Caja negra"><span class="recd"></span><span id="recTxt">Caja negra</span></button>
+  <button class="gold sm" id="markBtn">Marcar</button>
+</header>
+<div class="shell">
+<nav id="nav" aria-label="Secciones"></nav>
+<main id="main">
+
+<section class="view" id="v-tablero">
+  <div class="vh"><h2 data-t="tablero">Tablero</h2><p id="pvNote"></p></div>
+  <div class="cock">
+    <div class="dial" id="dS"><canvas id="cSpd"></canvas></div>
+    <div class="mid">
+      <div class="sd"><canvas id="cTps"></canvas></div>
+      <div class="sd"><canvas id="cMap"></canvas></div>
+      <div class="sd"><canvas id="cAgua"></canvas></div>
+      <div class="sd"><canvas id="cAire"></canvas></div>
+      <div class="sd"><canvas id="cBatt"></canvas></div>
+      <div class="sd"><canvas id="cAdv"></canvas></div>
+    </div>
+    <div class="dial" id="dR"><canvas id="cRpm"></canvas></div>
+  </div>
+  <div class="lights" id="lights"></div>
+  <div class="tiles" id="tiles"></div>
+</section>
+
+<section class="view" id="v-sensores">
+  <div class="vh"><h2 data-t="sensores">Sensores</h2><p>Todos los valores que manda la ECU, agrupados y con la numeración de la valija XR25. Tocá uno para ver qué significa y su gráfico.</p></div>
+  <div class="grid g2" id="sensGrid"></div>
+</section>
+
+<section class="view" id="v-fallas">
+  <div class="vh"><h2 data-t="fallas">Fallas</h2><p>Lo que la ECU reporta ahora, lo que pasó en el recorrido y el estado de cada entrada y salida.</p></div>
+  <div id="fSum"></div>
+  <div class="grid g2">
+    <div><h3 style="font-size:22px;margin:4px 0 10px">Presentes ahora</h3><div id="fAct"></div></div>
+    <div><h3 style="font-size:22px;margin:4px 0 10px">Historial del recorrido</h3><div id="fHist"></div></div>
+  </div>
+  <h3 style="font-size:22px;margin:18px 0 10px">Entradas y salidas en vivo</h3>
+  <div class="io" id="fIO"></div>
+  <div class="pan" style="margin-top:14px"><details id="fCatD"><summary>Todas las fallas que vigila la ECU</summary><div class="io" id="fCat" style="margin-top:8px"></div></details></div>
+  <div class="pan" style="margin-top:10px"><details><summary>Bits sin confirmar e intermitentes</summary><div id="fUnc" style="margin-top:8px"></div></details></div>
+</section>
+
+<section class="view" id="v-graficos">
+  <div class="vh"><h2 data-t="graficos">Gráficos</h2><p>Cada señal en su carril con la misma escala de tiempo. Pasá el dedo o el mouse para leer todos los valores en un instante; rueda o botones para zoom; arrastrá para moverte con la vista en pausa.</p></div>
+  <div class="ctrl">
+    <div class="seg" id="gWin"><button data-w="30">30 s</button><button data-w="120">2 min</button><button data-w="600">10 min</button><button data-w="all">Todo</button></div>
+    <div class="seg"><button id="gZi" title="Acercar">+</button><button id="gZo" title="Alejar">−</button></div>
+    <button class="sm" id="gFollow">Pausar</button>
+    <span class="sp"></span>
+    <div class="chips" id="gPre"></div>
+  </div>
+  <canvas id="gcv"></canvas>
+  <div class="chips" id="gCh" style="margin-top:10px"></div>
+</section>
+
+<section class="view" id="v-mapas">
+  <div class="vh"><h2 data-t="mapas">Mapas 3D</h2><p>La ECU es de solo lectura: estos mapas se arman con lo que el motor va haciendo. Cada celda es el promedio de rpm × presión del múltiple; el punto dorado es donde está trabajando ahora.</p></div>
+  <div class="ctrl">
+    <div class="seg" id="mKey"><button data-k="inj">Inyección</button><button data-k="adv">Encendido</button><button data-k="lambda">Lambda</button></div>
+    <div class="seg" id="mSrc"><button data-s="all">Todas las grabaciones</button><button data-s="one">Recorrido abierto</button></div>
+    <div class="seg" id="mMode"><button data-m="3d">3D</button><button data-m="tab">Tabla</button></div>
+    <label class="row small"><input type="checkbox" id="mWarm" checked> Solo motor caliente</label>
+    <span class="sp"></span><span class="mut small" id="mCov"></span>
+    <button class="sm" id="mCopy">Copiar tabla</button>
+  </div>
+  <canvas id="mcv"></canvas>
+  <div class="scroll" id="mTab" style="display:none"></div>
+  <p class="note" id="mInfo"></p>
+</section>
+
+<section class="view" id="v-hist">
+  <div class="vh"><h2 data-t="hist">Histogramas</h2><p>Cuánto tiempo pasó el motor en cada zona. En dorado, el recorrido abierto; en azul, todas las grabaciones juntas.</p></div>
+  <div class="chips" id="hCh"></div>
+  <div class="ctrl"><label class="row small"><input type="checkbox" id="hWarm"> Solo motor caliente</label><label class="row small"><input type="checkbox" id="hRun" checked> Solo con el motor en marcha</label></div>
+  <div class="pan" id="hOut"></div>
+</section>
+
+<section class="view" id="v-ajustes">
+  <div class="vh"><h2 data-t="ajustes">Ajustes</h2><p>Asistentes para poner a punto el ralentí y verificar la mariposa mirando los valores en vivo. El ajuste se hace en el auto; el programa no toca la ECU.</p></div>
+  <div class="grid g2">
+    <div class="pan" id="aIdle"></div>
+    <div class="pan" id="aTps"></div>
+  </div>
+</section>
+
+<section class="view" id="v-pruebas">
+  <div class="vh"><h2 data-t="pruebas">Pruebas</h2><p>Pruebas guiadas que el WiFenix no tiene: cuentavueltas, sensor de picado, sonda lambda y carga de batería, con veredicto.</p></div>
+  <div class="grid g2">
+    <div class="pan" id="tTach"></div>
+    <div class="pan" id="tKnock"></div>
+    <div class="pan" id="tLam"></div>
+    <div class="pan" id="tBat"></div>
+  </div>
+</section>
+
+<section class="view" id="v-grab">
+  <div class="vh"><h2 data-t="grab">Grabaciones</h2><p>El equipo graba solo cada vez que das contacto, como una caja negra. Abrí cualquier recorrido para reproducirlo en todas las pantallas.</p></div>
+  <div class="grid g2">
+    <div class="pan" id="gStore"></div>
+    <div class="pan" id="gCur"></div>
+  </div>
+  <div class="ctrl" style="margin-top:14px">
+    <div class="seg" id="tFil"><button data-f="all">Todas</button><button data-f="prot">Protegidas</button><button data-f="fault">Con fallas</button><button data-f="mark">Con marcas</button></div>
+    <input id="tQ" type="search" placeholder="Buscar por nombre o nota" style="max-width:280px">
+    <span class="sp"></span>
+    <label class="pill" style="cursor:pointer">Abrir CSV<input type="file" id="tFile" accept=".csv,text/csv" style="display:none"></label>
+  </div>
+  <div id="tList"></div>
+</section>
+
+<section class="view" id="v-experto">
+  <div class="vh"><h2 data-t="experto">Experto</h2><p>La trama cruda tal como llega de la ECU, estadísticas de la conexión y el explorador de bytes para decodificar otros modelos.</p></div>
+  <div class="kv" id="xStats"></div>
+  <div class="pan" style="margin-top:12px">
+    <div class="row"><h3 style="margin:0">Trama en vivo</h3><span class="sp"></span><button class="sm" id="xCopy">Copiar trama</button></div>
+    <p class="note" style="margin-top:4px">Los bytes que cambian se marcan en dorado. Tocá uno para ver su gráfico y qué se sabe de él.</p>
+    <div class="hexg" id="xHex" style="margin-top:10px"></div>
+  </div>
+  <div class="pan" style="margin-top:12px" id="xByte"></div>
+  <div class="pan" style="margin-top:12px" id="xPulse"></div>
+</section>
+
+<section class="view" id="v-config">
+  <div class="vh"><h2 data-t="config">Configuración</h2><p>Se guarda en este celular o computadora.</p></div>
+  <div class="grid g2" id="cfgGrid"></div>
+</section>
+
+</main>
+</div>
+
+<div class="rbar" id="rbar">
+  <button class="pri sm" id="rPlay" style="min-width:48px">II</button>
+  <div class="seg" id="rSpd"><button data-s="1">1×</button><button data-s="4">4×</button><button data-s="16">16×</button><button data-s="60">60×</button></div>
+  <span class="num small" id="rTime">0:00 / 0:00</span>
+  <canvas id="rtl"></canvas>
+  <span class="nm small" id="rName"></span>
+  <button class="sm" id="rClose">Salir</button>
+</div>
+
+<div class="sheet" id="sheet"><div class="box" id="sheetBox"></div></div>
+<div class="toasts" id="toasts"></div>
