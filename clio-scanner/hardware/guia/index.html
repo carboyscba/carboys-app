@@ -3,541 +3,974 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FENIXOBD armado completo</title>
-<meta name="claude:search" content="Guía para armar desde cero un lector de ECU OBD1 con ficha Renault de 12 vías: placa propia de agujero pasante, lista de componentes, caja impresa en 3D, cableado del enchufe, pruebas con tester y carga del firmware. Tiene un mapa interactivo de la placa que marca cada componente paso a paso para soldar. Parecido a un manual de kit electrónico o a una hoja de armado.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<title>FENIXOBD v2 · Armado de la placa paso a paso</title>
+<meta name="claude:search" content="Guía interactiva y animada para armar la placa portadora FENIXOBD v2: una plaqueta de 82,5 × 32 mm donde se sueldan resistencias, diodos, transistores y un regulador, y arriba se enchufa un ESP32-S3 de 44 pines para leer la ficha de diagnóstico Renault de 12 vías (OBD1). Se avanza con Siguiente y cada componente aparece en su lugar sobre el dibujo real de la placa; tocando cada pieza se explica qué es. Incluye la lista de compras, las tres opciones de regulador, los puentes de línea K y L y preguntas frecuentes.">
 <style>
-:root{color-scheme:light dark;
---bg:light-dark(#ffffff,#060a12);--bg2:light-dark(#f1f3f7,#0c1322);--ink:light-dark(#0b1220,#eef3fb);--mut:light-dark(#4d5870,#9aa7c0);
---line:light-dark(#dde2eb,#1e2d48);--navy:#0a1120;--gold:#e3b64c;--gold2:light-dark(#8a6512,#e3b64c);--blue:light-dark(#2556d9,#7ea2ff);--red:light-dark(#c62828,#ff6b6b);--grn:light-dark(#17803f,#3fd88a)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:72px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Barlow,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,sans-serif;line-height:1.08;margin:0 0 .5em}
-h1{font-size:clamp(36px,6vw,58px);font-weight:800}
-h2{font-size:clamp(28px,3.6vw,40px);font-weight:800}
-h3{font-size:21px;font-weight:700;margin-top:1.2em}
-p{margin:0 0 1em;max-width:70ch}
-a{color:var(--blue)}
-code,kbd{font:14px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--bg2);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
-img{max-width:100%;height:auto;display:block}
-.band{padding-block:clamp(32px,5vw,72px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
-.wrap{max-width:1240px;margin:0 auto}
-.alt{background:var(--bg2)}
-.mut{color:var(--mut)}.small{font-size:14.5px}
-.scroll,pre{overflow-x:auto}
+:root{--bg:#0b0f14;--card:#121a23;--line:#223042;--txt:#e6edf3;--mut:#8b9bb0;--acc:#4da3ff;--ok:#3ddc84;--yel:#ffd60a;--red:#ff4d4d;--org:#ff8c42}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:14px 16px 6px;max-width:1000px;margin:0 auto}
+h1{font-size:20px;margin:0}
+h1 small{color:var(--yel)}
+.sub{color:var(--mut);font-size:14px;margin:4px 0 0}
+main{max-width:1000px;margin:0 auto;padding:0 10px 60px}
+.stage{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;position:relative;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.stage.zoom svg{min-width:1700px}
+@media (max-width:700px){.stage svg{min-width:980px}}
+svg{width:100%;height:auto;display:block;touch-action:manipulation}
+.ctrl{display:flex;gap:8px;align-items:center;margin:10px 0;flex-wrap:wrap}
+button{background:#1a2634;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font:inherit;font-size:15px;cursor:pointer}
+button.pri{background:var(--acc);color:#001a33;border-color:var(--acc);font-weight:700}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
+.prog{flex:1;height:8px;background:#1a2634;border-radius:99px;overflow:hidden;min-width:80px}
+.prog i{display:block;height:100%;background:var(--acc);transition:.3s}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:8px}
+.step h2{margin:0 0 6px;font-size:17px}
+.step h2 span{display:inline-block;background:var(--acc);color:#001a33;border-radius:99px;min-width:26px;height:26px;line-height:26px;text-align:center;font-size:14px;margin-right:8px;padding:0 6px}
+.step p{margin:6px 0}
+.step ul{margin:6px 0;padding-left:20px}
+.step li{margin:3px 0}
+.why{color:var(--mut);font-size:14px;border-left:3px solid var(--line);padding-left:10px}
+.tip{background:#2a2214;border:1px solid #5a4a23;color:#ffe0a3;border-radius:10px;padding:10px 12px;font-size:14px;margin-top:8px}
+.info{background:var(--card);border:1px solid var(--acc);border-radius:14px;padding:12px 14px;margin-top:8px;display:none}
+.info.on{display:block}
+.info h3{margin:0 0 4px;font-size:16px}
+.info p{margin:4px 0}
+.info .x{float:right;background:none;border:none;color:var(--mut);font-size:18px;padding:0 6px}
+h2.sec{font-size:15px;color:var(--mut);text-transform:uppercase;letter-spacing:.8px;margin:26px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
+.card h3{margin:0 0 4px;font-size:16px}
+.card p{margin:4px 0;font-size:14px;color:var(--mut)}
+.card svg{width:100%;max-width:220px;margin:4px auto}
+.faq .card p{color:var(--txt)}
+code{background:#0e141b;padding:1px 6px;border-radius:5px;font-size:14px;overflow-wrap:anywhere}
+a{color:var(--acc)}
+.mut{color:var(--mut);font-size:13px}
+.nt{color:#ffe0a3;font-size:13px}
+.tw{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+td,th{padding:8px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+tr:last-child td{border-bottom:none}
+th{color:var(--mut);font-weight:600;font-size:13px}
+td.n{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--yel);width:1%}
+.card.wide{grid-column:1/-1}
+.card.wide .rvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:2px 14px}
+#tester.glow{animation:none;filter:none}
+.rv{display:flex;align-items:center;gap:10px;margin:5px 0;font-size:14px}
+.rv svg{width:110px;max-width:110px;margin:0;flex:none}
+.rv b{min-width:58px}
+.jt td:first-child{white-space:nowrap}
+/* --- SVG --- */
+.hid{opacity:0;pointer-events:none}
+.part{transition:opacity .45s ease,transform .45s cubic-bezier(.2,.9,.3,1.2)}
+.part.hid{transform:translateY(-2.2px)}
+.vis{opacity:1}
+#tester,#wifi{transition:opacity .4s}
+.wire{fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;transition:opacity .3s}
+.wire.opt{stroke-width:4}
+.wire.draw{stroke-dasharray:1400;stroke-dashoffset:1400;animation:draw 1.1s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.glow{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 3px var(--yel))}50%{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px var(--yel))}}
+#esp.glow{animation:none;filter:drop-shadow(0 0 .25px var(--yel)) drop-shadow(0 0 .8px var(--yel))}
+.comp{cursor:pointer}
+.lbl{font-size:14px;fill:var(--mut);font-family:inherit}
+.lbl.b{fill:var(--txt);font-weight:700}
+.pinnum{font-size:13px;fill:#0b0f14;font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.wv{animation:wifi 1.5s ease-out infinite}
+@keyframes wifi{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
+#ledBody.on{fill:#ff3b3b;filter:drop-shadow(0 0 1.2px #ff6b6b)}
+#espLed.on{fill:#3ddc84}
+@media (prefers-reduced-motion:reduce){.part,.wire,#tester,#wifi{transition:none}.wire.draw{animation:none;stroke-dasharray:none}.glow{animation:none;filter:drop-shadow(0 0 4px var(--yel))}.wv{animation:none}}
 
-/* portada */
-.hero{background:var(--navy);color:#eef3fb}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,56px);align-items:center}
-.hero p{color:#c3cde0;font-size:18px}
-.hero .pic{position:relative;border-radius:22px;background:radial-gradient(closest-side,#e9edf5 0,#cdd5e3 55%,#0a1120 100%);padding:4% 2%}
-.hero .pic img{filter:drop-shadow(0 18px 18px rgba(0,0,0,.35))}
-.kicker{color:var(--gold);font-weight:600;font-size:17px;margin-bottom:10px}
-.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
-.facts div{border-top:2px solid #2a3a5a;padding-top:8px}
-.facts b{display:block;font:800 30px/1.1 "Barlow Semi Condensed",sans-serif;color:#fff}
-.facts span{font-size:14px;color:#9aa7c0}
-nav.toc{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
-nav.toc .scroll{display:flex;gap:4px;padding:6px max(5vw,16px);white-space:nowrap;scrollbar-width:thin}
-nav.toc a{flex:none;text-decoration:none;color:var(--ink);padding:10px 12px;border-radius:8px;font-weight:600;font-size:15px}
-nav.toc a:hover,nav.toc a:focus-visible{background:var(--bg2)}
-
-/* flujo */
-.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0 0;padding:0;list-style:none;counter-reset:f}
-.flow li{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--bg);counter-increment:f}
-.flow li::before{content:counter(f);display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--gold);color:#1a1300;font-weight:800;margin-bottom:8px}
-.flow b{display:block;font-size:17px}
-.flow span{font-size:14.5px;color:var(--mut)}
-
-/* tablas */
-table{border-collapse:collapse;width:100%;font-size:15.5px}
-th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-weight:600;color:var(--mut);font-size:14px}
-.num{text-align:right;font-variant-numeric:tabular-nums}
-.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px;border:1px solid rgba(0,0,0,.25)}
-
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
-.card{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--bg)}
-.warn{border-left:4px solid var(--red);background:light-dark(#fff4f4,#1d0f12);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
-.tip{border-left:4px solid var(--gold);background:light-dark(#fff9ea,#1a1609);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
-.ok{color:var(--grn);font-weight:600}.no{color:var(--red);font-weight:600}
-figure{margin:0}figcaption{font-size:14.5px;color:var(--mut);margin-top:8px}
-svg text{font-family:Barlow,system-ui,sans-serif}
-
-/* mapa de la placa */
-.board{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;align-items:start}
-.mapbox{position:sticky;top:64px;background:light-dark(#e8ecf2,#0c1322);border-radius:16px;padding:12px}
-#map{width:100%;height:auto;display:block;touch-action:manipulation}
-#map .fp{cursor:pointer}
-.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-button{font:600 15px Barlow,sans-serif;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
-button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-#info{min-height:3.4em;margin-top:10px;font-size:15px}
-#info b{font-size:17px}
-.steps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.step{border:1px solid var(--line);border-radius:12px;background:var(--bg)}
-.step[aria-current=true]{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset}
-.step .hd{display:flex;gap:10px;align-items:center;padding:6px 12px 6px 6px}
-.step .hd button{flex:1;text-align:left;border:0;background:none;padding:8px;display:flex;gap:10px;align-items:center}
-.step .n{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--bg2);font-weight:800}
-.step.done .n{background:var(--grn);color:#fff}
-.step .hd label{flex:none;display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mut);min-height:44px;cursor:pointer}
-.step .hd input{width:22px;height:22px;accent-color:var(--grn)}
-.step .bd{padding:0 16px 14px 52px;font-size:15.5px}
-.step .bd p{margin-bottom:.6em}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
-.chips span{font-size:14px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:var(--bg2)}
-.bands{display:flex;gap:3px;vertical-align:middle;margin-left:6px}
-.bands i{display:inline-block;width:9px;height:18px;border-radius:2px;border:1px solid rgba(0,0,0,.3)}
-.pieces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
-.pieces figure{background:var(--bg2);border-radius:14px;padding:14px}
-ol.plain{padding-left:1.3em}ol.plain li{margin-bottom:.55em}
-.big{font:800 clamp(30px,4vw,44px)/1 "Barlow Semi Condensed",sans-serif}
-footer{font-size:14.5px}
-@media(max-width:900px){.hero .wrap,.two,.board{grid-template-columns:minmax(0,1fr)}.mapbox{position:static}.flow{grid-template-columns:repeat(2,minmax(0,1fr))}.pieces{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-@media(max-width:600px){table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;white-space:normal;color:var(--mut);font-size:13px}.stack td:empty{display:none}.facts b{font-size:24px}.step .bd{padding-left:16px}}
-@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-
-<header class="band hero">
- <div class="wrap">
-  <div>
-   <div class="kicker">FENIXOBD v1 · equipo propio para OBD1</div>
-   <h1>Armado completo, desde la placa vacía hasta el auto</h1>
-   <p>Lee la ECU por la ficha de diagnóstico Renault de 12 vías y muestra todo en el celular por WiFi. Se arma con una placa fabricada a medida y componentes de agujero pasante: se ponen en su lugar y se sueldan. Va dentro de una caja impresa en 3D que se enchufa directo en la ficha.</p>
-   <div class="facts">
-    <div><b>≈ USD 18</b><span>componentes por equipo, más la placa</span></div>
-    <div><b>47</b><span>componentes, todos de agujero pasante</span></div>
-    <div><b>8</b><span>pines de la ficha conectados</span></div>
-   </div>
-  </div>
-  <figure class="pic"><img src="vista2.png" width="944" height="620" alt="Caja FENIXOBD cerrada: cuerpo oscuro, luces ECU y REC, botón Marcar dorado y el enchufe blanco saliendo por un costado"></figure>
- </div>
+<header>
+  <h1>Armado de la placa · <small>FENIXOBD v2</small></h1>
+  <p class="sub">Tocá <b>Siguiente</b> para ir soldando de a un grupo de piezas. Tocá cualquier pieza o lugar del dibujo para saber qué es.</p>
 </header>
+<main>
+<div class="stage">
+<svg id="svg" viewBox="0 0 1185 470" role="img" aria-label="Dibujo de la placa FENIXOBD v2 y la ficha del auto">
+<text x="262" y="52" class="lbl b">Placa FENIXOBD v2 · vista de arriba, tamaño real 82,5 × 32 mm</text>
+<text x="262" y="70" class="lbl">← adelante: cables a la ficha</text>
+<text x="1087.0" y="70" class="lbl" text-anchor="end">fondo: antena del ESP32 →</text>
+<g id="ficha" class="comp" data-info="ficha">
+<rect x="32" y="138" width="180" height="244" rx="16" fill="#2f3b48" stroke="#4a5b6e" stroke-width="3"/>
+<rect x="24" y="222" width="10" height="76" rx="3" fill="#4a5b6e"/>
+<text x="14" y="52" class="lbl b">Ficha del auto · 12 vías</text>
+<text x="14" y="72" class="lbl">vista de frente</text></g>
+<g id="board" transform="translate(262 78) scale(10)">
+<rect x="0" y="0" width="82.5" height="32.0" rx="2" fill="#0e4a35" stroke="#072a1e" stroke-width=".25"/>
+<g fill="none" stroke="#16624a" stroke-linecap="round">
+<line x1="30.04" y1="28.087" x2="30.04" y2="27.473" stroke-width="0.35"/>
+<line x1="24.427" y1="19.511" x2="27.268" y2="16.67" stroke-width="0.35"/>
+<line x1="45.523" y1="14.72" x2="46.773" y2="15.97" stroke-width="0.35"/>
+<line x1="55.823" y1="6.3" x2="54.45" y2="6.3" stroke-width="0.35"/>
+<line x1="72.863" y1="15.93" x2="70.52" y2="15.93" stroke-width="0.35"/>
+<line x1="51.2" y1="5.85" x2="52.377" y2="5.85" stroke-width="0.35"/>
+<line x1="58.627" y1="5.85" x2="58.667" y2="5.81" stroke-width="0.35"/>
+<line x1="18.15" y1="18.8" x2="20.463" y2="18.8" stroke-width="0.35"/>
+<line x1="66.04" y1="15.97" x2="67.217" y2="15.97" stroke-width="0.35"/>
+<line x1="54.45" y1="6.3" x2="52.827" y2="6.3" stroke-width="0.35"/>
+<line x1="10.402" y1="13.397" x2="10.66" y2="13.655" stroke-width="0.35"/>
+<line x1="26.273" y1="3.3" x2="25.855" y2="3.3" stroke-width="0.35"/>
+<line x1="15.832" y1="11.689" x2="16.648" y2="12.506" stroke-width="0.35"/>
+<line x1="70.114" y1="4.601" x2="71.363" y2="5.85" stroke-width="0.35"/>
+<line x1="67.257" y1="15.93" x2="67.217" y2="15.97" stroke-width="0.35"/>
+<line x1="55.18" y1="15.93" x2="52.827" y2="15.93" stroke-width="0.35"/>
+<line x1="34.727" y1="16.67" x2="36.677" y2="14.72" stroke-width="0.35"/>
+<line x1="74.873" y1="17.94" x2="72.863" y2="15.93" stroke-width="0.35"/>
+<line x1="1.7" y1="7.25" x2="4.255" y2="7.25" stroke-width="0.35"/>
+<line x1="52.827" y1="15.93" x2="52.827" y2="6.3" stroke-width="0.35"/>
+<line x1="58.667" y1="5.81" x2="61.68" y2="5.81" stroke-width="0.35"/>
+<line x1="30.04" y1="26.16" x2="30.04" y2="27.473" stroke-width="0.35"/>
+<line x1="52.827" y1="6.3" x2="52.377" y2="5.85" stroke-width="0.35"/>
+<line x1="50.95" y1="15.97" x2="47.95" y2="15.97" stroke-width="0.35"/>
+<line x1="33.55" y1="16.67" x2="34.727" y2="16.67" stroke-width="0.35"/>
+<line x1="52.827" y1="15.93" x2="52.167" y2="15.93" stroke-width="0.35"/>
+<line x1="29.34" y1="28.087" x2="28.727" y2="28.7" stroke-width="0.35"/>
+<line x1="4.255" y1="7.25" x2="10.402" y2="13.397" stroke-width="0.35"/>
+<line x1="57.45" y1="5.85" x2="58.627" y2="5.85" stroke-width="0.35"/>
+<line x1="16.648" y1="12.506" x2="16.8" y2="12.658" stroke-width="0.35"/>
+<line x1="16.8" y1="12.658" x2="16.8" y2="13.01" stroke-width="0.35"/>
+<line x1="36.677" y1="14.72" x2="45.523" y2="14.72" stroke-width="0.35"/>
+<line x1="77.02" y1="5.81" x2="73.757" y2="5.81" stroke-width="0.35"/>
+<line x1="20.463" y1="18.8" x2="21.273" y2="19.61" stroke-width="0.35"/>
+<line x1="27.5" y1="3.3" x2="26.273" y2="3.3" stroke-width="0.35"/>
+<line x1="72.54" y1="5.85" x2="71.363" y2="5.85" stroke-width="0.35"/>
+<line x1="70.52" y1="15.93" x2="67.257" y2="15.93" stroke-width="0.35"/>
+<line x1="25.855" y1="3.3" x2="16.648" y2="12.506" stroke-width="0.35"/>
+<line x1="57.45" y1="5.85" x2="56.273" y2="5.85" stroke-width="0.35"/>
+<line x1="52.167" y1="15.93" x2="52.127" y2="15.97" stroke-width="0.35"/>
+<line x1="62.889" y1="4.601" x2="70.114" y2="4.601" stroke-width="0.35"/>
+<line x1="27.5" y1="28.7" x2="28.727" y2="28.7" stroke-width="0.35"/>
+<line x1="30.04" y1="28.7" x2="30.04" y2="28.087" stroke-width="0.35"/>
+<line x1="27.268" y1="16.67" x2="33.55" y2="16.67" stroke-width="0.35"/>
+<line x1="12.11" y1="7.75" x2="12.11" y2="9.277" stroke-width="0.35"/>
+<line x1="24.427" y1="19.61" x2="24.427" y2="19.511" stroke-width="0.35"/>
+<line x1="22.85" y1="19.61" x2="21.273" y2="19.61" stroke-width="0.35"/>
+<line x1="72.54" y1="5.85" x2="73.717" y2="5.85" stroke-width="0.35"/>
+<line x1="30.04" y1="28.087" x2="29.34" y2="28.087" stroke-width="0.35"/>
+<line x1="12.11" y1="11.689" x2="15.832" y2="11.689" stroke-width="0.35"/>
+<line x1="22.85" y1="19.61" x2="24.427" y2="19.61" stroke-width="0.35"/>
+<line x1="73.757" y1="5.81" x2="73.717" y2="5.85" stroke-width="0.35"/>
+<line x1="76.1" y1="17.94" x2="74.873" y2="17.94" stroke-width="0.35"/>
+<line x1="10.402" y1="13.397" x2="12.11" y2="11.689" stroke-width="0.35"/>
+<line x1="27.5" y1="26.16" x2="30.04" y2="26.16" stroke-width="0.35"/>
+<line x1="61.68" y1="5.81" x2="62.889" y2="4.601" stroke-width="0.35"/>
+<line x1="12.11" y1="11.689" x2="12.11" y2="9.277" stroke-width="0.35"/>
+<line x1="56.273" y1="5.85" x2="55.823" y2="6.3" stroke-width="0.35"/>
+<line x1="50.95" y1="15.97" x2="52.127" y2="15.97" stroke-width="0.35"/>
+<line x1="47.95" y1="15.97" x2="46.773" y2="15.97" stroke-width="0.35"/>
+<line x1="1.7" y1="14.25" x2="3.729" y2="16.279" stroke-width="0.35"/>
+<line x1="3.729" y1="16.279" x2="9.024" y2="16.279" stroke-width="0.35"/>
+<line x1="17.208" y1="27.953" x2="16.7" y2="27.953" stroke-width="0.35"/>
+<line x1="17.392" y1="22.52" x2="17.937" y2="23.064" stroke-width="0.35"/>
+<line x1="17.937" y1="27.225" x2="17.208" y2="27.953" stroke-width="0.35"/>
+<line x1="10.907" y1="22.52" x2="17.392" y2="22.52" stroke-width="0.35"/>
+<line x1="16.7" y1="29.18" x2="16.7" y2="27.953" stroke-width="0.35"/>
+<line x1="17.937" y1="23.064" x2="17.937" y2="27.225" stroke-width="0.35"/>
+<line x1="26.573" y1="13.47" x2="44.7" y2="13.47" stroke-width="0.35"/>
+<line x1="47.95" y1="13.47" x2="44.7" y2="13.47" stroke-width="0.35"/>
+<line x1="23.037" y1="17.006" x2="26.573" y2="13.47" stroke-width="0.35"/>
+<line x1="1.7" y1="21.25" x2="5.944" y2="17.006" stroke-width="0.35"/>
+<line x1="5.944" y1="17.006" x2="23.037" y2="17.006" stroke-width="0.35"/>
+<line x1="16.7" y1="24.1" x2="15.473" y2="24.1" stroke-width="0.35"/>
+<line x1="2.277" y1="25.327" x2="14.246" y2="25.327" stroke-width="0.35"/>
+<line x1="1.7" y1="24.75" x2="2.277" y2="25.327" stroke-width="0.35"/>
+<line x1="14.246" y1="25.327" x2="15.473" y2="24.1" stroke-width="0.35"/>
+<line x1="24.948" y1="9.45" x2="25.048" y2="9.35" stroke-width="0.6"/>
+<line x1="22.85" y1="9.45" x2="24.948" y2="9.45" stroke-width="0.6"/>
+<line x1="26.75" y1="9.35" x2="25.048" y2="9.35" stroke-width="0.6"/>
+<line x1="37.15" y1="8.35" x2="41.1" y2="8.35" stroke-width="0.6"/>
+<line x1="30.04" y1="7.488" x2="30.04" y2="3.3" stroke-width="0.6"/>
+<line x1="30.2" y1="9.35" x2="30.2" y2="7.648" stroke-width="0.6"/>
+<line x1="30.04" y1="7.35" x2="30.2" y2="9.35" stroke-width="0.6"/>
+<line x1="30.2" y1="7.648" x2="30.04" y2="7.488" stroke-width="0.6"/>
+<line x1="30.04" y1="3.3" x2="30.04" y2="7.35" stroke-width="0.6"/>
+<line x1="69.092" y1="9.502" x2="65.44" y2="5.85" stroke-width="0.35"/>
+<line x1="60.19" y1="14.72" x2="58.94" y2="15.97" stroke-width="0.35"/>
+<line x1="78.162" y1="12.111" x2="76.1" y2="14.173" stroke-width="0.35"/>
+<line x1="78.3" y1="3.3" x2="78.3" y2="9.365" stroke-width="0.35"/>
+<line x1="74.873" y1="15.4" x2="74.193" y2="14.72" stroke-width="0.35"/>
+<line x1="78.3" y1="3.3" x2="80.84" y2="3.3" stroke-width="0.35"/>
+<line x1="78.162" y1="9.502" x2="69.092" y2="9.502" stroke-width="0.35"/>
+<line x1="76.1" y1="15.4" x2="76.1" y2="14.173" stroke-width="0.35"/>
+<line x1="78.162" y1="9.502" x2="78.162" y2="12.111" stroke-width="0.35"/>
+<line x1="76.1" y1="15.4" x2="74.873" y2="15.4" stroke-width="0.35"/>
+<line x1="74.193" y1="14.72" x2="60.19" y2="14.72" stroke-width="0.35"/>
+<line x1="78.3" y1="9.365" x2="78.162" y2="9.502" stroke-width="0.35"/>
+<line x1="56.307" y1="21.01" x2="56.307" y2="22.134" stroke-width="0.35"/>
+<line x1="56.307" y1="22.134" x2="57.763" y2="23.59" stroke-width="0.35"/>
+<line x1="55.18" y1="21.01" x2="56.307" y2="21.01" stroke-width="0.35"/>
+<line x1="58.94" y1="23.59" x2="57.763" y2="23.59" stroke-width="0.35"/>
+<line x1="23.481" y1="1.959" x2="22.19" y2="3.25" stroke-width="0.35"/>
+<line x1="31.239" y1="1.959" x2="23.481" y2="1.959" stroke-width="0.35"/>
+<line x1="32.58" y1="3.3" x2="31.239" y2="1.959" stroke-width="0.35"/>
+<line x1="57.45" y1="9.751" x2="57.45" y2="13.47" stroke-width="0.35"/>
+<line x1="60.279" y1="9.751" x2="61.68" y2="8.35" stroke-width="0.35"/>
+<line x1="54.45" y1="8.8" x2="55.401" y2="9.751" stroke-width="0.35"/>
+<line x1="55.401" y1="9.751" x2="57.45" y2="9.751" stroke-width="0.35"/>
+<line x1="57.45" y1="9.751" x2="60.279" y2="9.751" stroke-width="0.35"/>
+<line x1="48.407" y1="19.883" x2="68.266" y2="19.883" stroke-width="0.35"/>
+<line x1="68.266" y1="19.883" x2="69.393" y2="21.01" stroke-width="0.35"/>
+<line x1="36.562" y1="21.05" x2="39.102" y2="23.59" stroke-width="0.35"/>
+<line x1="35.973" y1="21.05" x2="35.23" y2="21.793" stroke-width="0.35"/>
+<line x1="37.15" y1="21.05" x2="36.562" y2="21.05" stroke-width="0.35"/>
+<line x1="35.23" y1="21.793" x2="10.606" y2="21.793" stroke-width="0.35"/>
+<line x1="10.606" y1="21.793" x2="9.027" y2="23.371" stroke-width="0.35"/>
+<line x1="9.027" y1="23.371" x2="9.027" y2="24.1" stroke-width="0.35"/>
+<line x1="70.52" y1="21.01" x2="69.393" y2="21.01" stroke-width="0.35"/>
+<line x1="44.7" y1="23.59" x2="48.407" y2="19.883" stroke-width="0.35"/>
+<line x1="36.562" y1="21.05" x2="35.973" y2="21.05" stroke-width="0.35"/>
+<line x1="7.8" y1="24.1" x2="9.027" y2="24.1" stroke-width="0.35"/>
+<line x1="39.102" y1="23.59" x2="44.7" y2="23.59" stroke-width="0.35"/>
+<line x1="50.95" y1="23.59" x2="47.95" y2="23.59" stroke-width="0.35"/>
+<line x1="46.127" y1="17.2" x2="55.533" y2="17.2" stroke-width="0.35"/>
+<line x1="58.042" y1="14.691" x2="58.786" y2="14.691" stroke-width="0.35"/>
+<line x1="42.277" y1="21.05" x2="46.127" y2="17.2" stroke-width="0.35"/>
+<line x1="77.02" y1="10.89" x2="75.893" y2="10.89" stroke-width="0.35"/>
+<line x1="61.46" y1="12.017" x2="74.766" y2="12.017" stroke-width="0.35"/>
+<line x1="41.1" y1="21.05" x2="42.277" y2="21.05" stroke-width="0.35"/>
+<line x1="74.766" y1="12.017" x2="75.893" y2="10.89" stroke-width="0.35"/>
+<line x1="58.786" y1="14.691" x2="61.46" y2="12.017" stroke-width="0.35"/>
+<line x1="55.533" y1="17.2" x2="58.042" y2="14.691" stroke-width="0.35"/>
+<line x1="77.02" y1="8.35" x2="72.969" y2="8.35" stroke-width="0.35"/>
+<line x1="72.969" y1="8.35" x2="72.546" y2="7.927" stroke-width="0.35"/>
+<line x1="69.29" y1="5.85" x2="70.467" y2="5.85" stroke-width="0.35"/>
+<line x1="72.544" y1="7.927" x2="70.467" y2="5.85" stroke-width="0.35"/>
+<line x1="72.546" y1="7.927" x2="72.544" y2="7.927" stroke-width="0.35"/>
+</g>
+<path d="M79.57 1.97L26.17 1.97M79.57 1.97L79.57 4.63M26.17 1.97L26.17 4.63M82.17 3.3L82.17 4.63M82.17 4.63L80.84 4.63M79.57 4.63L26.17 4.63M5.959 8.81L5.959 10.05M5.959 10.05L7.199 10.05M6.199 1.19L6.199 9.81M6.199 1.19L17.92 1.19M6.199 9.81L17.92 9.81M17.92 1.19L17.92 9.81M50.95 22.55L50.95 21.9M49.83 21.9L52.07 21.9M52.07 21.9L52.07 17.66M49.83 21.3L52.07 21.3M49.83 21.18L52.07 21.18M49.83 21.06L52.07 21.06M49.83 17.66L49.83 21.9M52.07 17.66L49.83 17.66M50.95 17.01L50.95 17.66M46.07 6.39L46.07 12.93M45.74 6.39L46.07 6.39M43.66 6.39L43.33 6.39M43.33 6.39L43.33 12.93M46.07 12.93L45.74 12.93M43.33 12.93L43.66 12.93M53.08 10.17L55.82 10.17M53.08 10.17L53.08 4.93M55.82 10.17L55.82 4.93M53.08 4.93L55.82 4.93M57.45 12.43L57.45 11.78M56.33 11.78L58.57 11.78M58.57 11.78L58.57 7.54M56.33 11.18L58.57 11.18M56.33 11.06L58.57 11.06M56.33 10.94L58.57 10.94M56.33 7.54L56.33 11.78M58.57 7.54L56.33 7.54M57.45 6.89L57.45 7.54M78.87 10.15L78.87 6.55M75.921 10.706A2.6 2.6 0 0 1 74.42 8.35M78.87 10.15A2.581 2.581 0 0 1 78.143 10.674M74.42 8.35A2.6 2.6 0 0 1 75.921 5.994M78.143 6.026A2.581 2.581 0 0 1 78.87 6.55M63.53 10.15L63.53 6.55M60.581 10.706A2.6 2.6 0 0 1 59.08 8.35M63.53 10.15A2.581 2.581 0 0 1 62.803 10.674M59.08 8.35A2.6 2.6 0 0 1 60.581 5.994M62.803 6.026A2.581 2.581 0 0 1 63.53 6.55M24.77 10.61L24.77 18.45M24.29 10.61L24.77 10.61M21.41 10.61L20.93 10.61M20.93 10.61L20.93 18.45M24.77 11.75L20.93 11.75M24.77 11.87L20.93 11.87M24.77 11.99L20.93 11.99M24.77 18.45L24.29 18.45M20.93 18.45L21.41 18.45M57.03 20.27L57.03 16.67M54.081 20.826A2.6 2.6 0 0 1 52.58 18.47M57.03 20.27A2.581 2.581 0 0 1 56.303 20.794M52.58 18.47A2.6 2.6 0 0 1 54.081 16.114M56.303 16.146A2.581 2.581 0 0 1 57.03 16.67M43.33 23.05L43.33 16.51M43.66 23.05L43.33 23.05M45.74 23.05L46.07 23.05M46.07 23.05L46.07 16.51M43.33 16.51L43.66 16.51M46.07 16.51L45.74 16.51M64.67 23.05L64.67 16.51M65.0 23.05L64.67 23.05M67.08 23.05L67.41 23.05M67.41 23.05L67.41 16.51M64.67 16.51L65.0 16.51M67.41 16.51L67.08 16.51M66.81 6.39L66.81 12.93M66.48 6.39L66.81 6.39M64.4 6.39L64.07 6.39M64.07 6.39L64.07 12.93M66.81 12.93L66.48 12.93M64.07 12.93L64.4 12.93M79.57 24.83L26.17 24.83M79.57 24.83L79.57 27.49M26.17 24.83L26.17 27.49M82.17 26.16L82.17 27.49M82.17 27.49L80.84 27.49M79.57 27.49L26.17 27.49M74.77 14.07L76.1 14.07M74.77 15.4L74.77 14.07M74.77 16.67L74.77 24.35M74.77 16.67L77.43 16.67M74.77 24.35L77.43 24.35M77.43 16.67L77.43 24.35M46.58 23.05L46.58 16.51M46.91 23.05L46.58 23.05M48.99 23.05L49.32 23.05M49.32 23.05L49.32 16.51M46.58 16.51L46.91 16.51M49.32 16.51L48.99 16.51M41.1 9.39L41.1 10.08M42.82 10.08L39.38 10.08M39.38 10.08L39.38 19.32M42.82 19.32L42.82 10.08M39.38 19.32L42.82 19.32M41.1 20.01L41.1 19.32M30.2 10.69L30.2 11.71M31.67 11.71L28.73 11.71M28.73 11.71L28.73 17.15M31.67 12.49L28.73 12.49M31.67 12.61L28.73 12.61M31.67 12.73L28.73 12.73M31.67 17.15L31.67 11.71M28.73 17.15L31.67 17.15M30.2 18.17L30.2 17.15M49.83 12.93L49.83 6.39M50.16 12.93L49.83 12.93M52.24 12.93L52.57 12.93M52.57 12.93L52.57 6.39M49.83 6.39L50.16 6.39M52.57 6.39L52.24 6.39M12.995 11.535L13.495 11.535M13.245 11.285L13.245 11.785M15.8 10.43L15.8 11.97M15.8 14.05L15.8 15.59M15.84 10.43L15.84 11.97M15.84 14.05L15.84 15.59M15.88 10.431L15.88 11.97M15.88 14.05L15.88 15.589M15.92 10.432L15.92 11.97M15.92 14.05L15.92 15.588M15.96 10.434L15.96 11.97M15.96 14.05L15.96 15.586M16.0 10.437L16.0 11.97M16.0 14.05L16.0 15.583M16.04 10.441L16.04 11.97M16.04 14.05L16.04 15.579M16.08 10.445L16.08 11.97M16.08 14.05L16.08 15.575M16.12 10.449L16.12 11.97M16.12 14.05L16.12 15.571M16.16 10.454L16.16 11.97M16.16 14.05L16.16 15.566M16.2 10.46L16.2 11.97M16.2 14.05L16.2 15.56M16.24 10.467L16.24 11.97M16.24 14.05L16.24 15.553M16.28 10.474L16.28 11.97M16.28 14.05L16.28 15.546M16.32 10.482L16.32 11.97M16.32 14.05L16.32 15.538M16.36 10.49L16.36 11.97M16.36 14.05L16.36 15.53M16.4 10.499L16.4 11.97M16.4 14.05L16.4 15.521M16.44 10.509L16.44 11.97M16.44 14.05L16.44 15.511M16.48 10.519L16.48 11.97M16.48 14.05L16.48 15.501M16.521 10.53L16.521 11.97M16.521 14.05L16.521 15.49M16.561 10.542L16.561 11.97M16.561 14.05L16.561 15.478M16.601 10.555L16.601 11.97M16.601 14.05L16.601 15.465M16.641 10.568L16.641 11.97M16.641 14.05L16.641 15.452M16.681 10.582L16.681 11.97M16.681 14.05L16.681 15.438M16.721 10.596L16.721 11.97M16.721 14.05L16.721 15.424M16.761 10.612L16.761 11.97M16.761 14.05L16.761 15.408M16.801 10.628L16.801 11.97M16.801 14.05L16.801 15.392M16.841 10.645L16.841 11.97M16.841 14.05L16.841 15.375M16.881 10.662L16.881 11.97M16.881 14.05L16.881 15.358M16.921 10.681L16.921 11.97M16.921 14.05L16.921 15.339M16.961 10.7L16.961 11.97M16.961 14.05L16.961 15.32M17.001 10.72L17.001 11.97M17.001 14.05L17.001 15.3M17.041 10.742L17.041 11.97M17.041 14.05L17.041 15.278M17.081 10.763L17.081 11.97M17.081 14.05L17.081 15.257M17.121 10.786L17.121 11.97M17.121 14.05L17.121 15.234M17.161 10.81L17.161 11.97M17.161 14.05L17.161 15.21M17.201 10.835L17.201 11.97M17.201 14.05L17.201 15.185M17.241 10.861L17.241 11.97M17.241 14.05L17.241 15.159M17.281 10.888L17.281 11.97M17.281 14.05L17.281 15.132M17.321 10.915L17.321 11.97M17.321 14.05L17.321 15.105M17.361 10.945L17.361 11.97M17.361 14.05L17.361 15.075M17.401 10.975L17.401 11.97M17.401 14.05L17.401 15.045M17.441 11.006L17.441 11.97M17.441 14.05L17.441 15.014M17.481 11.039L17.481 11.97M17.481 14.05L17.481 14.981M17.521 11.073L17.521 11.97M17.521 14.05L17.521 14.947M17.561 11.109L17.561 11.97M17.561 14.05L17.561 14.911M17.601 11.146L17.601 11.97M17.601 14.05L17.601 14.874M17.641 11.184L17.641 11.97M17.641 14.05L17.641 14.836M17.681 11.225L17.681 11.97M17.681 14.05L17.681 14.795M17.721 11.267L17.721 11.97M17.721 14.05L17.721 14.753M17.761 11.311L17.761 11.97M17.761 14.05L17.761 14.709M17.801 11.357L17.801 11.97M17.801 14.05L17.801 14.663M17.841 11.405L17.841 14.615M17.881 11.456L17.881 14.564M17.921 11.51L17.921 14.51M17.961 11.567L17.961 14.453M18.001 11.627L18.001 14.393M18.041 11.691L18.041 14.329M18.081 11.759L18.081 14.261M18.121 11.832L18.121 14.188M18.161 11.912L18.161 14.108M18.201 11.999L18.201 14.021M18.241 12.095L18.241 13.925M18.281 12.205L18.281 13.815M18.321 12.333L18.321 13.687M18.361 12.492L18.361 13.528M18.401 12.726L18.401 13.294M13.18 13.01a2.62 2.62 0 1 0 5.24 0a2.62 2.62 0 1 0 -5.24 0M19.36 2.014L19.36 2.17M19.36 4.33L19.36 4.486M19.36 2.014A1.99 1.99 0 0 1 22.592 2.171M19.879 2.17A1.5 1.5 0 0 1 21.961 2.17M21.961 4.33A1.5 1.5 0 0 1 19.879 4.33M22.592 4.329A1.99 1.99 0 0 1 19.36 4.486M5.91 11.816L6.54 11.816M6.225 11.501L6.225 12.131M9.41 10.425L9.41 16.885M9.45 10.425L9.45 16.885M9.49 10.425L9.49 16.885M9.53 10.427L9.53 16.883M9.57 10.428L9.57 16.882M9.61 10.431L9.61 16.879M9.65 10.433L9.65 12.615M9.65 14.695L9.65 16.877M9.69 10.437L9.69 12.615M9.69 14.695L9.69 16.873M9.73 10.44L9.73 12.615M9.73 14.695L9.73 16.87M9.77 10.444L9.77 12.615M9.77 14.695L9.77 16.866M9.81 10.449L9.81 12.615M9.81 14.695L9.81 16.861M9.85 10.454L9.85 12.615M9.85 14.695L9.85 16.856M9.89 10.46L9.89 12.615M9.89 14.695L9.89 16.85M9.93 10.466L9.93 12.615M9.93 14.695L9.93 16.844M9.97 10.473L9.97 12.615M9.97 14.695L9.97 16.837M10.01 10.48L10.01 12.615M10.01 14.695L10.01 16.83M10.05 10.488L10.05 12.615M10.05 14.695L10.05 16.822M10.09 10.496L10.09 12.615M10.09 14.695L10.09 16.814M10.131 10.505L10.131 12.615M10.131 14.695L10.131 16.805M10.171 10.514L10.171 12.615M10.171 14.695L10.171 16.796M10.211 10.524L10.211 12.615M10.211 14.695L10.211 16.786M10.251 10.534L10.251 12.615M10.251 14.695L10.251 16.776M10.291 10.545L10.291 12.615M10.291 14.695L10.291 16.765M10.331 10.557L10.331 12.615M10.331 14.695L10.331 16.753M10.371 10.569L10.371 12.615M10.371 14.695L10.371 16.741M10.411 10.581L10.411 12.615M10.411 14.695L10.411 16.729M10.451 10.594L10.451 12.615M10.451 14.695L10.451 16.716M10.491 10.608L10.491 12.615M10.491 14.695L10.491 16.702M10.531 10.622L10.531 12.615M10.531 14.695L10.531 16.688M10.571 10.637L10.571 12.615M10.571 14.695L10.571 16.673M10.611 10.653L10.611 12.615M10.611 14.695L10.611 16.657M10.651 10.669L10.651 12.615M10.651 14.695L10.651 16.641M10.691 10.685L10.691 12.615M10.691 14.695L10.691 16.625M10.731 10.703L10.731 12.615M10.731 14.695L10.731 16.607M10.771 10.721L10.771 12.615M10.771 14.695L10.771 16.589M10.811 10.739L10.811 12.615M10.811 14.695L10.811 16.571M10.851 10.759L10.851 12.615M10.851 14.695L10.851 16.551M10.891 10.779L10.891 12.615M10.891 14.695L10.891 16.531M10.931 10.799L10.931 12.615M10.931 14.695L10.931 16.511M10.971 10.821L10.971 12.615M10.971 14.695L10.971 16.489M11.011 10.843L11.011 12.615M11.011 14.695L11.011 16.467M11.051 10.865L11.051 12.615M11.051 14.695L11.051 16.445M11.091 10.889L11.091 12.615M11.091 14.695L11.091 16.421M11.131 10.913L11.131 12.615M11.131 14.695L11.131 16.397M11.171 10.939L11.171 12.615M11.171 14.695L11.171 16.371M11.211 10.965L11.211 12.615M11.211 14.695L11.211 16.345M11.251 10.991L11.251 12.615M11.251 14.695L11.251 16.319M11.291 11.019L11.291 12.615M11.291 14.695L11.291 16.291M11.331 11.048L11.331 12.615M11.331 14.695L11.331 16.262M11.371 11.077L11.371 12.615M11.371 14.695L11.371 16.233M11.411 11.107L11.411 12.615M11.411 14.695L11.411 16.203M11.451 11.139L11.451 12.615M11.451 14.695L11.451 16.171M11.491 11.171L11.491 12.615M11.491 14.695L11.491 16.139M11.531 11.205L11.531 12.615M11.531 14.695L11.531 16.105M11.571 11.239L11.571 12.615M11.571 14.695L11.571 16.071M11.611 11.275L11.611 12.615M11.611 14.695L11.611 16.035M11.651 11.312L11.651 12.615M11.651 14.695L11.651 15.998M11.691 11.35L11.691 12.615M11.691 14.695L11.691 15.96M11.731 11.39L11.731 15.92M11.771 11.431L11.771 15.879M11.811 11.473L11.811 15.837M11.851 11.518L11.851 15.792M11.891 11.563L11.891 15.747M11.931 11.611L11.931 15.699M11.971 11.66L11.971 15.65M12.011 11.711L12.011 15.599M12.051 11.765L12.051 15.545M12.091 11.821L12.091 15.489M12.131 11.879L12.131 15.431M12.171 11.941L12.171 15.369M12.211 12.005L12.211 15.305M12.251 12.074L12.251 15.236M12.291 12.146L12.291 15.164M12.331 12.223L12.331 15.087M12.371 12.305L12.371 15.005M12.411 12.393L12.411 14.917M12.451 12.49L12.451 14.82M12.491 12.596L12.491 14.714M12.531 12.715L12.531 14.595M12.571 12.853L12.571 14.457M12.611 13.022L12.611 14.288M12.651 13.253L12.651 14.057M6.140000000000001 13.655a3.27 3.27 0 1 0 6.54 0a3.27 3.27 0 1 0 -6.54 0M15.37 22.77L16.7 22.77M15.37 24.1L15.37 22.77M15.37 25.37L15.37 30.51M15.37 25.37L18.03 25.37M15.37 30.51L18.03 30.51M18.03 25.37L18.03 30.51M14.28 17.43L14.28 20.17M14.28 17.43L19.52 17.43M14.28 20.17L19.52 20.17M19.52 17.43L19.52 20.17M6.47 22.77L7.8 22.77M6.47 24.1L6.47 22.77M6.47 25.37L6.47 30.51M6.47 25.37L9.07 25.37M6.47 30.51L11.67 30.51M9.07 22.77L11.67 22.77M9.07 25.37L9.07 22.77M11.67 22.77L11.67 30.51M60.31 16.51L60.31 23.05M59.98 16.51L60.31 16.51M57.9 16.51L57.57 16.51M57.57 16.51L57.57 23.05M60.31 23.05L59.98 23.05M57.57 23.05L57.9 23.05M61.42 23.05L61.42 16.51M61.75 23.05L61.42 23.05M63.83 23.05L64.16 23.05M64.16 23.05L64.16 16.51M61.42 16.51L61.75 16.51M64.16 16.51L63.83 16.51M71.17 12.93L71.17 6.39M71.5 12.93L71.17 12.93M73.58 12.93L73.91 12.93M73.91 12.93L73.91 6.39M71.17 6.39L71.5 6.39M73.91 6.39L73.58 6.39M37.15 9.39L37.15 10.08M38.87 10.08L35.43 10.08M35.43 10.08L35.43 19.32M38.87 19.32L38.87 10.08M35.43 19.32L38.87 19.32M37.15 20.01L37.15 19.32M79.57 27.37L26.17 27.37M79.57 27.37L79.57 30.03M26.17 27.37L26.17 30.03M82.17 28.7L82.17 30.03M82.17 30.03L80.84 30.03M79.57 30.03L26.17 30.03M6.149 17.45L6.149 20.65M6.149 17.45L6.711 17.45M6.149 20.65L11.812 20.65M8.089 17.45L13.75 17.45M13.189 20.65L13.75 20.65M13.75 17.45L13.75 20.65M34.92 9.59L34.92 16.13M34.59 9.59L34.92 9.59M32.51 9.59L32.18 9.59M32.18 9.59L32.18 16.13M34.92 16.13L34.59 16.13M32.18 16.13L32.51 16.13M67.92 12.93L67.92 6.39M68.25 12.93L67.92 12.93M70.33 12.93L70.66 12.93M70.66 12.93L70.66 6.39M67.92 6.39L68.25 6.39M70.66 6.39L70.33 6.39M46.58 12.93L46.58 6.39M46.91 12.93L46.58 12.93M48.99 12.93L49.32 12.93M49.32 12.93L49.32 6.39M46.58 6.39L46.91 6.39M49.32 6.39L48.99 6.39M26.75 10.69L26.75 11.71M28.22 11.71L25.28 11.71M25.28 11.71L25.28 17.15M28.22 12.49L25.28 12.49M28.22 12.61L25.28 12.61M28.22 12.73L25.28 12.73M28.22 17.15L28.22 11.71M25.28 17.15L28.22 17.15M26.75 18.17L26.75 17.15M72.37 20.27L72.37 16.67M69.421 20.826A2.6 2.6 0 0 1 67.92 18.47M72.37 20.27A2.581 2.581 0 0 1 71.643 20.794M67.92 18.47A2.6 2.6 0 0 1 69.421 16.114M71.643 16.146A2.581 2.581 0 0 1 72.37 16.67" fill="none" stroke="#e9f1ec" stroke-width=".13" stroke-linecap="round" opacity=".9"/>
+<g fill="#e9f1ec" font-family="ui-monospace,Menlo,Consolas,monospace" dominant-baseline="central">
+<text x="8.105" y="11.705" font-size="0.832" text-anchor="middle">47u</text>
+<text x="33.55" y="12.86" font-size="1.024" text-anchor="middle" transform="rotate(-90.0 33.55 12.86)">330</text>
+<text x="50.95" y="19.03" font-size="0.896" text-anchor="middle" transform="rotate(-90.0 50.95 19.03)">4148</text>
+<text x="44.7" y="9.66" font-size="1.024" text-anchor="middle" transform="rotate(-90.0 44.7 9.66)">4k7</text>
+<text x="51.2" y="9.66" font-size="1.024" text-anchor="middle" transform="rotate(-90.0 51.2 9.66)">100k</text>
+<text x="47.95" y="19.78" font-size="1.024" text-anchor="middle" transform="rotate(-90.0 47.95 19.78)">4k7</text>
+<text x="47.95" y="9.66" font-size="1.024" text-anchor="middle" transform="rotate(-90.0 47.95 9.66)">10k</text>
+<text x="58.94" y="19.78" font-size="1.024" text-anchor="middle" transform="rotate(-90.0 58.94 19.78)">4k7</text>
+<text x="70.68" y="1.55" font-size="0.96" text-anchor="middle">5</text>
+<text x="54.82" y="23.27" font-size="1.024" text-anchor="middle">BC547</text>
+<text x="77.5" y="23.02" font-size="0.96" text-anchor="start">5</text>
+<text x="12.055" y="3.3" font-size="1.28" text-anchor="middle" font-weight="700">REG 5V</text>
+<text x="27.5" y="1.55" font-size="0.96" text-anchor="middle">G</text>
+<text x="54.17" y="30.95" font-size="1.024" text-anchor="middle">FENIXOBD v2 · ESP32-S3 44 pines: USB de este lado, antena al fondo</text>
+<text x="11.74" y="29.18" font-size="1.024" text-anchor="start">K7</text>
+<text x="72.54" y="9.66" font-size="1.024" text-anchor="middle" transform="rotate(-90.0 72.54 9.66)">47k</text>
+<text x="66.04" y="19.78" font-size="1.024" text-anchor="middle" transform="rotate(-90.0 66.04 19.78)">47k</text>
+<text x="3.2" y="28.25" font-size="1.152" text-anchor="start">11</text>
+<text x="30.04" y="1.55" font-size="0.96" text-anchor="middle">5V</text>
+<text x="3.2" y="24.75" font-size="1.152" text-anchor="start">10</text>
+<text x="77.5" y="15.4" font-size="0.96" text-anchor="start">3V3</text>
+<text x="16.9" y="21.05" font-size="1.024" text-anchor="middle">100n</text>
+<text x="18.1" y="24.1" font-size="1.024" text-anchor="start">L10</text>
+<text x="3.2" y="7.25" font-size="1.152" text-anchor="start">2</text>
+<text x="44.7" y="19.78" font-size="1.024" text-anchor="middle" transform="rotate(-90.0 44.7 19.78)">33k</text>
+<text x="14.65" y="6.05" font-size="0.896" text-anchor="middle">OUT</text>
+<text x="9.95" y="21.55" font-size="1.024" text-anchor="middle">PTC</text>
+<text x="37.15" y="14.7" font-size="1.024" text-anchor="middle" transform="rotate(-90.0 37.15 14.7)">510</text>
+<text x="73.22" y="1.55" font-size="0.96" text-anchor="middle">4</text>
+<text x="76.66" y="13.15" font-size="1.024" text-anchor="middle">BC337</text>
+<text x="3.2" y="17.75" font-size="1.152" text-anchor="start">8</text>
+<text x="61.32" y="13.15" font-size="1.024" text-anchor="middle">BC547</text>
+<text x="30.2" y="14.43" font-size="1.024" text-anchor="middle" transform="rotate(-90.0 30.2 14.43)">5819</text>
+<text x="14.805" y="11.46" font-size="0.832" text-anchor="middle">22u</text>
+<text x="32.58" y="1.55" font-size="0.96" text-anchor="middle">14</text>
+<text x="70.16" y="23.27" font-size="1.024" text-anchor="middle">BC337</text>
+<text x="26.75" y="14.43" font-size="1.024" text-anchor="middle" transform="rotate(-90.0 26.75 14.43)">5819</text>
+<text x="77.5" y="20.48" font-size="0.96" text-anchor="start">4</text>
+<text x="55.44" y="1.55" font-size="0.96" text-anchor="middle">18</text>
+<text x="57.45" y="8.91" font-size="0.896" text-anchor="middle" transform="rotate(-90.0 57.45 8.91)">4148</text>
+<text x="18.1" y="29.18" font-size="1.024" text-anchor="start">L8</text>
+<text x="57.98" y="1.55" font-size="0.96" text-anchor="middle">17</text>
+<text x="69.29" y="9.66" font-size="1.024" text-anchor="middle" transform="rotate(-90.0 69.29 9.66)">4k7</text>
+<text x="11.74" y="26.64" font-size="1.024" text-anchor="start">K1</text>
+<text x="3.2" y="14.25" font-size="1.152" text-anchor="start">7</text>
+<text x="20.925" y="6.05" font-size="0.96" text-anchor="middle">LED</text>
+<text x="80.84" y="1.55" font-size="0.96" text-anchor="middle">3V3</text>
+<text x="9.57" y="6.05" font-size="0.896" text-anchor="middle">IN</text>
+<text x="77.5" y="17.94" font-size="0.96" text-anchor="start">G</text>
+<text x="63.06" y="1.55" font-size="0.96" text-anchor="middle">15</text>
+<text x="11.74" y="24.1" font-size="1.024" text-anchor="start">K11</text>
+<text x="3.2" y="21.25" font-size="1.152" text-anchor="start">9</text>
+<text x="12.11" y="6.05" font-size="0.896" text-anchor="middle">G</text>
+<text x="65.44" y="9.66" font-size="1.024" text-anchor="middle" transform="rotate(-90.0 65.44 9.66)">4k7</text>
+<text x="22.85" y="14.53" font-size="1.024" text-anchor="middle" transform="rotate(-90.0 22.85 14.53)">P6KE</text>
+<text x="3.2" y="3.75" font-size="1.152" text-anchor="start">1</text>
+<text x="60.52" y="1.55" font-size="0.96" text-anchor="middle">16</text>
+<text x="62.79" y="19.78" font-size="1.024" text-anchor="middle" transform="rotate(-90.0 62.79 19.78)">4k7</text>
+<text x="41.1" y="14.7" font-size="1.024" text-anchor="middle" transform="rotate(-90.0 41.1 14.7)">510</text>
+<text x="54.45" y="12.2" font-size="1.024" text-anchor="middle" transform="rotate(-90.0 54.45 12.2)">220p</text>
+<text x="3.2" y="10.75" font-size="1.152" text-anchor="start">6</text>
+</g>
+<rect x="0.65" y="6.2" width="2.1" height="2.1" rx=".15" fill="#d9b45b"/>
+<circle cx="1.7" cy="7.25" r="0.55" fill="#0b0f14"/>
+<rect x="79.99" y="2.45" width="1.7" height="1.7" rx=".15" fill="#d9b45b"/>
+<circle cx="80.84" cy="3.3" r="0.5" fill="#0b0f14"/>
+<circle cx="78.3" cy="3.3" r="0.85" fill="#d9b45b"/>
+<circle cx="78.3" cy="3.3" r="0.5" fill="#0b0f14"/>
+<circle cx="75.76" cy="3.3" r="0.85" fill="#d9b45b"/>
+<circle cx="75.76" cy="3.3" r="0.5" fill="#0b0f14"/>
+<circle cx="73.22" cy="3.3" r="0.85" fill="#d9b45b"/>
+<circle cx="73.22" cy="3.3" r="0.5" fill="#0b0f14"/>
+<circle cx="70.68" cy="3.3" r="0.85" fill="#d9b45b"/>
+<circle cx="70.68" cy="3.3" r="0.5" fill="#0b0f14"/>
+<circle cx="68.14" cy="3.3" r="0.85" fill="#d9b45b"/>
+<circle cx="68.14" cy="3.3" r="0.5" fill="#0b0f14"/>
+<circle cx="65.6" cy="3.3" r="0.85" fill="#d9b45b"/>
+<circle cx="65.6" cy="3.3" r="0.5" fill="#0b0f14"/>
+<circle cx="63.06" cy="3.3" r="0.85" fill="#d9b45b"/>
+<circle cx="63.06" cy="3.3" r="0.5" fill="#0b0f14"/>
+<circle cx="60.52" cy="3.3" r="0.85" fill="#d9b45b"/>
+<circle cx="60.52" cy="3.3" r="0.5" fill="#0b0f14"/>
+<circle cx="57.98" cy="3.3" r="0.85" fill="#d9b45b"/>
+<circle cx="57.98" cy="3.3" r="0.5" fill="#0b0f14"/>
+<circle cx="55.44" cy="3.3" r="0.85" fill="#d9b45b"/>
+<circle cx="55.44" cy="3.3" r="0.5" fill="#0b0f14"/>
+<circle cx="52.9" cy="3.3" r="0.85" fill="#d9b45b"/>
+<circle cx="52.9" cy="3.3" r="0.5" fill="#0b0f14"/>
+<circle cx="50.36" cy="3.3" r="0.85" fill="#d9b45b"/>
+<circle cx="50.36" cy="3.3" r="0.5" fill="#0b0f14"/>
+<circle cx="47.82" cy="3.3" r="0.85" fill="#d9b45b"/>
+<circle cx="47.82" cy="3.3" r="0.5" fill="#0b0f14"/>
+<circle cx="45.28" cy="3.3" r="0.85" fill="#d9b45b"/>
+<circle cx="45.28" cy="3.3" r="0.5" fill="#0b0f14"/>
+<circle cx="42.74" cy="3.3" r="0.85" fill="#d9b45b"/>
+<circle cx="42.74" cy="3.3" r="0.5" fill="#0b0f14"/>
+<circle cx="40.2" cy="3.3" r="0.85" fill="#d9b45b"/>
+<circle cx="40.2" cy="3.3" r="0.5" fill="#0b0f14"/>
+<circle cx="37.66" cy="3.3" r="0.85" fill="#d9b45b"/>
+<circle cx="37.66" cy="3.3" r="0.5" fill="#0b0f14"/>
+<circle cx="35.12" cy="3.3" r="0.85" fill="#d9b45b"/>
+<circle cx="35.12" cy="3.3" r="0.5" fill="#0b0f14"/>
+<circle cx="32.58" cy="3.3" r="0.85" fill="#d9b45b"/>
+<circle cx="32.58" cy="3.3" r="0.5" fill="#0b0f14"/>
+<circle cx="30.04" cy="3.3" r="0.85" fill="#d9b45b"/>
+<circle cx="30.04" cy="3.3" r="0.5" fill="#0b0f14"/>
+<circle cx="27.5" cy="3.3" r="0.85" fill="#d9b45b"/>
+<circle cx="27.5" cy="3.3" r="0.5" fill="#0b0f14"/>
+<circle cx="80.7" cy="20.6" r="1.1" fill="#0b0f14" stroke="#072a1e" stroke-width=".2"/>
+<rect x="8.82" y="6.6" width="1.5" height="2.3" rx=".15" fill="#d9b45b"/>
+<circle cx="9.57" cy="7.75" r="0.5" fill="#0b0f14"/>
+<rect x="11.36" y="6.6" width="1.5" height="2.3" rx="0.75" fill="#d9b45b"/>
+<circle cx="12.11" cy="7.75" r="0.5" fill="#0b0f14"/>
+<rect x="13.9" y="6.6" width="1.5" height="2.3" rx="0.75" fill="#d9b45b"/>
+<circle cx="14.65" cy="7.75" r="0.5" fill="#0b0f14"/>
+<rect x="50.15" y="22.79" width="1.6" height="1.6" rx=".15" fill="#d9b45b"/>
+<circle cx="50.95" cy="23.59" r="0.4" fill="#0b0f14"/>
+<circle cx="50.95" cy="15.97" r="0.8" fill="#d9b45b"/>
+<circle cx="50.95" cy="15.97" r="0.4" fill="#0b0f14"/>
+<rect x="0.65" y="9.7" width="2.1" height="2.1" rx=".15" fill="#d9b45b"/>
+<circle cx="1.7" cy="10.75" r="0.55" fill="#0b0f14"/>
+<circle cx="44.7" cy="5.85" r="0.8" fill="#d9b45b"/>
+<circle cx="44.7" cy="5.85" r="0.4" fill="#0b0f14"/>
+<circle cx="44.7" cy="13.47" r="0.8" fill="#d9b45b"/>
+<circle cx="44.7" cy="13.47" r="0.4" fill="#0b0f14"/>
+<rect x="0.65" y="13.2" width="2.1" height="2.1" rx=".15" fill="#d9b45b"/>
+<circle cx="1.7" cy="14.25" r="0.55" fill="#0b0f14"/>
+<circle cx="54.45" cy="8.8" r="0.8" fill="#d9b45b"/>
+<circle cx="54.45" cy="8.8" r="0.4" fill="#0b0f14"/>
+<circle cx="54.45" cy="6.3" r="0.8" fill="#d9b45b"/>
+<circle cx="54.45" cy="6.3" r="0.4" fill="#0b0f14"/>
+<rect x="0.65" y="27.2" width="2.1" height="2.1" rx=".15" fill="#d9b45b"/>
+<circle cx="1.7" cy="28.25" r="0.55" fill="#0b0f14"/>
+<rect x="56.65" y="12.67" width="1.6" height="1.6" rx=".15" fill="#d9b45b"/>
+<circle cx="57.45" cy="13.47" r="0.4" fill="#0b0f14"/>
+<circle cx="57.45" cy="5.85" r="0.8" fill="#d9b45b"/>
+<circle cx="57.45" cy="5.85" r="0.4" fill="#0b0f14"/>
+<rect x="76.27" y="10.14" width="1.5" height="1.5" rx=".15" fill="#d9b45b"/>
+<circle cx="77.02" cy="10.89" r="0.4" fill="#0b0f14"/>
+<circle cx="77.02" cy="8.35" r="0.75" fill="#d9b45b"/>
+<circle cx="77.02" cy="8.35" r="0.4" fill="#0b0f14"/>
+<circle cx="77.02" cy="5.81" r="0.75" fill="#d9b45b"/>
+<circle cx="77.02" cy="5.81" r="0.4" fill="#0b0f14"/>
+<rect x="60.93" y="10.14" width="1.5" height="1.5" rx=".15" fill="#d9b45b"/>
+<circle cx="61.68" cy="10.89" r="0.4" fill="#0b0f14"/>
+<circle cx="61.68" cy="8.35" r="0.75" fill="#d9b45b"/>
+<circle cx="61.68" cy="8.35" r="0.4" fill="#0b0f14"/>
+<circle cx="61.68" cy="5.81" r="0.75" fill="#d9b45b"/>
+<circle cx="61.68" cy="5.81" r="0.4" fill="#0b0f14"/>
+<rect x="21.65" y="8.25" width="2.4" height="2.4" rx=".15" fill="#d9b45b"/>
+<circle cx="22.85" cy="9.45" r="0.6" fill="#0b0f14"/>
+<circle cx="22.85" cy="19.61" r="1.2" fill="#d9b45b"/>
+<circle cx="22.85" cy="19.61" r="0.6" fill="#0b0f14"/>
+<rect x="54.43" y="20.26" width="1.5" height="1.5" rx=".15" fill="#d9b45b"/>
+<circle cx="55.18" cy="21.01" r="0.4" fill="#0b0f14"/>
+<circle cx="55.18" cy="18.47" r="0.75" fill="#d9b45b"/>
+<circle cx="55.18" cy="18.47" r="0.4" fill="#0b0f14"/>
+<circle cx="55.18" cy="15.93" r="0.75" fill="#d9b45b"/>
+<circle cx="55.18" cy="15.93" r="0.4" fill="#0b0f14"/>
+<circle cx="44.7" cy="23.59" r="0.8" fill="#d9b45b"/>
+<circle cx="44.7" cy="23.59" r="0.4" fill="#0b0f14"/>
+<circle cx="44.7" cy="15.97" r="0.8" fill="#d9b45b"/>
+<circle cx="44.7" cy="15.97" r="0.4" fill="#0b0f14"/>
+<circle cx="66.04" cy="23.59" r="0.8" fill="#d9b45b"/>
+<circle cx="66.04" cy="23.59" r="0.4" fill="#0b0f14"/>
+<circle cx="66.04" cy="15.97" r="0.8" fill="#d9b45b"/>
+<circle cx="66.04" cy="15.97" r="0.4" fill="#0b0f14"/>
+<circle cx="65.44" cy="5.85" r="0.8" fill="#d9b45b"/>
+<circle cx="65.44" cy="5.85" r="0.4" fill="#0b0f14"/>
+<circle cx="65.44" cy="13.47" r="0.8" fill="#d9b45b"/>
+<circle cx="65.44" cy="13.47" r="0.4" fill="#0b0f14"/>
+<rect x="0.65" y="16.7" width="2.1" height="2.1" rx=".15" fill="#d9b45b"/>
+<circle cx="1.7" cy="17.75" r="0.55" fill="#0b0f14"/>
+<rect x="79.99" y="25.31" width="1.7" height="1.7" rx=".15" fill="#d9b45b"/>
+<circle cx="80.84" cy="26.16" r="0.5" fill="#0b0f14"/>
+<circle cx="78.3" cy="26.16" r="0.85" fill="#d9b45b"/>
+<circle cx="78.3" cy="26.16" r="0.5" fill="#0b0f14"/>
+<circle cx="75.76" cy="26.16" r="0.85" fill="#d9b45b"/>
+<circle cx="75.76" cy="26.16" r="0.5" fill="#0b0f14"/>
+<circle cx="73.22" cy="26.16" r="0.85" fill="#d9b45b"/>
+<circle cx="73.22" cy="26.16" r="0.5" fill="#0b0f14"/>
+<circle cx="70.68" cy="26.16" r="0.85" fill="#d9b45b"/>
+<circle cx="70.68" cy="26.16" r="0.5" fill="#0b0f14"/>
+<circle cx="68.14" cy="26.16" r="0.85" fill="#d9b45b"/>
+<circle cx="68.14" cy="26.16" r="0.5" fill="#0b0f14"/>
+<circle cx="65.6" cy="26.16" r="0.85" fill="#d9b45b"/>
+<circle cx="65.6" cy="26.16" r="0.5" fill="#0b0f14"/>
+<circle cx="63.06" cy="26.16" r="0.85" fill="#d9b45b"/>
+<circle cx="63.06" cy="26.16" r="0.5" fill="#0b0f14"/>
+<circle cx="60.52" cy="26.16" r="0.85" fill="#d9b45b"/>
+<circle cx="60.52" cy="26.16" r="0.5" fill="#0b0f14"/>
+<circle cx="57.98" cy="26.16" r="0.85" fill="#d9b45b"/>
+<circle cx="57.98" cy="26.16" r="0.5" fill="#0b0f14"/>
+<circle cx="55.44" cy="26.16" r="0.85" fill="#d9b45b"/>
+<circle cx="55.44" cy="26.16" r="0.5" fill="#0b0f14"/>
+<circle cx="52.9" cy="26.16" r="0.85" fill="#d9b45b"/>
+<circle cx="52.9" cy="26.16" r="0.5" fill="#0b0f14"/>
+<circle cx="50.36" cy="26.16" r="0.85" fill="#d9b45b"/>
+<circle cx="50.36" cy="26.16" r="0.5" fill="#0b0f14"/>
+<circle cx="47.82" cy="26.16" r="0.85" fill="#d9b45b"/>
+<circle cx="47.82" cy="26.16" r="0.5" fill="#0b0f14"/>
+<circle cx="45.28" cy="26.16" r="0.85" fill="#d9b45b"/>
+<circle cx="45.28" cy="26.16" r="0.5" fill="#0b0f14"/>
+<circle cx="42.74" cy="26.16" r="0.85" fill="#d9b45b"/>
+<circle cx="42.74" cy="26.16" r="0.5" fill="#0b0f14"/>
+<circle cx="40.2" cy="26.16" r="0.85" fill="#d9b45b"/>
+<circle cx="40.2" cy="26.16" r="0.5" fill="#0b0f14"/>
+<circle cx="37.66" cy="26.16" r="0.85" fill="#d9b45b"/>
+<circle cx="37.66" cy="26.16" r="0.5" fill="#0b0f14"/>
+<circle cx="35.12" cy="26.16" r="0.85" fill="#d9b45b"/>
+<circle cx="35.12" cy="26.16" r="0.5" fill="#0b0f14"/>
+<circle cx="32.58" cy="26.16" r="0.85" fill="#d9b45b"/>
+<circle cx="32.58" cy="26.16" r="0.5" fill="#0b0f14"/>
+<circle cx="30.04" cy="26.16" r="0.85" fill="#d9b45b"/>
+<circle cx="30.04" cy="26.16" r="0.5" fill="#0b0f14"/>
+<circle cx="27.5" cy="26.16" r="0.85" fill="#d9b45b"/>
+<circle cx="27.5" cy="26.16" r="0.5" fill="#0b0f14"/>
+<rect x="75.25" y="14.55" width="1.7" height="1.7" rx=".15" fill="#d9b45b"/>
+<circle cx="76.1" cy="15.4" r="0.5" fill="#0b0f14"/>
+<circle cx="76.1" cy="17.94" r="0.85" fill="#d9b45b"/>
+<circle cx="76.1" cy="17.94" r="0.5" fill="#0b0f14"/>
+<circle cx="76.1" cy="20.48" r="0.85" fill="#d9b45b"/>
+<circle cx="76.1" cy="20.48" r="0.5" fill="#0b0f14"/>
+<circle cx="76.1" cy="23.02" r="0.85" fill="#d9b45b"/>
+<circle cx="76.1" cy="23.02" r="0.5" fill="#0b0f14"/>
+<circle cx="47.95" cy="23.59" r="0.8" fill="#d9b45b"/>
+<circle cx="47.95" cy="23.59" r="0.4" fill="#0b0f14"/>
+<circle cx="47.95" cy="15.97" r="0.8" fill="#d9b45b"/>
+<circle cx="47.95" cy="15.97" r="0.4" fill="#0b0f14"/>
+<circle cx="41.1" cy="8.35" r="0.8" fill="#d9b45b"/>
+<circle cx="41.1" cy="8.35" r="0.4" fill="#0b0f14"/>
+<circle cx="41.1" cy="21.05" r="0.8" fill="#d9b45b"/>
+<circle cx="41.1" cy="21.05" r="0.4" fill="#0b0f14"/>
+<rect x="29.1" y="8.25" width="2.2" height="2.2" rx=".15" fill="#d9b45b"/>
+<circle cx="30.2" cy="9.35" r="0.55" fill="#0b0f14"/>
+<circle cx="30.2" cy="19.51" r="1.1" fill="#d9b45b"/>
+<circle cx="30.2" cy="19.51" r="0.55" fill="#0b0f14"/>
+<circle cx="51.2" cy="13.47" r="0.8" fill="#d9b45b"/>
+<circle cx="51.2" cy="13.47" r="0.4" fill="#0b0f14"/>
+<circle cx="51.2" cy="5.85" r="0.8" fill="#d9b45b"/>
+<circle cx="51.2" cy="5.85" r="0.4" fill="#0b0f14"/>
+<rect x="14" y="12.21" width="1.6" height="1.6" rx=".15" fill="#d9b45b"/>
+<circle cx="14.8" cy="13.01" r="0.4" fill="#0b0f14"/>
+<circle cx="16.8" cy="13.01" r="0.8" fill="#d9b45b"/>
+<circle cx="16.8" cy="13.01" r="0.4" fill="#0b0f14"/>
+<rect x="18.75" y="2.35" width="1.8" height="1.8" rx=".15" fill="#d9b45b"/>
+<circle cx="19.65" cy="3.25" r="0.45" fill="#0b0f14"/>
+<circle cx="22.19" cy="3.25" r="0.9" fill="#d9b45b"/>
+<circle cx="22.19" cy="3.25" r="0.45" fill="#0b0f14"/>
+<rect x="7.36" y="12.855" width="1.6" height="1.6" rx=".15" fill="#d9b45b"/>
+<circle cx="8.16" cy="13.655" r="0.4" fill="#0b0f14"/>
+<circle cx="10.66" cy="13.655" r="0.8" fill="#d9b45b"/>
+<circle cx="10.66" cy="13.655" r="0.4" fill="#0b0f14"/>
+<rect x="15.85" y="23.25" width="1.7" height="1.7" rx=".15" fill="#d9b45b"/>
+<circle cx="16.7" cy="24.1" r="0.5" fill="#0b0f14"/>
+<circle cx="16.7" cy="26.64" r="0.85" fill="#d9b45b"/>
+<circle cx="16.7" cy="26.64" r="0.5" fill="#0b0f14"/>
+<circle cx="16.7" cy="29.18" r="0.85" fill="#d9b45b"/>
+<circle cx="16.7" cy="29.18" r="0.5" fill="#0b0f14"/>
+<circle cx="15.65" cy="18.8" r="0.8" fill="#d9b45b"/>
+<circle cx="15.65" cy="18.8" r="0.4" fill="#0b0f14"/>
+<circle cx="18.15" cy="18.8" r="0.8" fill="#d9b45b"/>
+<circle cx="18.15" cy="18.8" r="0.4" fill="#0b0f14"/>
+<rect x="6.95" y="23.25" width="1.7" height="1.7" rx=".15" fill="#d9b45b"/>
+<circle cx="7.8" cy="24.1" r="0.5" fill="#0b0f14"/>
+<circle cx="10.34" cy="24.1" r="0.85" fill="#d9b45b"/>
+<circle cx="10.34" cy="24.1" r="0.5" fill="#0b0f14"/>
+<circle cx="7.8" cy="26.64" r="0.85" fill="#d9b45b"/>
+<circle cx="7.8" cy="26.64" r="0.5" fill="#0b0f14"/>
+<circle cx="10.34" cy="26.64" r="0.85" fill="#d9b45b"/>
+<circle cx="10.34" cy="26.64" r="0.5" fill="#0b0f14"/>
+<circle cx="7.8" cy="29.18" r="0.85" fill="#d9b45b"/>
+<circle cx="7.8" cy="29.18" r="0.5" fill="#0b0f14"/>
+<circle cx="10.34" cy="29.18" r="0.85" fill="#d9b45b"/>
+<circle cx="10.34" cy="29.18" r="0.5" fill="#0b0f14"/>
+<circle cx="58.94" cy="15.97" r="0.8" fill="#d9b45b"/>
+<circle cx="58.94" cy="15.97" r="0.4" fill="#0b0f14"/>
+<circle cx="58.94" cy="23.59" r="0.8" fill="#d9b45b"/>
+<circle cx="58.94" cy="23.59" r="0.4" fill="#0b0f14"/>
+<circle cx="62.79" cy="23.59" r="0.8" fill="#d9b45b"/>
+<circle cx="62.79" cy="23.59" r="0.4" fill="#0b0f14"/>
+<circle cx="62.79" cy="15.97" r="0.8" fill="#d9b45b"/>
+<circle cx="62.79" cy="15.97" r="0.4" fill="#0b0f14"/>
+<circle cx="22.8" cy="29.2" r="1.1" fill="#0b0f14" stroke="#072a1e" stroke-width=".2"/>
+<circle cx="72.54" cy="13.47" r="0.8" fill="#d9b45b"/>
+<circle cx="72.54" cy="13.47" r="0.4" fill="#0b0f14"/>
+<circle cx="72.54" cy="5.85" r="0.8" fill="#d9b45b"/>
+<circle cx="72.54" cy="5.85" r="0.4" fill="#0b0f14"/>
+<rect x="0.65" y="2.7" width="2.1" height="2.1" rx=".15" fill="#d9b45b"/>
+<circle cx="1.7" cy="3.75" r="0.55" fill="#0b0f14"/>
+<rect x="0.65" y="23.7" width="2.1" height="2.1" rx=".15" fill="#d9b45b"/>
+<circle cx="1.7" cy="24.75" r="0.55" fill="#0b0f14"/>
+<circle cx="37.15" cy="8.35" r="0.8" fill="#d9b45b"/>
+<circle cx="37.15" cy="8.35" r="0.4" fill="#0b0f14"/>
+<circle cx="37.15" cy="21.05" r="0.8" fill="#d9b45b"/>
+<circle cx="37.15" cy="21.05" r="0.4" fill="#0b0f14"/>
+<rect x="79.99" y="27.85" width="1.7" height="1.7" rx=".15" fill="#d9b45b"/>
+<circle cx="80.84" cy="28.7" r="0.5" fill="#0b0f14"/>
+<circle cx="78.3" cy="28.7" r="0.85" fill="#d9b45b"/>
+<circle cx="78.3" cy="28.7" r="0.5" fill="#0b0f14"/>
+<circle cx="75.76" cy="28.7" r="0.85" fill="#d9b45b"/>
+<circle cx="75.76" cy="28.7" r="0.5" fill="#0b0f14"/>
+<circle cx="73.22" cy="28.7" r="0.85" fill="#d9b45b"/>
+<circle cx="73.22" cy="28.7" r="0.5" fill="#0b0f14"/>
+<circle cx="70.68" cy="28.7" r="0.85" fill="#d9b45b"/>
+<circle cx="70.68" cy="28.7" r="0.5" fill="#0b0f14"/>
+<circle cx="68.14" cy="28.7" r="0.85" fill="#d9b45b"/>
+<circle cx="68.14" cy="28.7" r="0.5" fill="#0b0f14"/>
+<circle cx="65.6" cy="28.7" r="0.85" fill="#d9b45b"/>
+<circle cx="65.6" cy="28.7" r="0.5" fill="#0b0f14"/>
+<circle cx="63.06" cy="28.7" r="0.85" fill="#d9b45b"/>
+<circle cx="63.06" cy="28.7" r="0.5" fill="#0b0f14"/>
+<circle cx="60.52" cy="28.7" r="0.85" fill="#d9b45b"/>
+<circle cx="60.52" cy="28.7" r="0.5" fill="#0b0f14"/>
+<circle cx="57.98" cy="28.7" r="0.85" fill="#d9b45b"/>
+<circle cx="57.98" cy="28.7" r="0.5" fill="#0b0f14"/>
+<circle cx="55.44" cy="28.7" r="0.85" fill="#d9b45b"/>
+<circle cx="55.44" cy="28.7" r="0.5" fill="#0b0f14"/>
+<circle cx="52.9" cy="28.7" r="0.85" fill="#d9b45b"/>
+<circle cx="52.9" cy="28.7" r="0.5" fill="#0b0f14"/>
+<circle cx="50.36" cy="28.7" r="0.85" fill="#d9b45b"/>
+<circle cx="50.36" cy="28.7" r="0.5" fill="#0b0f14"/>
+<circle cx="47.82" cy="28.7" r="0.85" fill="#d9b45b"/>
+<circle cx="47.82" cy="28.7" r="0.5" fill="#0b0f14"/>
+<circle cx="45.28" cy="28.7" r="0.85" fill="#d9b45b"/>
+<circle cx="45.28" cy="28.7" r="0.5" fill="#0b0f14"/>
+<circle cx="42.74" cy="28.7" r="0.85" fill="#d9b45b"/>
+<circle cx="42.74" cy="28.7" r="0.5" fill="#0b0f14"/>
+<circle cx="40.2" cy="28.7" r="0.85" fill="#d9b45b"/>
+<circle cx="40.2" cy="28.7" r="0.5" fill="#0b0f14"/>
+<circle cx="37.66" cy="28.7" r="0.85" fill="#d9b45b"/>
+<circle cx="37.66" cy="28.7" r="0.5" fill="#0b0f14"/>
+<circle cx="35.12" cy="28.7" r="0.85" fill="#d9b45b"/>
+<circle cx="35.12" cy="28.7" r="0.5" fill="#0b0f14"/>
+<circle cx="32.58" cy="28.7" r="0.85" fill="#d9b45b"/>
+<circle cx="32.58" cy="28.7" r="0.5" fill="#0b0f14"/>
+<circle cx="30.04" cy="28.7" r="0.85" fill="#d9b45b"/>
+<circle cx="30.04" cy="28.7" r="0.5" fill="#0b0f14"/>
+<circle cx="27.5" cy="28.7" r="0.85" fill="#d9b45b"/>
+<circle cx="27.5" cy="28.7" r="0.5" fill="#0b0f14"/>
+<circle cx="7.4" cy="18.45" r="0.855" fill="#d9b45b"/>
+<circle cx="7.4" cy="18.45" r="0.355" fill="#0b0f14"/>
+<circle cx="12.5" cy="19.65" r="0.855" fill="#d9b45b"/>
+<circle cx="12.5" cy="19.65" r="0.355" fill="#0b0f14"/>
+<circle cx="33.55" cy="9.05" r="0.8" fill="#d9b45b"/>
+<circle cx="33.55" cy="9.05" r="0.4" fill="#0b0f14"/>
+<circle cx="33.55" cy="16.67" r="0.8" fill="#d9b45b"/>
+<circle cx="33.55" cy="16.67" r="0.4" fill="#0b0f14"/>
+<rect x="0.65" y="20.2" width="2.1" height="2.1" rx=".15" fill="#d9b45b"/>
+<circle cx="1.7" cy="21.25" r="0.55" fill="#0b0f14"/>
+<circle cx="69.29" cy="13.47" r="0.8" fill="#d9b45b"/>
+<circle cx="69.29" cy="13.47" r="0.4" fill="#0b0f14"/>
+<circle cx="69.29" cy="5.85" r="0.8" fill="#d9b45b"/>
+<circle cx="69.29" cy="5.85" r="0.4" fill="#0b0f14"/>
+<circle cx="47.95" cy="13.47" r="0.8" fill="#d9b45b"/>
+<circle cx="47.95" cy="13.47" r="0.4" fill="#0b0f14"/>
+<circle cx="47.95" cy="5.85" r="0.8" fill="#d9b45b"/>
+<circle cx="47.95" cy="5.85" r="0.4" fill="#0b0f14"/>
+<rect x="25.65" y="8.25" width="2.2" height="2.2" rx=".15" fill="#d9b45b"/>
+<circle cx="26.75" cy="9.35" r="0.55" fill="#0b0f14"/>
+<circle cx="26.75" cy="19.51" r="1.1" fill="#d9b45b"/>
+<circle cx="26.75" cy="19.51" r="0.55" fill="#0b0f14"/>
+<rect x="69.77" y="20.26" width="1.5" height="1.5" rx=".15" fill="#d9b45b"/>
+<circle cx="70.52" cy="21.01" r="0.4" fill="#0b0f14"/>
+<circle cx="70.52" cy="18.47" r="0.75" fill="#d9b45b"/>
+<circle cx="70.52" cy="18.47" r="0.4" fill="#0b0f14"/>
+<circle cx="70.52" cy="15.93" r="0.75" fill="#d9b45b"/>
+<circle cx="70.52" cy="15.93" r="0.4" fill="#0b0f14"/>
+<rect class="comp hit" data-info="J2" x="-0.1" y="5.7" width="3.6" height="3.1" fill="transparent"/>
+<rect class="comp hit" data-info="U2" x="26.25" y="2.05" width="55.84" height="2.5" fill="transparent"/>
+<rect class="comp hit" data-info="U1" x="6.0" y="1.0" width="12.11" height="9.0" fill="transparent"/>
+<rect class="comp hit" data-info="D5" x="49.7" y="14.92" width="2.5" height="9.72" fill="transparent"/>
+<rect class="comp hit" data-info="J3" x="-0.1" y="9.2" width="3.6" height="3.1" fill="transparent"/>
+<rect class="comp hit" data-info="R4" x="43.2" y="4.8" width="3.0" height="9.72" fill="transparent"/>
+<rect class="comp hit" data-info="J4" x="-0.1" y="12.7" width="3.6" height="3.1" fill="transparent"/>
+<rect class="comp hit" data-info="C5" x="52.95" y="4.8" width="3.0" height="5.5" fill="transparent"/>
+<rect class="comp hit" data-info="J8" x="-0.1" y="26.7" width="3.6" height="3.1" fill="transparent"/>
+<rect class="comp hit" data-info="D4" x="56.2" y="4.8" width="2.5" height="9.72" fill="transparent"/>
+<rect class="comp hit" data-info="Q4" x="74.29" y="4.8" width="4.74" height="7.1" fill="transparent"/>
+<rect class="comp hit" data-info="Q1" x="58.95" y="4.8" width="4.74" height="7.1" fill="transparent"/>
+<rect class="comp hit" data-info="D2" x="20.8" y="8.0" width="4.1" height="13.06" fill="transparent"/>
+<rect class="comp hit" data-info="Q3" x="52.45" y="14.92" width="4.74" height="7.1" fill="transparent"/>
+<rect class="comp hit" data-info="R8" x="43.2" y="14.92" width="3.0" height="9.72" fill="transparent"/>
+<rect class="comp hit" data-info="R7" x="64.54" y="14.92" width="3.0" height="9.72" fill="transparent"/>
+<rect class="comp hit" data-info="R3" x="63.94" y="4.8" width="3.0" height="9.72" fill="transparent"/>
+<rect class="comp hit" data-info="J5" x="-0.1" y="16.2" width="3.6" height="3.1" fill="transparent"/>
+<rect class="comp hit" data-info="U4" x="26.25" y="24.91" width="55.84" height="2.5" fill="transparent"/>
+<rect class="comp hit" data-info="J9" x="74.3" y="13.6" width="3.6" height="11.2" fill="transparent"/>
+<rect class="comp hit" data-info="R9" x="46.45" y="14.92" width="3.0" height="9.72" fill="transparent"/>
+<rect class="comp hit" data-info="R13" x="39.25" y="7.3" width="3.7" height="14.8" fill="transparent"/>
+<rect class="comp hit" data-info="D3" x="28.6" y="8.0" width="3.2" height="12.86" fill="transparent"/>
+<rect class="comp hit" data-info="R2" x="49.7" y="4.8" width="3.0" height="9.72" fill="transparent"/>
+<rect class="comp hit" data-info="C3" x="13.06" y="10.25" width="5.49" height="5.52" fill="transparent"/>
+<rect class="comp hit" data-info="LED1" x="18.5" y="1.0" width="4.85" height="4.5" fill="transparent"/>
+<rect class="comp hit" data-info="C1" x="6.0" y="10.25" width="6.81" height="6.81" fill="transparent"/>
+<rect class="comp hit" data-info="JP2" x="14.9" y="22.3" width="3.6" height="8.65" fill="transparent"/>
+<rect class="comp hit" data-info="C2" x="14.15" y="17.3" width="5.5" height="3.0" fill="transparent"/>
+<rect class="comp hit" data-info="JP1" x="6.0" y="22.3" width="6.15" height="8.65" fill="transparent"/>
+<rect class="comp hit" data-info="R10" x="57.44" y="14.92" width="3.0" height="9.72" fill="transparent"/>
+<rect class="comp hit" data-info="R6" x="61.29" y="14.92" width="3.0" height="9.72" fill="transparent"/>
+<rect class="comp hit" data-info="R12" x="71.04" y="4.8" width="3.0" height="9.72" fill="transparent"/>
+<rect class="comp hit" data-info="J1" x="-0.1" y="2.2" width="3.6" height="3.1" fill="transparent"/>
+<rect class="comp hit" data-info="J7" x="-0.1" y="23.2" width="3.6" height="3.1" fill="transparent"/>
+<rect class="comp hit" data-info="R5" x="35.3" y="7.3" width="3.7" height="14.8" fill="transparent"/>
+<rect class="comp hit" data-info="U3" x="26.25" y="27.45" width="55.84" height="2.5" fill="transparent"/>
+<rect class="comp hit" data-info="F1" x="6.0" y="17.3" width="7.9" height="3.5" fill="transparent"/>
+<rect class="comp hit" data-info="R22" x="32.05" y="8.0" width="3.0" height="9.72" fill="transparent"/>
+<rect class="comp hit" data-info="J6" x="-0.1" y="19.7" width="3.6" height="3.1" fill="transparent"/>
+<rect class="comp hit" data-info="R11" x="67.79" y="4.8" width="3.0" height="9.72" fill="transparent"/>
+<rect class="comp hit" data-info="R1" x="46.45" y="4.8" width="3.0" height="9.72" fill="transparent"/>
+<rect class="comp hit" data-info="D1" x="25.15" y="8.0" width="3.2" height="12.86" fill="transparent"/>
+<rect class="comp hit" data-info="Q2" x="67.79" y="14.92" width="4.74" height="7.1" fill="transparent"/>
+<g id="c_U1" class="comp part hid" data-info="U1"><rect x="6.3" y="1.3" width="11.51" height="8.4" rx=".5" fill="#15181d" stroke="#6b7480" stroke-width=".18"/><text x="12.055" y="4.072" font-size="1.7" fill="#e6edf3" text-anchor="middle" dominant-baseline="central" font-weight="700">REG 5 V</text><text x="12.055" y="6.34" font-size="1.0" fill="#8b9bb0" text-anchor="middle" dominant-baseline="central">IN · G · OUT</text><circle cx="9.57" cy="7.75" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle cx="12.11" cy="7.75" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle cx="14.65" cy="7.75" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/></g>
+<g id="c_D5" class="comp part hid" data-info="D5"><line x1="50.95" y1="23.59" x2="50.95" y2="15.97" stroke="#b9c0c7" stroke-width=".55" stroke-linecap="round"/><circle cx="50.95" cy="23.59" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle cx="50.95" cy="15.97" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><g transform="translate(50.95 19.78) rotate(-90)"><rect x="-1.95" y="-0.95" width="3.9" height="1.9" rx="0.418" fill="#ff8c42" stroke="#b35a1a" stroke-width=".15"/><rect x="-1.56" y="-0.95" width="0.546" height="1.9" fill="#111"/></g></g>
+<g id="c_R4" class="comp part hid" data-info="R4"><line x1="44.7" y1="5.85" x2="44.7" y2="13.47" stroke="#b9c0c7" stroke-width=".55" stroke-linecap="round"/><circle cx="44.7" cy="5.85" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle cx="44.7" cy="13.47" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><g transform="translate(44.7 9.66) rotate(90)"><rect x="-3.15" y="-1.25" width="6.3" height="2.5" rx="1.05" fill="#dcc08f" stroke="#8a6a3a" stroke-width=".15"/><rect x="-2.079" y="-1.25" width="0.567" height="2.5" fill="#ffd60a"/><rect x="-1.008" y="-1.25" width="0.567" height="2.5" fill="#8a3fc0"/><rect x="0.063" y="-1.25" width="0.567" height="2.5" fill="#e02020"/><rect x="1.701" y="-1.25" width="0.504" height="2.5" fill="#d4af37"/></g></g>
+<g id="c_C5" class="comp part hid" data-info="C5"><circle cx="54.45" cy="8.8" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle cx="54.45" cy="6.3" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><ellipse cx="54.45" cy="7.55" rx="2.6" ry="1.25" transform="rotate(-90 54.45 7.55)" fill="#c98a2b" stroke="#8a5a14" stroke-width=".15"/></g>
+<g id="c_D4" class="comp part hid" data-info="D4"><line x1="57.45" y1="13.47" x2="57.45" y2="5.85" stroke="#b9c0c7" stroke-width=".55" stroke-linecap="round"/><circle cx="57.45" cy="13.47" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle cx="57.45" cy="5.85" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><g transform="translate(57.45 9.66) rotate(-90)"><rect x="-1.95" y="-0.95" width="3.9" height="1.9" rx="0.418" fill="#ff8c42" stroke="#b35a1a" stroke-width=".15"/><rect x="-1.56" y="-0.95" width="0.546" height="1.9" fill="#111"/></g></g>
+<g id="c_Q4" class="comp part hid" data-info="Q4"><circle cx="77.02" cy="10.89" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle cx="77.02" cy="8.35" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle cx="77.02" cy="5.81" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><g transform="translate(77.02 8.35) rotate(-90.327)"><path d="M-1.75 1.6A2.4 2.4 0 1 1 1.75 1.6Z" fill="#1b1d21" stroke="#6b7480" stroke-width=".15"/><line x1="-1.6" y1="1.6" x2="1.6" y2="1.6" stroke="#aab4bf" stroke-width=".22"/><text x="0" y="-.35" transform="rotate(90.327 0 -.35)" font-size="1.15" fill="#e6edf3" text-anchor="middle" dominant-baseline="central" font-weight="700">337</text></g></g>
+<g id="c_Q1" class="comp part hid" data-info="Q1"><circle cx="61.68" cy="10.89" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle cx="61.68" cy="8.35" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle cx="61.68" cy="5.81" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><g transform="translate(61.68 8.35) rotate(-90.327)"><path d="M-1.75 1.6A2.4 2.4 0 1 1 1.75 1.6Z" fill="#1b1d21" stroke="#6b7480" stroke-width=".15"/><line x1="-1.6" y1="1.6" x2="1.6" y2="1.6" stroke="#aab4bf" stroke-width=".22"/><text x="0" y="-.35" transform="rotate(90.327 0 -.35)" font-size="1.15" fill="#e6edf3" text-anchor="middle" dominant-baseline="central" font-weight="700">547</text></g></g>
+<g id="c_D2" class="comp part hid" data-info="D2"><line x1="22.85" y1="9.45" x2="22.85" y2="19.61" stroke="#b9c0c7" stroke-width=".55" stroke-linecap="round"/><circle cx="22.85" cy="9.45" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle cx="22.85" cy="19.61" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><g transform="translate(22.85 14.53) rotate(90)"><rect x="-3.7" y="-1.8" width="7.4" height="3.6" rx="0.792" fill="#1b1d21" stroke="#5d6670" stroke-width=".15"/><rect x="-2.96" y="-1.8" width="1.036" height="3.6" fill="#cfd6dc"/></g></g>
+<g id="c_Q3" class="comp part hid" data-info="Q3"><circle cx="55.18" cy="21.01" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle cx="55.18" cy="18.47" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle cx="55.18" cy="15.93" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><g transform="translate(55.18 18.47) rotate(-90.327)"><path d="M-1.75 1.6A2.4 2.4 0 1 1 1.75 1.6Z" fill="#1b1d21" stroke="#6b7480" stroke-width=".15"/><line x1="-1.6" y1="1.6" x2="1.6" y2="1.6" stroke="#aab4bf" stroke-width=".22"/><text x="0" y="-.35" transform="rotate(90.327 0 -.35)" font-size="1.15" fill="#e6edf3" text-anchor="middle" dominant-baseline="central" font-weight="700">547</text></g></g>
+<g id="c_R8" class="comp part hid" data-info="R8"><line x1="44.7" y1="23.59" x2="44.7" y2="15.97" stroke="#b9c0c7" stroke-width=".55" stroke-linecap="round"/><circle cx="44.7" cy="23.59" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle cx="44.7" cy="15.97" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><g transform="translate(44.7 19.78) rotate(-90)"><rect x="-3.15" y="-1.25" width="6.3" height="2.5" rx="1.05" fill="#dcc08f" stroke="#8a6a3a" stroke-width=".15"/><rect x="-2.079" y="-1.25" width="0.567" height="2.5" fill="#ff8c00"/><rect x="-1.008" y="-1.25" width="0.567" height="2.5" fill="#ff8c00"/><rect x="0.063" y="-1.25" width="0.567" height="2.5" fill="#ff8c00"/><rect x="1.701" y="-1.25" width="0.504" height="2.5" fill="#d4af37"/></g></g>
+<g id="c_R7" class="comp part hid" data-info="R7"><line x1="66.04" y1="23.59" x2="66.04" y2="15.97" stroke="#b9c0c7" stroke-width=".55" stroke-linecap="round"/><circle cx="66.04" cy="23.59" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle cx="66.04" cy="15.97" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><g transform="translate(66.04 19.78) rotate(-90)"><rect x="-3.15" y="-1.25" width="6.3" height="2.5" rx="1.05" fill="#dcc08f" stroke="#8a6a3a" stroke-width=".15"/><rect x="-2.079" y="-1.25" width="0.567" height="2.5" fill="#ffd60a"/><rect x="-1.008" y="-1.25" width="0.567" height="2.5" fill="#8a3fc0"/><rect x="0.063" y="-1.25" width="0.567" height="2.5" fill="#ff8c00"/><rect x="1.701" y="-1.25" width="0.504" height="2.5" fill="#d4af37"/></g></g>
+<g id="c_R3" class="comp part hid" data-info="R3"><line x1="65.44" y1="5.85" x2="65.44" y2="13.47" stroke="#b9c0c7" stroke-width=".55" stroke-linecap="round"/><circle cx="65.44" cy="5.85" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle cx="65.44" cy="13.47" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><g transform="translate(65.44 9.66) rotate(90)"><rect x="-3.15" y="-1.25" width="6.3" height="2.5" rx="1.05" fill="#dcc08f" stroke="#8a6a3a" stroke-width=".15"/><rect x="-2.079" y="-1.25" width="0.567" height="2.5" fill="#ffd60a"/><rect x="-1.008" y="-1.25" width="0.567" height="2.5" fill="#8a3fc0"/><rect x="0.063" y="-1.25" width="0.567" height="2.5" fill="#e02020"/><rect x="1.701" y="-1.25" width="0.504" height="2.5" fill="#d4af37"/></g></g>
+<g id="c_R9" class="comp part hid" data-info="R9"><line x1="47.95" y1="23.59" x2="47.95" y2="15.97" stroke="#b9c0c7" stroke-width=".55" stroke-linecap="round"/><circle cx="47.95" cy="23.59" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle cx="47.95" cy="15.97" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><g transform="translate(47.95 19.78) rotate(-90)"><rect x="-3.15" y="-1.25" width="6.3" height="2.5" rx="1.05" fill="#dcc08f" stroke="#8a6a3a" stroke-width=".15"/><rect x="-2.079" y="-1.25" width="0.567" height="2.5" fill="#ffd60a"/><rect x="-1.008" y="-1.25" width="0.567" height="2.5" fill="#8a3fc0"/><rect x="0.063" y="-1.25" width="0.567" height="2.5" fill="#e02020"/><rect x="1.701" y="-1.25" width="0.504" height="2.5" fill="#d4af37"/></g></g>
+<g id="c_R13" class="comp part hid" data-info="R13"><line x1="41.1" y1="8.35" x2="41.1" y2="21.05" stroke="#b9c0c7" stroke-width=".55" stroke-linecap="round"/><circle cx="41.1" cy="8.35" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle cx="41.1" cy="21.05" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><g transform="translate(41.1 14.7) rotate(90)"><rect x="-4.5" y="-1.6" width="9.0" height="3.2" rx="1.344" fill="#dcc08f" stroke="#8a6a3a" stroke-width=".15"/><rect x="-2.97" y="-1.6" width="0.81" height="3.2" fill="#2e9e4f"/><rect x="-1.44" y="-1.6" width="0.81" height="3.2" fill="#7b3f00"/><rect x="0.09" y="-1.6" width="0.81" height="3.2" fill="#7b3f00"/><rect x="2.43" y="-1.6" width="0.72" height="3.2" fill="#d4af37"/></g></g>
+<g id="c_D3" class="comp part hid" data-info="D3"><line x1="30.2" y1="9.35" x2="30.2" y2="19.51" stroke="#b9c0c7" stroke-width=".55" stroke-linecap="round"/><circle cx="30.2" cy="9.35" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle cx="30.2" cy="19.51" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><g transform="translate(30.2 14.43) rotate(90)"><rect x="-2.6" y="-1.35" width="5.2" height="2.7" rx="0.594" fill="#1b1d21" stroke="#5d6670" stroke-width=".15"/><rect x="-2.08" y="-1.35" width="0.728" height="2.7" fill="#cfd6dc"/></g></g>
+<g id="c_R2" class="comp part hid" data-info="R2"><line x1="51.2" y1="13.47" x2="51.2" y2="5.85" stroke="#b9c0c7" stroke-width=".55" stroke-linecap="round"/><circle cx="51.2" cy="13.47" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle cx="51.2" cy="5.85" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><g transform="translate(51.2 9.66) rotate(-90)"><rect x="-3.15" y="-1.25" width="6.3" height="2.5" rx="1.05" fill="#dcc08f" stroke="#8a6a3a" stroke-width=".15"/><rect x="-2.079" y="-1.25" width="0.567" height="2.5" fill="#7b3f00"/><rect x="-1.008" y="-1.25" width="0.567" height="2.5" fill="#111"/><rect x="0.063" y="-1.25" width="0.567" height="2.5" fill="#ffd60a"/><rect x="1.701" y="-1.25" width="0.504" height="2.5" fill="#d4af37"/></g></g>
+<g id="c_C3" class="comp part hid" data-info="C3"><g transform="translate(15.8 13.01) rotate(0)"><circle r="2.5" fill="#1d2d52" stroke="#0e1830" stroke-width=".2"/><path d="M1.125 -2.233A2.5 2.5 0 0 1 1.125 2.233Z" fill="#cfd6dc"/><circle r="1.55" fill="#aeb7c2" stroke="#7d8792" stroke-width=".12"/><path d="M-1 0H1M0 -1V1" stroke="#7d8792" stroke-width=".14"/><text x="1.812" y="0" transform="rotate(-0 1.812 0)" font-size="1.5" fill="#111" text-anchor="middle" dominant-baseline="central" font-weight="700">−</text><text x="-1.55" y="-1.55" transform="rotate(-0 -1.55 -1.55)" font-size="1.3" fill="#fff" text-anchor="middle" dominant-baseline="central" font-weight="700">+</text></g><text x="15.8" y="15.61" font-size="1.05" fill="#fff" text-anchor="middle" font-weight="700" stroke="#0e4a35" stroke-width=".35" paint-order="stroke">22µ</text></g>
+<g id="c_LED1" class="comp part hid" data-info="LED1"><circle cx="19.65" cy="3.25" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle cx="22.19" cy="3.25" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle id="ledBody" cx="20.92" cy="3.25" r="1.55" fill="#7a1d1d" stroke="#3b0d0d" stroke-width=".15"/><circle cx="20.47" cy="2.8" r=".45" fill="#fff" opacity=".35"/><line x1="19.42" y1="2.55" x2="19.42" y2="3.95" stroke="#e6edf3" stroke-width=".2"/></g>
+<g id="c_C1" class="comp part hid" data-info="C1"><g transform="translate(9.41 13.655) rotate(0)"><circle r="3.15" fill="#1d2d52" stroke="#0e1830" stroke-width=".2"/><path d="M1.417 -2.813A3.15 3.15 0 0 1 1.417 2.813Z" fill="#cfd6dc"/><circle r="1.953" fill="#aeb7c2" stroke="#7d8792" stroke-width=".12"/><path d="M-1.26 0H1.26M0 -1.26V1.26" stroke="#7d8792" stroke-width=".14"/><text x="2.284" y="0" transform="rotate(-0 2.284 0)" font-size="1.5" fill="#111" text-anchor="middle" dominant-baseline="central" font-weight="700">−</text><text x="-1.953" y="-1.953" transform="rotate(-0 -1.953 -1.953)" font-size="1.3" fill="#fff" text-anchor="middle" dominant-baseline="central" font-weight="700">+</text></g><text x="9.41" y="16.905" font-size="1.05" fill="#fff" text-anchor="middle" font-weight="700" stroke="#0e4a35" stroke-width=".35" paint-order="stroke">47µ</text></g>
+<g id="c_C2" class="comp part hid" data-info="C2"><circle cx="15.65" cy="18.8" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle cx="18.15" cy="18.8" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><ellipse cx="16.9" cy="18.8" rx="2.6" ry="1.25" transform="rotate(0 16.9 18.8)" fill="#c98a2b" stroke="#8a5a14" stroke-width=".15"/></g>
+<g id="c_R10" class="comp part hid" data-info="R10"><line x1="58.94" y1="15.97" x2="58.94" y2="23.59" stroke="#b9c0c7" stroke-width=".55" stroke-linecap="round"/><circle cx="58.94" cy="15.97" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle cx="58.94" cy="23.59" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><g transform="translate(58.94 19.78) rotate(90)"><rect x="-3.15" y="-1.25" width="6.3" height="2.5" rx="1.05" fill="#dcc08f" stroke="#8a6a3a" stroke-width=".15"/><rect x="-2.079" y="-1.25" width="0.567" height="2.5" fill="#ffd60a"/><rect x="-1.008" y="-1.25" width="0.567" height="2.5" fill="#8a3fc0"/><rect x="0.063" y="-1.25" width="0.567" height="2.5" fill="#e02020"/><rect x="1.701" y="-1.25" width="0.504" height="2.5" fill="#d4af37"/></g></g>
+<g id="c_R6" class="comp part hid" data-info="R6"><line x1="62.79" y1="23.59" x2="62.79" y2="15.97" stroke="#b9c0c7" stroke-width=".55" stroke-linecap="round"/><circle cx="62.79" cy="23.59" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle cx="62.79" cy="15.97" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><g transform="translate(62.79 19.78) rotate(-90)"><rect x="-3.15" y="-1.25" width="6.3" height="2.5" rx="1.05" fill="#dcc08f" stroke="#8a6a3a" stroke-width=".15"/><rect x="-2.079" y="-1.25" width="0.567" height="2.5" fill="#ffd60a"/><rect x="-1.008" y="-1.25" width="0.567" height="2.5" fill="#8a3fc0"/><rect x="0.063" y="-1.25" width="0.567" height="2.5" fill="#e02020"/><rect x="1.701" y="-1.25" width="0.504" height="2.5" fill="#d4af37"/></g></g>
+<g id="c_R12" class="comp part hid" data-info="R12"><line x1="72.54" y1="13.47" x2="72.54" y2="5.85" stroke="#b9c0c7" stroke-width=".55" stroke-linecap="round"/><circle cx="72.54" cy="13.47" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle cx="72.54" cy="5.85" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><g transform="translate(72.54 9.66) rotate(-90)"><rect x="-3.15" y="-1.25" width="6.3" height="2.5" rx="1.05" fill="#dcc08f" stroke="#8a6a3a" stroke-width=".15"/><rect x="-2.079" y="-1.25" width="0.567" height="2.5" fill="#ffd60a"/><rect x="-1.008" y="-1.25" width="0.567" height="2.5" fill="#8a3fc0"/><rect x="0.063" y="-1.25" width="0.567" height="2.5" fill="#ff8c00"/><rect x="1.701" y="-1.25" width="0.504" height="2.5" fill="#d4af37"/></g></g>
+<g id="c_R5" class="comp part hid" data-info="R5"><line x1="37.15" y1="8.35" x2="37.15" y2="21.05" stroke="#b9c0c7" stroke-width=".55" stroke-linecap="round"/><circle cx="37.15" cy="8.35" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle cx="37.15" cy="21.05" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><g transform="translate(37.15 14.7) rotate(90)"><rect x="-4.5" y="-1.6" width="9.0" height="3.2" rx="1.344" fill="#dcc08f" stroke="#8a6a3a" stroke-width=".15"/><rect x="-2.97" y="-1.6" width="0.81" height="3.2" fill="#2e9e4f"/><rect x="-1.44" y="-1.6" width="0.81" height="3.2" fill="#7b3f00"/><rect x="0.09" y="-1.6" width="0.81" height="3.2" fill="#7b3f00"/><rect x="2.43" y="-1.6" width="0.72" height="3.2" fill="#d4af37"/></g></g>
+<g id="c_F1" class="comp part hid" data-info="F1"><circle cx="7.4" cy="18.45" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle cx="12.5" cy="19.65" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><ellipse cx="9.95" cy="19.05" rx="3.9" ry="1.6" transform="rotate(13.241 9.95 19.05)" fill="#e8b730" stroke="#9a7410" stroke-width=".15"/><text x="9.95" y="19.05" font-size="1.05" fill="#111" text-anchor="middle" dominant-baseline="central" font-weight="700">PTC</text></g>
+<g id="c_R22" class="comp part hid" data-info="R22"><line x1="33.55" y1="9.05" x2="33.55" y2="16.67" stroke="#b9c0c7" stroke-width=".55" stroke-linecap="round"/><circle cx="33.55" cy="9.05" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle cx="33.55" cy="16.67" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><g transform="translate(33.55 12.86) rotate(90)"><rect x="-3.15" y="-1.25" width="6.3" height="2.5" rx="1.05" fill="#dcc08f" stroke="#8a6a3a" stroke-width=".15"/><rect x="-2.079" y="-1.25" width="0.567" height="2.5" fill="#ff8c00"/><rect x="-1.008" y="-1.25" width="0.567" height="2.5" fill="#ff8c00"/><rect x="0.063" y="-1.25" width="0.567" height="2.5" fill="#7b3f00"/><rect x="1.701" y="-1.25" width="0.504" height="2.5" fill="#d4af37"/></g></g>
+<g id="c_R11" class="comp part hid" data-info="R11"><line x1="69.29" y1="13.47" x2="69.29" y2="5.85" stroke="#b9c0c7" stroke-width=".55" stroke-linecap="round"/><circle cx="69.29" cy="13.47" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle cx="69.29" cy="5.85" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><g transform="translate(69.29 9.66) rotate(-90)"><rect x="-3.15" y="-1.25" width="6.3" height="2.5" rx="1.05" fill="#dcc08f" stroke="#8a6a3a" stroke-width=".15"/><rect x="-2.079" y="-1.25" width="0.567" height="2.5" fill="#ffd60a"/><rect x="-1.008" y="-1.25" width="0.567" height="2.5" fill="#8a3fc0"/><rect x="0.063" y="-1.25" width="0.567" height="2.5" fill="#e02020"/><rect x="1.701" y="-1.25" width="0.504" height="2.5" fill="#d4af37"/></g></g>
+<g id="c_R1" class="comp part hid" data-info="R1"><line x1="47.95" y1="13.47" x2="47.95" y2="5.85" stroke="#b9c0c7" stroke-width=".55" stroke-linecap="round"/><circle cx="47.95" cy="13.47" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle cx="47.95" cy="5.85" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><g transform="translate(47.95 9.66) rotate(-90)"><rect x="-3.15" y="-1.25" width="6.3" height="2.5" rx="1.05" fill="#dcc08f" stroke="#8a6a3a" stroke-width=".15"/><rect x="-2.079" y="-1.25" width="0.567" height="2.5" fill="#7b3f00"/><rect x="-1.008" y="-1.25" width="0.567" height="2.5" fill="#111"/><rect x="0.063" y="-1.25" width="0.567" height="2.5" fill="#ff8c00"/><rect x="1.701" y="-1.25" width="0.504" height="2.5" fill="#d4af37"/></g></g>
+<g id="c_D1" class="comp part hid" data-info="D1"><line x1="26.75" y1="9.35" x2="26.75" y2="19.51" stroke="#b9c0c7" stroke-width=".55" stroke-linecap="round"/><circle cx="26.75" cy="9.35" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle cx="26.75" cy="19.51" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><g transform="translate(26.75 14.43) rotate(90)"><rect x="-2.6" y="-1.35" width="5.2" height="2.7" rx="0.594" fill="#1b1d21" stroke="#5d6670" stroke-width=".15"/><rect x="-2.08" y="-1.35" width="0.728" height="2.7" fill="#cfd6dc"/></g></g>
+<g id="c_Q2" class="comp part hid" data-info="Q2"><circle cx="70.52" cy="21.01" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle cx="70.52" cy="18.47" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><circle cx="70.52" cy="15.93" r=".62" fill="#cfd6dc" stroke="#8b949e" stroke-width=".1"/><g transform="translate(70.52 18.47) rotate(-90.327)"><path d="M-1.75 1.6A2.4 2.4 0 1 1 1.75 1.6Z" fill="#1b1d21" stroke="#6b7480" stroke-width=".15"/><line x1="-1.6" y1="1.6" x2="1.6" y2="1.6" stroke="#aab4bf" stroke-width=".22"/><text x="0" y="-.35" transform="rotate(90.327 0 -.35)" font-size="1.15" fill="#e6edf3" text-anchor="middle" dominant-baseline="central" font-weight="700">337</text></g></g>
+<g id="c_JP1" class="comp part hid" data-info="JP1"><rect x="6.53" y="22.83" width="5.08" height="7.62" rx=".2" fill="#15181d" stroke="#555e69" stroke-width=".15"/><rect x="7.46" y="23.76" width=".68" height=".68" fill="#e8c768"/><rect x="10" y="23.76" width=".68" height=".68" fill="#e8c768"/><rect x="7.46" y="26.3" width=".68" height=".68" fill="#e8c768"/><rect x="10" y="26.3" width=".68" height=".68" fill="#e8c768"/><rect x="7.46" y="28.84" width=".68" height=".68" fill="#e8c768"/><rect x="10" y="28.84" width=".68" height=".68" fill="#e8c768"/></g>
+<g id="c_JP2" class="comp part hid" data-info="JP2"><rect x="15.43" y="22.83" width="2.54" height="7.62" rx=".2" fill="#15181d" stroke="#555e69" stroke-width=".15"/><rect x="16.36" y="23.76" width=".68" height=".68" fill="#e8c768"/><rect x="16.36" y="26.3" width=".68" height=".68" fill="#e8c768"/><rect x="16.36" y="28.84" width=".68" height=".68" fill="#e8c768"/></g>
+<g id="c_U2" class="comp part hid" data-info="U2"><rect x="26.23" y="2.03" width="55.88" height="2.54" rx=".2" fill="#15181d" stroke="#555e69" stroke-width=".15"/><rect x="80.34" y="2.8" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="77.8" y="2.8" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="75.26" y="2.8" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="72.72" y="2.8" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="70.18" y="2.8" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="67.64" y="2.8" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="65.1" y="2.8" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="62.56" y="2.8" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="60.02" y="2.8" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="57.48" y="2.8" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="54.94" y="2.8" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="52.4" y="2.8" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="49.86" y="2.8" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="47.32" y="2.8" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="44.78" y="2.8" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="42.24" y="2.8" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="39.7" y="2.8" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="37.16" y="2.8" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="34.62" y="2.8" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="32.08" y="2.8" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="29.54" y="2.8" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="27" y="2.8" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/></g>
+<g id="c_U3" class="comp part hid" data-info="U3"><rect x="26.23" y="27.43" width="55.88" height="2.54" rx=".2" fill="#15181d" stroke="#555e69" stroke-width=".15"/><rect x="80.34" y="28.2" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="77.8" y="28.2" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="75.26" y="28.2" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="72.72" y="28.2" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="70.18" y="28.2" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="67.64" y="28.2" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="65.1" y="28.2" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="62.56" y="28.2" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="60.02" y="28.2" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="57.48" y="28.2" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="54.94" y="28.2" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="52.4" y="28.2" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="49.86" y="28.2" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="47.32" y="28.2" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="44.78" y="28.2" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="42.24" y="28.2" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="39.7" y="28.2" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="37.16" y="28.2" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="34.62" y="28.2" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="32.08" y="28.2" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="29.54" y="28.2" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/><rect x="27" y="28.2" width="1" height="1" rx=".1" fill="#05070a" stroke="#8a7332" stroke-width=".12"/></g>
+<g id="jmpK" class="comp part hid" data-info="JP1"><rect x="6.65" y="22.95" width="4.84" height="2.3" rx=".35" fill="#2f7fe0" stroke="#123f7a" stroke-width=".18"/><rect x="7.15" y="23.45" width="3.84" height="1.3" rx=".2" fill="none" stroke="#9cc6ff" stroke-width=".12"/></g>
+<g id="jmpL" class="comp part hid" data-info="JP2"><rect x="15.55" y="22.95" width="2.3" height="4.84" rx=".35" fill="#2f7fe0" stroke="#123f7a" stroke-width=".18"/><rect x="16.05" y="23.45" width="1.3" height="3.84" rx=".2" fill="none" stroke="#9cc6ff" stroke-width=".12"/></g>
+<g id="esp" class="comp part hid" data-info="esp" opacity=".96"><rect x="24.1" y="1.7" width="61.74" height="28.6" rx=".8" fill="#12161c" stroke="#3b5068" stroke-width=".2"/><circle cx="27.5" cy="3.3" r=".55" fill="#d9b45b"/><circle cx="30.04" cy="3.3" r=".55" fill="#d9b45b"/><circle cx="32.58" cy="3.3" r=".55" fill="#d9b45b"/><circle cx="35.12" cy="3.3" r=".55" fill="#d9b45b"/><circle cx="37.66" cy="3.3" r=".55" fill="#d9b45b"/><circle cx="40.2" cy="3.3" r=".55" fill="#d9b45b"/><circle cx="42.74" cy="3.3" r=".55" fill="#d9b45b"/><circle cx="45.28" cy="3.3" r=".55" fill="#d9b45b"/><circle cx="47.82" cy="3.3" r=".55" fill="#d9b45b"/><circle cx="50.36" cy="3.3" r=".55" fill="#d9b45b"/><circle cx="52.9" cy="3.3" r=".55" fill="#d9b45b"/><circle cx="55.44" cy="3.3" r=".55" fill="#d9b45b"/><circle cx="57.98" cy="3.3" r=".55" fill="#d9b45b"/><circle cx="60.52" cy="3.3" r=".55" fill="#d9b45b"/><circle cx="63.06" cy="3.3" r=".55" fill="#d9b45b"/><circle cx="65.6" cy="3.3" r=".55" fill="#d9b45b"/><circle cx="68.14" cy="3.3" r=".55" fill="#d9b45b"/><circle cx="70.68" cy="3.3" r=".55" fill="#d9b45b"/><circle cx="73.22" cy="3.3" r=".55" fill="#d9b45b"/><circle cx="75.76" cy="3.3" r=".55" fill="#d9b45b"/><circle cx="78.3" cy="3.3" r=".55" fill="#d9b45b"/><circle cx="80.84" cy="3.3" r=".55" fill="#d9b45b"/><circle cx="27.5" cy="28.7" r=".55" fill="#d9b45b"/><circle cx="30.04" cy="28.7" r=".55" fill="#d9b45b"/><circle cx="32.58" cy="28.7" r=".55" fill="#d9b45b"/><circle cx="35.12" cy="28.7" r=".55" fill="#d9b45b"/><circle cx="37.66" cy="28.7" r=".55" fill="#d9b45b"/><circle cx="40.2" cy="28.7" r=".55" fill="#d9b45b"/><circle cx="42.74" cy="28.7" r=".55" fill="#d9b45b"/><circle cx="45.28" cy="28.7" r=".55" fill="#d9b45b"/><circle cx="47.82" cy="28.7" r=".55" fill="#d9b45b"/><circle cx="50.36" cy="28.7" r=".55" fill="#d9b45b"/><circle cx="52.9" cy="28.7" r=".55" fill="#d9b45b"/><circle cx="55.44" cy="28.7" r=".55" fill="#d9b45b"/><circle cx="57.98" cy="28.7" r=".55" fill="#d9b45b"/><circle cx="60.52" cy="28.7" r=".55" fill="#d9b45b"/><circle cx="63.06" cy="28.7" r=".55" fill="#d9b45b"/><circle cx="65.6" cy="28.7" r=".55" fill="#d9b45b"/><circle cx="68.14" cy="28.7" r=".55" fill="#d9b45b"/><circle cx="70.68" cy="28.7" r=".55" fill="#d9b45b"/><circle cx="73.22" cy="28.7" r=".55" fill="#d9b45b"/><circle cx="75.76" cy="28.7" r=".55" fill="#d9b45b"/><circle cx="78.3" cy="28.7" r=".55" fill="#d9b45b"/><circle cx="80.84" cy="28.7" r=".55" fill="#d9b45b"/><rect x="61.84" y="7" width="23.6" height="18" rx=".3" fill="#1b232d" stroke="#3b5068" stroke-width=".15"/><rect x="62.64" y="7.8" width="15.8" height="16.4" rx=".4" fill="#aab4bf" stroke="#6b7480" stroke-width=".15"/><text x="70.54" y="15" font-size="1.9" fill="#1b232d" text-anchor="middle" font-weight="700">ESP32-S3</text><text x="70.54" y="17.6" font-size="1.1" fill="#3b4652" text-anchor="middle">WROOM-1</text><path d="M79.24 8.2V10.4h1.1V8.2h1.1V10.4h1.1V8.2h1.1V10.4h1.1V23.5" fill="none" stroke="#d9b45b" stroke-width=".3"/><text x="81.84" y="20.5" font-size="1.1" fill="#8b9bb0" text-anchor="middle" transform="rotate(-90 81.84 20.5)">antena</text><rect x="23.1" y="5.3" width="7.4" height="9" rx="1.3" fill="#c3cbd4" stroke="#6b7480" stroke-width=".18"/><rect x="23.1" y="6.6" width="1.2" height="6.4" rx=".5" fill="#12161c"/><rect x="23.1" y="17.7" width="7.4" height="9" rx="1.3" fill="#c3cbd4" stroke="#6b7480" stroke-width=".18"/><rect x="23.1" y="19" width="1.2" height="6.4" rx=".5" fill="#12161c"/><text x="34.3" y="16" font-size="1.3" fill="#8b9bb0" text-anchor="middle" dominant-baseline="central" transform="rotate(-90 34.3 16)">USB · USB</text><rect x="41.1" y="14.4" width="4.4" height="3.2" rx=".4" fill="#aab4bf"/><circle cx="43.3" cy="16" r=".95" fill="#12161c"/><text x="43.3" y="19.3" font-size="1.0" fill="#8b9bb0" text-anchor="middle">BOOT</text><rect x="50.1" y="14.4" width="4.4" height="3.2" rx=".4" fill="#aab4bf"/><circle cx="52.3" cy="16" r=".95" fill="#12161c"/><text x="52.3" y="19.3" font-size="1.0" fill="#8b9bb0" text-anchor="middle">RST</text><circle id="espLed" cx="60.1" cy="11" r=".9" fill="#263443" stroke="#3b5068" stroke-width=".12"/><text x="30.04" y="5.4" font-size="1.05" fill="#e6edf3" text-anchor="middle" font-weight="700">5V</text><text x="27.5" y="5.4" font-size="1.05" fill="#e6edf3" text-anchor="middle" font-weight="700">G</text><text x="80.84" y="5.4" font-size="1.05" fill="#e6edf3" text-anchor="middle" font-weight="700">3V3</text></g>
+<g id="wifi" class="hid" fill="none" stroke="#3ddc84" stroke-width=".35" stroke-linecap="round"><path class="wv" style="animation-delay:0.0s" d="M87.34 14Q88.94 16 87.34 18"/><path class="wv" style="animation-delay:0.25s" d="M88.64 12.6Q90.84 16 88.64 19.4"/><path class="wv" style="animation-delay:0.5s" d="M89.94 11.2Q92.74 16 89.94 20.8"/></g>
+</g>
+<path id="w1" class="wire opt hid comp" data-info="pin1" d="M269.0 115.5C229.0 99.5 162 92 112 96S72 130 72 184" stroke="#ff8c42"/>
+<path id="w7" class="wire opt hid comp" data-info="pin7" d="M269.0 220.5C239.0 220.5 216 254.0 172 254.0S122 256.0 72 284" stroke="#e6edf3"/>
+<path id="w8" class="wire opt hid comp" data-info="pin8" d="M269.0 255.5C239.0 255.5 206 263.0 172 263.0S142 265.0 122 284" stroke="#5ad1c8"/>
+<path id="w10" class="wire opt hid comp" data-info="pin10" d="M269.0 325.5C243.0 329.5 241.0 408 202 410S72 420 72 334" stroke="#b98cff"/>
+<path id="w11" class="wire opt hid comp" data-info="pin11" d="M269.0 360.5C249.0 362.5 232 390 182 392S122 398 122 334" stroke="#4da3ff"/>
+<path id="w2b" class="wire hid" d="M269.0 150.5C239.0 150.5 234 112 190 108S122 120 122 184" stroke="#8b949e" style="stroke-width:7"/>
+<path id="w2" class="wire hid comp" data-info="pin2" d="M269.0 150.5C239.0 150.5 234 112 190 108S122 120 122 184" stroke="#15181d"/>
+<path id="w6" class="wire hid comp" data-info="pin6" d="M269.0 185.5C235.0 185.5 232 234 172 234" stroke="#ff4d4d"/>
+<path id="w9" class="wire hid comp" data-info="pin9" d="M269.0 290.5C235.0 290.5 232 284 172 284" stroke="#ffd60a"/>
+<g id="pins">
+<circle id="pin1" class="comp" data-info="pin1" cx="72" cy="184" r="16" fill="#ff8c42" stroke="#0b0f14" stroke-width="2"/><text x="72" y="184" class="pinnum">1</text>
+<circle id="pin2" class="comp" data-info="pin2" cx="122" cy="184" r="16" fill="#3ddc84" stroke="#0b0f14" stroke-width="2"/><text x="122" y="184" class="pinnum">2</text>
+<rect x="163" y="178" width="18" height="12" rx="2" fill="#4a5b6e"/>
+<circle id="pin4" class="comp" data-info="pinx" cx="72" cy="234" r="16" fill="#8d97a3" stroke="#0b0f14" stroke-width="2"/><text x="72" y="234" class="pinnum">4</text>
+<circle id="pin5" class="comp" data-info="pinx" cx="122" cy="234" r="16" fill="#8d97a3" stroke="#0b0f14" stroke-width="2"/><text x="122" y="234" class="pinnum">5</text>
+<circle id="pin6" class="comp" data-info="pin6" cx="172" cy="234" r="16" fill="#ff4d4d" stroke="#0b0f14" stroke-width="2"/><text x="172" y="234" class="pinnum">6</text>
+<circle id="pin7" class="comp" data-info="pin7" cx="72" cy="284" r="16" fill="#e6edf3" stroke="#0b0f14" stroke-width="2"/><text x="72" y="284" class="pinnum">7</text>
+<circle id="pin8" class="comp" data-info="pin8" cx="122" cy="284" r="16" fill="#5ad1c8" stroke="#0b0f14" stroke-width="2"/><text x="122" y="284" class="pinnum">8</text>
+<circle id="pin9" class="comp" data-info="pin9" cx="172" cy="284" r="16" fill="#ffd60a" stroke="#0b0f14" stroke-width="2"/><text x="172" y="284" class="pinnum">9</text>
+<circle id="pin10" class="comp" data-info="pin10" cx="72" cy="334" r="16" fill="#b98cff" stroke="#0b0f14" stroke-width="2"/><text x="72" y="334" class="pinnum">10</text>
+<circle id="pin11" class="comp" data-info="pin11" cx="122" cy="334" r="16" fill="#4da3ff" stroke="#0b0f14" stroke-width="2"/><text x="122" y="334" class="pinnum">11</text>
+<circle id="pin12" class="comp" data-info="pinx" cx="172" cy="334" r="16" fill="#8d97a3" stroke="#0b0f14" stroke-width="2"/><text x="172" y="334" class="pinnum">12</text>
+</g>
+<g id="tester" class="hid"><path d="M562.4 111.0C568.4 71.0 672.4 40 736.4 36" fill="none" stroke="#ff4d4d" stroke-width="4" stroke-linecap="round"/><path d="M537.0 111.0C533.0 49.0 662.4 18 736.4 22" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/><path d="M537.0 111.0C533.0 49.0 662.4 18 736.4 22" fill="none" stroke="#8b949e" stroke-width="1" stroke-linecap="round"/><circle cx="562.4" cy="111.0" r="5" fill="#ff4d4d"/><circle cx="537.0" cy="111.0" r="5" fill="#111" stroke="#8b949e"/><rect x="732.4" y="6" width="118" height="46" rx="8" fill="#ffd60a" stroke="#8a7332" stroke-width="2"/><rect x="740.4" y="13" width="102" height="32" rx="4" fill="#cfe3c2"/><text x="791.4" y="30" font-size="20" font-weight="700" fill="#111" text-anchor="middle" dominant-baseline="central" font-family="ui-monospace,Menlo,Consolas,monospace">4.7 V</text></g>
+</svg>
+</div>
 
-<nav class="toc" aria-label="Secciones"><div class="scroll">
- <a href="#ficha">Ficha</a><a href="#circuito">Circuito</a><a href="#compras">Compras</a><a href="#pedir">Pedir la placa</a><a href="#soldar">Soldar</a><a href="#caja">Caja</a><a href="#enchufe">Enchufe</a><a href="#pruebas">Pruebas</a><a href="#firmware">Firmware</a><a href="#auto">En el auto</a><a href="#problemas">Problemas</a><a href="#estado">Qué falta probar</a>
-</div></nav>
+<div class="ctrl">
+  <button id="prev">‹ Anterior</button>
+  <div class="prog"><i id="bar"></i></div>
+  <button id="next" class="pri">Siguiente ›</button>
+  <button id="all">Ver todo armado</button>
+  <button id="zoom">🔍 Zoom</button>
+</div>
 
-<section class="band alt">
- <div class="wrap">
-  <h2>El orden de todo el trabajo</h2>
-  <p>Mientras llega la placa del fabricante (2 o 3 semanas) se compran los componentes, se imprime la caja y se prueba el enchufe en el auto. Cuando llega, el soldado lleva una tarde.</p>
-  <ol class="flow">
-   <li><b>Pedir la placa</b><span>Mandar el ZIP de Gerbers al fabricante.</span></li>
-   <li><b>Comprar</b><span>Lista de abajo: electrónica local, ML o AliExpress.</span></li>
-   <li><b>Imprimir el enchufe</b><span>Probarlo en la ficha antes que nada.</span></li>
-   <li><b>Imprimir la caja</b><span>Base, tapa y botón, en PETG o ASA.</span></li>
-   <li><b>Soldar</b><span>De lo más bajo a lo más alto, 9 pasos.</span></li>
-   <li><b>Probar con tester</b><span>Con 12 V y sin el XIAO.</span></li>
-   <li><b>Cargar el firmware</b><span>Por USB, desde el navegador.</span></li>
-   <li><b>Cerrar y enchufar</b><span>Contacto, luz verde, celular.</span></li>
-  </ol>
- </div>
-</section>
+<div class="step" id="stepBox" aria-live="polite"></div>
+<div class="info" id="infoBox"></div>
 
-<section class="band" id="ficha">
- <div class="wrap two">
-  <div>
-   <h2>Ocho pines de la ficha de 12 vías</h2>
-   <p>Todo el equipo es para ECUs OBD1 con la ficha de diagnóstico Renault rectangular de 12 vías (hasta 1998 más o menos). No tiene nada de OBD2.</p>
-   <div class="scroll"><table class="stack">
-    <thead><tr><th>Pin</th><th>Para qué</th><th>Punto en la placa</th><th>Cable</th></tr></thead>
-    <tbody id="pinT"></tbody>
-   </table></div>
-   <div class="warn"><b>Antes de enchufar nada:</b> con el tester en la ficha del auto, entre el pin 6 (+) y el pin 2 (−) tiene que haber 12 V con la llave sacada. Si no da, la numeración de tu ficha es otra: no sigas hasta aclararlo.</div>
-  </div>
-  <figure>
-   <svg viewBox="0 0 360 400" role="img" aria-label="Ficha de 12 vías vista de frente: cuatro filas de tres contactos, con el 3 como guía; los pines usados están marcados en color" style="max-width:420px;width:100%;color:var(--ink)">
-    <rect x="40" y="20" width="280" height="350" rx="22" fill="var(--bg2)" stroke="currentColor" stroke-width="2"/>
-    <g id="fichaPins"></g>
-    <text x="180" y="392" text-anchor="middle" font-size="14" fill="currentColor">ficha del auto, mirándola de frente</text>
-   </svg>
-   <figcaption>Los colores son los de la tabla. El 3 es un tope de guía, no un contacto. El enchufe impreso es el espejo de esta vista.</figcaption>
-  </figure>
- </div>
-</section>
+<h2 class="sec">Las piezas, una por una</h2>
+<div class="grid" id="legend"></div>
 
-<section class="band alt" id="circuito">
- <div class="wrap">
-  <h2>El circuito, bloque por bloque</h2>
-  <p>Cada flecha es un cable real de la placa. La fuente aguanta lo que tira un auto: picos, polaridad invertida y cortos. Los canales de lectura no dejan que los 12 V lleguen al XIAO, que trabaja con 3,3 V.</p>
-  <figure>
-   <div class="scroll"><svg viewBox="0 0 1070 500" role="img" aria-label="Diagrama de bloques: pines de la ficha a la izquierda, bloques de fuente, canal Renix, línea K, línea L y mediciones en el medio, y el XIAO ESP32-S3 a la derecha con luces, botón y cuentavueltas" style="min-width:820px;width:100%;color:var(--ink)">
-    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
-    <g font-size="14" fill="currentColor">
-     <g id="blk"></g>
-    </g>
-   </svg></div>
-   <figcaption>El canal del pin 9 es el mismo del prototipo que ya funciona con tu Clio. Las líneas K y L quedan listas en la placa para otras ECUs; el programa para hablarles todavía no está hecho.</figcaption>
-  </figure>
- </div>
-</section>
+<h2 class="sec">Lista de compras</h2>
+<div class="ctrl" style="margin-top:0"><button id="copy">Copiar la lista</button><span class="mut" id="copyS">Para pegarla en WhatsApp o en una nota y llevarla al local.</span></div>
+<div class="tw"><table><thead><tr><th>Cant.</th><th>Cómo pedirlo · cómo reconocerlo</th></tr></thead><tbody>
+<tr><td class="n">6</td><td><b>Resistencia 4,7 kΩ (4K7) 1/4 W</b><div class="mut">amarillo · violeta · rojo · dorado</div></td></tr><tr><td class="n">1</td><td><b>Resistencia 10 kΩ 1/4 W</b><div class="mut">marrón · negro · naranja · dorado</div></td></tr><tr><td class="n">1</td><td><b>Resistencia 33 kΩ 1/4 W</b><div class="mut">naranja · naranja · naranja · dorado</div></td></tr><tr><td class="n">2</td><td><b>Resistencia 47 kΩ 1/4 W</b><div class="mut">amarillo · violeta · naranja · dorado</div></td></tr><tr><td class="n">1</td><td><b>Resistencia 100 kΩ 1/4 W</b><div class="mut">marrón · negro · amarillo · dorado</div></td></tr><tr><td class="n">1</td><td><b>Resistencia 330 Ω 1/4 W</b><div class="mut">naranja · naranja · marrón · dorado</div></td></tr><tr><td class="n">2</td><td><b>Resistencia 510 Ω de 1/2 W</b><div class="mut">verde · marrón · marrón · dorado</div><div class="nt">Tiene que ser de 1/2 W (más gorda). Si no hay 510, sirve 560 Ω.</div></td></tr><tr><td class="n">1</td><td><b>Capacitor cerámico 220 pF</b><div class="mut">lenteja con el número 221</div></td></tr><tr><td class="n">1</td><td><b>Capacitor cerámico 100 nF 50 V</b><div class="mut">lenteja con el número 104</div></td></tr><tr><td class="n">1</td><td><b>Capacitor electrolítico 47 µF × 50 V</b><div class="mut">cilindro, la raya marca el negativo</div><div class="nt">No más de 6,3 mm de diámetro. Si hay de 105 °C, mejor.</div></td></tr><tr><td class="n">1</td><td><b>Capacitor electrolítico 22 µF × 16 V o 25 V</b><div class="mut">cilindro, la raya marca el negativo</div><div class="nt">No más de 5 mm de diámetro.</div></td></tr><tr><td class="n">2</td><td><b>Diodo 1N4148</b><div class="mut">vidrio naranja chiquito, banda negra</div></td></tr><tr><td class="n">2</td><td><b>Diodo Schottky 1N5819</b><div class="mut">negro, banda plateada</div><div class="nt">Si no hay, sirve 1N5817, 1N5818 o SB140.</div></td></tr><tr><td class="n">1</td><td><b>Supresor de picos (TVS) P6KE24A</b><div class="mut">negro, más gordo que un diodo común, banda plateada</div><div class="nt">Que sea «A» sola (unidireccional), no «CA». Si no hay, sirve 1.5KE24A.</div></td></tr><tr><td class="n">2</td><td><b>Transistor BC547</b><div class="mut">media caña negra, 3 patas</div><div class="nt">Sirven BC546, BC548, BC549 y BC550 (mismas patas). No el 2N3904: tiene las patas al revés.</div></td></tr><tr><td class="n">2</td><td><b>Transistor BC337</b><div class="mut">media caña negra, 3 patas</div><div class="nt">BC337-25 o BC337-40. Sirve BC338.</div></td></tr><tr><td class="n">1</td><td><b>Fusible rearmable (PTC, «polyswitch») de 0,5 A, 30 V o más</b><div class="mut">disco amarillo o naranja, 2 patas</div><div class="nt">Se piden como RXEF050, MF-R050 o «polyswitch 500 mA». Si no hay: 0,75 A.</div></td></tr><tr><td class="n">1</td><td><b>Regulador de 12 V a 5 V — ver las tres opciones abajo</b></td></tr><tr><td class="n">1</td><td><b>LED de 3 mm, el color que quieras</b><div class="mut">la pata larga es el positivo</div></td></tr><tr><td class="n">1</td><td><b>Placa ESP32-S3 de 44 pines con USB-C, tipo «ESP32-S3-DevKitC-1» / «NodeMCU ESP32-S3», con los pines ya soldados</b><div class="nt">La que elegimos en MercadoLibre. Si se puede elegir memoria: N16R8 (16 MB) o N8R2. Dos puertos USB-C es lo normal.</div></td></tr><tr><td class="n">2</td><td><b>Tira de pines hembra de 2,54 mm, 1 × 40 (de las comunes, no torneadas)</b><div class="nt">Se cortan dos tramos de 22 pines (al cortar se pierde un pin). Son el zócalo donde se enchufa el ESP32.</div></td></tr><tr><td class="n">1</td><td><b>Tira de pines macho de 2,54 mm, 1 × 40</b><div class="nt">Se usan 9 pines: los puentes de las líneas K y L.</div></td></tr><tr><td class="n">2</td><td><b>Puente (jumper) de 2,54 mm</b><div class="nt">De los de las placas de PC. Llevar alguno de más.</div></td></tr><tr><td class="n">1</td><td><b>Placa FENIXOBD v2 (82,5 × 32 mm, 2 capas, 1,6 mm)</b><div class="nt">Se manda a fabricar con el archivo fenixobd_v2_gerbers.zip. El mínimo suele ser 5 placas.</div></td></tr><tr><td class="n">1</td><td><b>Cable multifilar de 0,35 a 0,5 mm², 1 m (mejor 3 colores: rojo, negro y otro)</b><div class="nt">Del tipo que se usa en instalaciones de autos. Va de la placa a los pines de la ficha.</div></td></tr><tr><td class="n">1</td><td><b>Termocontraíble de 2 a 3 mm, 30 cm</b></td></tr><tr><td class="n">1</td><td><b>Estaño de 0,7 a 1 mm con resina</b><div class="nt">Si ya tenés, no hace falta.</div></td></tr>
+</tbody></table></div>
 
-<section class="band" id="compras">
- <div class="wrap">
-  <h2>Lista de compras</h2>
-  <p>Las cantidades son para un equipo. Los precios son aproximados, en dólares, solo para tener una idea. Conviene comprar de más resistencias y diodos: salen centavos.</p>
-  <div class="scroll"><table class="stack" id="bomT">
-   <thead><tr><th class="num">Cant.</th><th>Componente</th><th>En la placa</th><th>Dónde</th><th>Ojo con</th></tr></thead>
-   <tbody></tbody>
-  </table></div>
-  <p class="big" style="margin-top:18px" id="bomTot"></p>
-  <div class="tip"><b>Las tres piezas que no hay que cambiar:</b> el regulador tiene que ser conmutado y aguantar 36 V de entrada (un 7805 común calienta y no aguanta los picos). El supresor es P6KE24<b>A</b>, no P6KE24<b>CA</b>. El XIAO es el ESP32-S3 común, no la versión Sense ni la Plus. Viene con su antena: hay que conectarla, sin antena casi no tiene alcance.</div>
- </div>
-</section>
+<h2 class="sec">El regulador de 12 V a 5 V: una de estas tres opciones</h2>
+<div class="grid">
+<div class="card"><h3>Opción A — la mejor</h3><p style="color:var(--txt)">Regulador conmutado con patas de 7805: K7805-500R3 (Mornsun), R-78E5.0-0.5 (Recom) o cualquier «reemplazo de 7805 conmutado / DC-DC 7805» de 0,5 A o más</p><p>Entra directo en los tres agujeros, no calienta y aguanta los picos del auto. Es lo que conviene si se consigue.</p></div><div class="card"><h3>Opción B — si no hay A</h3><p style="color:var(--txt)">Mini módulo reductor (step-down) MP1584EN, de los de 22 × 17 mm con tornillito de ajuste</p><p>Se regula a 5,0 V con el tester ANTES de conectarlo a la placa, y se une con tres cablecitos a los agujeros IN, G y OUT. No usar el «Mini360»: aguanta poca tensión.</p></div><div class="card"><h3>Opción C — solo para probar</h3><p style="color:var(--txt)">Regulador lineal 7805 común (L7805CV, encapsulado TO-220)</p><p>Entra en los mismos agujeros y funciona, pero calienta mucho: sirve para probar en la mesa; para dejarlo en el auto necesita un disipador chico.</p></div>
+</div>
 
-<section class="band alt" id="pedir">
- <div class="wrap two">
-  <div>
-   <h2>Pedir la placa al fabricante</h2>
-   <ol class="plain">
-    <li>Entrar a <a href="https://jlcpcb.com">jlcpcb.com</a> o <a href="https://www.pcbway.com">pcbway.com</a>, o llevarle el archivo a un fabricante de Argentina.</li>
-    <li>Subir el archivo <code>fenixobd_v1_gerbers.zip</code> tal cual, sin descomprimir. La página muestra la placa: tiene que verse de 66 × 46 mm con el texto FENIXOBD v1.</li>
-    <li>Dejar todo como viene salvo lo de la tabla.</li>
-    <li>Pedir 5 placas (es el mínimo y cuesta lo mismo que 1). Sale USD 2 a 5 más el envío. No hace falta el servicio de montaje: los componentes los soldás vos.</li>
-   </ol>
-  </div>
-  <div class="card">
-   <table>
-    <tbody>
-     <tr><td>Capas</td><td><b>2</b></td></tr>
-     <tr><td>Espesor</td><td><b>1,6 mm</b></td></tr>
-     <tr><td>Terminación</td><td><b>HASL lead free</b> (o con plomo, da igual)</td></tr>
-     <tr><td>Cobre</td><td><b>1 oz</b></td></tr>
-     <tr><td>Color</td><td>El que quieras. Verde es el más rápido; negro queda bien dentro de la caja.</td></tr>
-     <tr><td>Remove order number</td><td>Si lo ofrece gratis, elegilo: si no, imprimen un número en la placa.</td></tr>
-    </tbody>
-   </table>
-  </div>
- </div>
-</section>
+<h2 class="sec">Qué puente va en cada auto</h2>
+<div class="tw"><table class="jt"><thead><tr><th>Puente</th><th>Para qué</th></tr></thead><tbody>
+<tr><td><b>Ninguno</b></td><td>Clio Williams y todas las inyecciones que transmiten solas por el <b>pin 9</b>: Renix, Siemens / Bendix y Fenix 1, 3 y 3B. Es lo único que el programa lee hoy.</td></tr>
+<tr><td><b>K11</b> + <b>L10</b></td><td>Inyecciones con línea K y L: Fenix 5, Sagem, Magneti Marelli, Bosch Motronic. También ABS y airbag (solo K11).</td></tr>
+<tr><td><b>K1</b></td><td>Caja automática AD4.</td></tr>
+<tr><td><b>K7</b></td><td>Otros módulos que cuelgan del pin 7.</td></tr>
+<tr><td><b>L8</b></td><td>Modelos donde la línea L está en el pin 8 (algunos Siemens / Bendix / Renix).</td></tr>
+</tbody></table></div>
+<p class="mut" style="margin:8px 4px">Va un solo puente K y un solo puente L por vez. Las líneas K y L quedan listas en la placa, pero el programa todavía no habla esos protocolos: llega con una actualización por WiFi, sin tocar la placa.</p>
 
-<section class="band" id="soldar">
- <div class="wrap">
-  <h2>Soldar: nueve pasos, de lo más bajo a lo más alto</h2>
-  <p>Así la placa queda apoyada sobre la mesa en cada paso y nada se cae. Tocá un paso para ver en el mapa dónde va cada pieza; tocá una pieza del mapa para ver qué es. Lo que marques como hecho queda guardado en este navegador.</p>
-  <div class="board">
-   <div class="mapbox">
-    <div class="seg" role="group" aria-label="Cara de la placa">
-     <button id="vTop" aria-pressed="true">Cara de componentes</button>
-     <button id="vBot" aria-pressed="false">Cara de abajo</button>
-     <button id="vTrk" aria-pressed="false">Ver pistas</button>
-    </div>
-    <svg id="map" viewBox="-2 -2 70 50" role="img" aria-label="Mapa de la placa FENIXOBD v1 con la ubicación de cada componente"></svg>
-    <div id="info" aria-live="polite"><span class="mut">El agujero cuadrado de cada pieza es su pata 1: el cátodo en diodos y luces, el + en electrolíticos, la entrada en el regulador.</span></div>
-   </div>
-   <ol class="steps" id="steps"></ol>
-  </div>
- </div>
-</section>
-
-<section class="band alt" id="caja">
- <div class="wrap">
-  <div class="two">
-   <div>
-    <h2>La caja impresa</h2>
-    <p>Diseño propio: una cápsula compacta que se enchufa directo en la ficha, con el enchufe como pieza aparte para poder ajustarlo sin reimprimir todo. Tiene las luces y el botón arriba y la salida USB-C a un costado para cargar firmware sin abrirla.</p>
-    <p>Mide 84 × 52 × 23 mm cerrada, más el enchufe. Se cierra con 3 tornillos M2 × 12 desde abajo, que pasan por la base y la placa y roscan en los postes de la tapa.</p>
-    <h3>Cómo imprimir</h3>
-    <div class="scroll"><table class="stack">
-     <thead><tr><th>Pieza</th><th>Archivo</th><th>Posición</th><th>Relleno</th></tr></thead>
-     <tbody>
-      <tr><td>Enchufe</td><td><code>fenixobd_enchufe.stl</code></td><td>Cara de contactos abajo, como viene</td><td>4 paredes, 40 %</td></tr>
-      <tr><td>Base</td><td><code>fenixobd_base.stl</code></td><td>Piso abajo, como viene</td><td>3 paredes, 20 %</td></tr>
-      <tr><td>Tapa</td><td><code>fenixobd_tapa.stl</code></td><td>Techo abajo, como viene</td><td>3 paredes, 20 %</td></tr>
-      <tr><td>Botón</td><td><code>fenixobd_boton.stl</code></td><td>Ala abajo</td><td>100 %</td></tr>
-     </tbody>
-    </table></div>
-    <p class="small mut">PETG o ASA, capa de 0,2 mm, sin soportes. El PLA se ablanda dentro de un auto al sol. Si el enchufe no entra en la ficha y no querés ajustarlo, imprimí <code>fenixobd_base_cable.stl</code> y <code>fenixobd_tapa_cable.stl</code>: tienen un pasacable en lugar de la ventana del enchufe, para usar un cable con ficha.</p>
-   </div>
-   <figure><img src="vista3.png" width="1279" height="883" alt="Vista de la caja abierta: la tapa separada arriba con los postes, la placa verde dentro de la base y el enchufe blanco al costado"><figcaption>La tapa baja sobre la base con un encastre escalonado; los postes de la tapa aprietan la placa contra los soportes.</figcaption></figure>
-  </div>
-  <div class="pieces">
-   <figure><img src="pieza_enchufe.png" width="605" height="593" alt="Pieza enchufe vista desde adentro, con las ranuras numeradas"><figcaption>Enchufe: ranuras para las láminas con el número del pin grabado del lado de adentro.</figcaption></figure>
-   <figure><img src="pieza_base.png" width="698" height="417" alt="Base de la caja con tres soportes y la ventana del enchufe"><figcaption>Base: tres soportes, la ventana del enchufe y un tope que lo frena.</figcaption></figure>
-   <figure><img src="pieza_tapa.png" width="696" height="433" alt="Tapa dada vuelta mostrando los tres postes"><figcaption>Tapa (dada vuelta, como se imprime): postes, agujeros de luces, botón y USB.</figcaption></figure>
-  </div>
- </div>
-</section>
-
-<section class="band" id="enchufe">
- <div class="wrap two">
-  <div>
-   <h2>El enchufe: primero se prueba, después se cablea</h2>
-   <p>No conseguí las medidas oficiales de la ficha Renault, así que el enchufe está dibujado con medidas estimadas (contactos de 2,8 mm separados 5 mm). <b>Es lo primero que hay que imprimir</b>, porque tarda 20 minutos y dice si todo lo demás va a encajar.</p>
-   <ol class="plain">
-    <li>Imprimí solo <code>fenixobd_enchufe.stl</code>.</li>
-    <li>Metele dos láminas macho de 2,8 mm en las ranuras 2 y 6 y probalo en la ficha del auto, con la llave sacada.</li>
-    <li>Si entra firme y las láminas tocan (medí continuidad), está listo.</li>
-    <li>Si no entra, medí con calibre la ficha del auto: la distancia entre centros de contactos en la misma fila, entre filas, y el tamaño total de la boca. Cambiá <code>paso_col</code>, <code>paso_fila</code> y <code>borde</code> al principio de <code>fenixobd_caja.scad</code> (se abre con OpenSCAD, gratis) y volvé a exportar enchufe, base y tapa. O pasame las medidas y lo ajusto yo.</li>
-   </ol>
-   <h3>Cablearlo</h3>
-   <ol class="plain">
-    <li>Cortá 8 cables de unos 5 cm, cada uno de su color (tabla de la ficha).</li>
-    <li>Crimpá o soldá una lámina en una punta de cada cable y poné termocontraíble.</li>
-    <li>Metelas desde adentro en la ranura del número que corresponde: el número está grabado al lado.</li>
-    <li>La otra punta va al punto J de la placa, del lado izquierdo, donde dice el número del pin. Se mete por arriba y se suelda por abajo.</li>
-    <li>Calzá el enchufe en la ventana de la base con el ala adentro, contra el tope.</li>
-   </ol>
-  </div>
-  <figure><img src="vista1.png" width="915" height="610" alt="Caja cerrada vista desde el lado del enchufe, mostrando la cara de contactos del enchufe"><figcaption>El enchufe asoma por el costado de la caja. Los cables quedan en el espacio libre a la izquierda de la placa.</figcaption></figure>
- </div>
-</section>
-
-<section class="band alt" id="pruebas">
- <div class="wrap">
-  <h2>Pruebas con el tester, antes del XIAO y antes del auto</h2>
-  <p>Se suelda todo menos el XIAO y se prueba con una fuente de 12 V o con la batería de un auto, usando cocodrilos al cable del pin 6 (+) y al del pin 2 (−). Si algo no da, se corrige sin arriesgar la pieza más cara.</p>
-  <div class="scroll"><table class="stack">
-   <thead><tr><th>Prueba</th><th>Cómo</th><th>Tiene que dar</th></tr></thead>
-   <tbody>
-    <tr><td>1. Sin cortos</td><td>Sin alimentar, tester en ohms entre pin 6 y pin 2</td><td>Más de 1 kΩ (sube despacio mientras se cargan los capacitores)</td></tr>
-    <tr><td>2. Sin cortos en 5 V</td><td>Entre el agujero 5V del XIAO (abajo a la derecha) y masa</td><td>Más de 1 kΩ</td></tr>
-    <tr><td>3. Entrada</td><td>Con 12 V, entre las patas del capacitor grande C1</td><td>La tensión de la fuente menos 0,3 V (≈ 11,7 V)</td></tr>
-    <tr><td>4. Regulador</td><td>Pata 3 de U1 contra masa</td><td>5,0 V (entre 4,9 y 5,1)</td></tr>
-    <tr><td>5. Hacia el XIAO</td><td>Agujero 5V del XIAO contra masa</td><td>4,6 a 4,8 V (cae un poco en el diodo D3)</td></tr>
-    <tr><td>6. Consumo</td><td>Tester en amperes en serie con el pin 6</td><td>Menos de 10 mA sin el XIAO; 60 a 120 mA con el XIAO y el WiFi</td></tr>
-    <tr><td>7. Pin 9 en reposo</td><td>Con 12 V, del punto J1 (pin 9) contra masa, sin auto</td><td>≈ 11,7 V: es la resistencia R4 que levanta la línea</td></tr>
-   </tbody>
-  </table></div>
-  <div class="warn">Si la prueba 4 da 12 V, el regulador está al revés o es uno lineal mal conectado: desconectá ya. Si la 3 da cero, revisá el fusible F1 y la vuelta del diodo D1.</div>
- </div>
-</section>
-
-<section class="band" id="firmware">
- <div class="wrap two">
-  <div>
-   <h2>Cargar el firmware</h2>
-   <p>Con el XIAO ya soldado y la antena conectada. Se carga por el USB-C, desde la computadora, con Chrome o Edge. No hace falta instalar nada. La placa no necesita los 12 V para esto: el USB la alimenta.</p>
-   <ol class="plain">
-    <li>Abrí <a href="https://espressif.github.io/esptool-js/">espressif.github.io/esptool-js</a>.</li>
-    <li>Enchufá el XIAO con un cable USB-C de datos. Tocá <b>Connect</b> y elegí el puerto que aparece.</li>
-    <li>Si no aparece ningún puerto: desenchufá, mantené apretado el botón chiquito <b>B</b> del XIAO, enchufá y soltalo.</li>
-    <li>En <i>Flash Address</i> dejá <code>0x0</code> y elegí el archivo <code>fenixobd_xiao_merged.bin</code>.</li>
-    <li>Tocá <b>Program</b> y esperá que llegue al 100 %. Después tocá el botón <b>R</b> del XIAO o desenchufalo y volvelo a enchufar.</li>
-    <li>En el celular va a aparecer la red <b>FENIXOBD</b> (clave <code>williams2000</code>). El tablero está en <code>192.168.4.1</code>.</li>
-   </ol>
-   <p class="small mut">Las próximas versiones se cargan por WiFi, sin abrir nada: Configuración → Equipo → Actualizar firmware por WiFi, con el archivo <code>fenixobd_xiao_app.bin</code>. El archivo merged es solo para la primera vez, por cable.</p>
-  </div>
-  <div class="card">
-   <h3 style="margin-top:0">Firmware 0.6.0 en esta placa</h3>
-   <table>
-    <tbody>
-     <tr><td>Datos de la ECU</td><td>Pin 9 → GPIO3, 62500 baudios</td></tr>
-     <tr><td>Luz verde ECU</td><td>Destello cada 2 s: esperando a la ECU · fija: recibiendo datos</td></tr>
-     <tr><td>Luz roja REC</td><td>Fija: grabando · parpadeo rápido: marca guardada</td></tr>
-     <tr><td>Botón Marcar</td><td>Toque corto: marca en la grabación · 2 segundos: empezar o terminar de grabar</td></tr>
-     <tr><td>Mediciones</td><td>Batería y pin 8, en Configuración → Equipo</td></tr>
-     <tr><td>Memoria</td><td>≈ 3,9 MB para grabaciones (el doble que la placa de prueba)</td></tr>
-     <tr><td>Líneas K y L</td><td>Quedan apagadas hasta que tengan su programa</td></tr>
-    </tbody>
-   </table>
-  </div>
- </div>
-</section>
-
-<section class="band alt" id="auto">
- <div class="wrap two">
-  <div>
-   <h2>Cerrar y enchufar en el auto</h2>
-   <ol class="plain">
-    <li>Pegá la antena del XIAO (el autoadhesivo) en el techo de la tapa, por dentro, lejos del regulador.</li>
-    <li>Calzá el botón impreso en su agujero de la tapa, desde adentro.</li>
-    <li>Poné la placa sobre los soportes de la base, con el enchufe ya calzado en su ventana.</li>
-    <li>Bajá la tapa; mirá que las luces entren en sus agujeros y que el USB quede frente a su ventana.</li>
-    <li>Tres tornillos M2 × 12 desde abajo. Sin forzar: roscan en plástico.</li>
-    <li>Llave sacada: enchufá en la ficha. La luz verde destella cada 2 segundos: el equipo está prendido.</li>
-    <li>Contacto o motor en marcha: la luz verde queda fija cuando llegan datos de la ECU. Si tenés la grabación automática activada, se prende la roja.</li>
-    <li>Conectá el celular a FENIXOBD y abrí el tablero.</li>
-   </ol>
-  </div>
-  <div>
-   <h3 style="margin-top:0">El jumper de la línea K</h3>
-   <p>Elige a cuál pin de la ficha se conecta la línea K. Para tu Clio Williams (Fenix 3B por el pin 9) no importa dónde esté: dejalo en <b>11</b>.</p>
-   <svg viewBox="0 0 300 150" role="img" aria-label="Jumper JP1: tres pares de pines; la columna izquierda es la línea K de la placa y la derecha los pines 11, 1 y 7 de la ficha; el puente está puesto en 11" style="max-width:320px;width:100%;color:var(--ink)">
-    <g font-size="15" fill="currentColor">
-     <text x="20" y="40">línea K</text><text x="20" y="80">línea K</text><text x="20" y="120">línea K</text>
-     <text x="210" y="40">pin 11</text><text x="210" y="80">pin 1</text><text x="210" y="120">pin 7</text>
-    </g>
-    <g fill="var(--gold)"><rect x="112" y="25" width="16" height="16" rx="2"/><circle cx="168" cy="33" r="8"/><circle cx="120" cy="73" r="8"/><circle cx="168" cy="73" r="8"/><circle cx="120" cy="113" r="8"/><circle cx="168" cy="113" r="8"/></g>
-    <rect x="102" y="20" width="76" height="26" rx="6" fill="none" stroke="currentColor" stroke-width="3"/>
-    <text x="140" y="148" text-anchor="middle" font-size="13" fill="currentColor">el puente une un par de la misma fila</text>
-   </svg>
-   <p class="small mut">Pin 11: inyección en ECUs más nuevas. Pines 1 o 7: caja automática u otros módulos. Una sola posición a la vez.</p>
-  </div>
- </div>
-</section>
-
-<section class="band" id="problemas">
- <div class="wrap">
-  <h2>Si algo no anda</h2>
-  <div class="scroll"><table class="stack">
-   <thead><tr><th>Qué pasa</th><th>Qué revisar</th></tr></thead>
-   <tbody>
-    <tr><td>Ninguna luz al enchufar</td><td>Medí 12 V entre los cables del pin 6 y 2 dentro de la caja. Revisá F1, D1 y las pruebas 3 a 5.</td></tr>
-    <tr><td>Luz verde destella pero nunca queda fija</td><td>Contacto puesto. En el tablero, Configuración: si llegan bytes pero no sincroniza, activá «Invertir la polaridad». Si no llegan bytes, revisá el cable del pin 9, R1, R4, Q1 (posición de la cara plana) y D4.</td></tr>
-    <tr><td>No aparece la red FENIXOBD</td><td>La antena tiene que estar conectada al XIAO (el conector chiquito hace clic). Probá con el USB a la computadora: el XIAO tiene que aparecer como puerto.</td></tr>
-    <tr><td>La batería medida no coincide con el tester</td><td>Hasta 0,3 V de diferencia es normal. Más que eso: revisá R16 (100k) y R17 (22k), que no estén cambiadas.</td></tr>
-    <tr><td>El botón no marca</td><td>El pulsador tiene que ser de 13 mm de alto. Si es más bajo, el botón impreso no llega: pegale un disco de 1 a 2 mm abajo.</td></tr>
-    <tr><td>Las luces no se ven por los agujeros</td><td>Soldalas con las patas largas: la base del LED a unos 10 mm de la placa. Un taquito de cartón de 10 mm como guía mientras soldás.</td></tr>
-    <tr><td>El enchufe entra flojo o no entra</td><td>Ver «El enchufe»: medir la ficha y ajustar las tres medidas del archivo.</td></tr>
-   </tbody>
-  </table></div>
- </div>
-</section>
-
-<section class="band alt" id="estado">
- <div class="wrap two">
-  <div>
-   <h2>Qué está comprobado y qué falta probar</h2>
-   <p><span class="ok">Comprobado en la computadora:</span> la placa pasa el control de diseño (cero conexiones faltantes, cero cruces, separaciones correctas). Los Gerbers se abren bien. El firmware compila para esta placa y para las de prueba. La caja exporta las piezas sin errores, y el armado virtual coincide con la placa.</p>
-   <p><span class="no">Falta probar con las piezas reales:</span> no se fabricó ni se soldó ninguna placa todavía. Las medidas de la ficha del auto son estimadas y hay que comprobarlas con el enchufe de prueba. Hay que medir con calibre el XIAO real (las dos filas deberían estar a 15,24 mm). Las alturas de las luces dentro de la caja se ajustan al armar. Las líneas K y L están en la placa pero todavía no tienen programa.</p>
-  </div>
-  <div class="card">
-   <h3 style="margin-top:0">Archivos que te mandé</h3>
-   <table>
-    <tbody>
-     <tr><td><code>fenixobd_v1_gerbers.zip</code></td><td>Para el fabricante de placas</td></tr>
-     <tr><td><code>fenixobd_*.stl</code></td><td>Las piezas de la caja</td></tr>
-     <tr><td><code>bom.csv</code></td><td>La lista de compras en planilla</td></tr>
-     <tr><td><code>fenixobd_xiao_merged.bin</code></td><td>Firmware, primera carga por USB</td></tr>
-     <tr><td><code>fenixobd_xiao_app.bin</code></td><td>Firmware, actualizaciones por WiFi</td></tr>
-    </tbody>
-   </table>
-   <p class="small mut" style="margin:10px 0 0">Todo está también en la carpeta <code>clio-scanner/hardware</code> del repositorio, con los archivos de origen para cambiar placa y caja.</p>
-  </div>
- </div>
-</section>
-
-<footer class="band"><div class="wrap mut">FENIXOBD v1 · placa de agujero pasante para ECUs OBD1 con ficha Renault de 12 vías · diseño propio de placa, caja y firmware.</div></footer>
-
+<h2 class="sec">Preguntas frecuentes</h2>
+<div class="grid faq">
+  <div class="card"><h3>¿Sirve para OBD2?</h3><p>No. Está hecha solo para la <b>ficha Renault de 12 vías</b> (OBD1) de los autos de los 80 y 90. No tiene el conector de 16 pines ni la electrónica de CAN.</p></div>
+  <div class="card"><h3>¿Ya está probada?</h3><p>Todavía no. El diseño pasó el control de reglas del programa de placas (ninguna pista suelta, ninguna pegada a otra), y el circuito del pin 9 es el mismo del prototipo. Pero <b>nadie fabricó ni soldó esta placa todavía</b>: la primera tanda es de prueba.</p></div>
+  <div class="card"><h3>¿Cómo la mando a fabricar?</h3><p>Con el archivo <code>fenixobd_v2_gerbers.zip</code>. En la página del fabricante (JLCPCB, PCBWay o uno local) se sube el zip y se deja todo como viene: <b>2 capas, 1,6 mm</b>, cualquier color. El pedido mínimo suele ser de 5 placas.</p></div>
+  <div class="card"><h3>¿Por qué el ESP32 va enchufado y no soldado?</h3><p>Porque así se puede <b>sacar para grabarle el programa por USB</b>, cambiarlo si se quema y reutilizarlo. Debajo quedan 11 mm libres, y ahí van acostadas las resistencias y los diodos.</p></div>
+  <div class="card"><h3>¿Qué fila de abajo uso para el zócalo?</h3><p>Hay dos filas porque estas placas ESP32 vienen en dos anchos. La más segura: enchufá las dos tiras hembra en los pines del ESP32 y presentalo sobre la placa. <b>La fila donde caen los pines es la tuya</b>; la otra queda vacía.</p></div>
+  <div class="card"><h3>¿Puedo dejarla enchufada siempre?</h3><p>El pin 6 trae 12 V permanentes, con la llave sacada también. La placa consume poco (menos de 0,1 A), pero si el auto va a estar parado más de unos días, <b>desenchufala</b> para no descargar la batería.</p></div>
+  <div class="card"><h3>¿Puedo romper la ECU?</h3><p>Por el pin 9 la placa solo <b>escucha</b>, a través de una resistencia de 10 kΩ. Las líneas K y L sí pueden transmitir, pero el programa las deja apagadas y sin puentes ni siquiera están conectadas.</p></div>
+  <div class="card"><h3>¿Y la caja?</h3><p>Viene después. Para diseñar un enchufe que entre justo en la ficha hacen falta las <b>medidas reales de la ficha de tu auto</b> (con calibre) o una foto de frente con una regla al lado.</p></div>
+  <div class="card"><h3>¿Y si no funciona?</h3><p>Mirá el LED: <b>un destello cada 2 segundos</b> = hay alimentación pero no llegan datos; <b>fijo</b> = leyendo la ECU; <b>apagado</b> = no llegan los 5 V (revisá el paso del tester). Si destella con el contacto puesto, en el tablero entrá a Config y probá «Invertir la polaridad».</p></div>
+</div>
+</main>
 <script>
-{
-const $=s=>document.querySelector(s);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PARTS={"J2": {"val": "pin 2", "desc": "Punto para soldar el cable del pin 2 de la ficha: Masa", "g": "ficha"}, "U2": {"val": "ESP32 J1", "desc": "Tira hembra de 22 pines (zócalo del ESP32, lado 3V3 … 5V)", "g": "esp"}, "U1": {"val": "REG 5V", "desc": "Regulador de 12 V a 5 V con patas de 7805 (entrada, masa, salida): conmutado K7805-500R3 / R-78E5.0-0.5, o un mini módulo reductor cableado a los 3 agujeros", "g": "fuente"}, "D5": {"val": "1N4148", "desc": "Diodo 1N4148", "g": "k"}, "J3": {"val": "pin 6", "desc": "Punto para soldar el cable del pin 6 de la ficha: +12 V de batería, permanente", "g": "ficha"}, "R4": {"val": "4,7k", "desc": "Resistencia 4,7 kΩ 1/4 W: levanta la línea del pin 9 a batería", "g": "renix"}, "J4": {"val": "pin 7", "desc": "Punto para soldar el cable del pin 7 de la ficha: Línea K de otros módulos", "g": "ficha"}, "C5": {"val": "220pF", "desc": "Cerámico 220 pF (código 221): filtra ruido", "g": "renix"}, "J8": {"val": "pin 11", "desc": "Punto para soldar el cable del pin 11 de la ficha: Línea K de inyección (Fenix 5 y otras), ABS, airbag", "g": "ficha"}, "D4": {"val": "1N4148", "desc": "Diodo 1N4148: recorta picos negativos", "g": "renix"}, "Q4": {"val": "BC337", "desc": "Transistor NPN BC337: transmite por la línea L", "g": "l"}, "Q1": {"val": "BC547", "desc": "Transistor NPN BC547: baja la señal de 12 V a 3,3 V", "g": "renix"}, "D2": {"val": "P6KE24A", "desc": "Supresor de picos P6KE24A (unidireccional)", "g": "fuente"}, "Q3": {"val": "BC547", "desc": "Transistor NPN BC547: recibe por la línea K", "g": "k"}, "R8": {"val": "33k", "desc": "Resistencia 33 kΩ 1/4 W: baja los 12 V de la línea K hacia el transistor", "g": "k"}, "R7": {"val": "47k", "desc": "Resistencia 47 kΩ 1/4 W", "g": "k"}, "R3": {"val": "4,7k", "desc": "Resistencia 4,7 kΩ 1/4 W: pull-up a 3,3 V", "g": "renix"}, "J5": {"val": "pin 8", "desc": "Punto para soldar el cable del pin 8 de la ficha: Línea L o testigo, según el modelo", "g": "ficha"}, "U4": {"val": "ESP32 J3 angosta", "desc": "Misma tira, fila alternativa para placas de 22,9 mm entre filas (se usa una sola)", "g": "esp"}, "J9": {"val": "LIBRES", "desc": "Cuatro puntos libres para el futuro: 3V3, masa, GPIO4 y GPIO5 (no se sueldan)", "g": "luz"}, "R9": {"val": "4,7k", "desc": "Resistencia 4,7 kΩ 1/4 W: con la de 33 kΩ fija el umbral de la línea K en unos 5 V", "g": "k"}, "R13": {"val": "510", "desc": "Resistencia 510 Ω 1/2 W: pull-up de la línea L", "g": "l"}, "D3": {"val": "1N5819", "desc": "Diodo Schottky 1N5819: no deja que el USB alimente al regulador", "g": "fuente"}, "R2": {"val": "100k", "desc": "Resistencia 100 kΩ 1/4 W: mantiene apagado el transistor sin señal", "g": "renix"}, "C3": {"val": "22µF 16V", "desc": "Electrolítico 22 µF 16 V o 25 V, 5 mm de diámetro", "g": "fuente"}, "LED1": {"val": "LED", "desc": "LED de 3 mm, el color que quieras (luz de estado)", "g": "luz"}, "C1": {"val": "47µF 50V", "desc": "Electrolítico 47 µF 50 V, 6,3 mm de diámetro", "g": "fuente"}, "JP2": {"val": "L: 10/8", "desc": "Tira de pines macho 1×3 + 1 puente: elige a qué pin va la línea L", "g": "l"}, "C2": {"val": "100nF", "desc": "Cerámico 100 nF 50 V (código 104)", "g": "fuente"}, "JP1": {"val": "K: 11/1/7", "desc": "Tira de pines macho 2×3 + 1 puente: elige a qué pin va la línea K", "g": "k"}, "R10": {"val": "4,7k", "desc": "Resistencia 4,7 kΩ 1/4 W: pull-up a 3,3 V", "g": "k"}, "R6": {"val": "4,7k", "desc": "Resistencia 4,7 kΩ 1/4 W", "g": "k"}, "R12": {"val": "47k", "desc": "Resistencia 47 kΩ 1/4 W", "g": "l"}, "J1": {"val": "pin 1", "desc": "Punto para soldar el cable del pin 1 de la ficha: Línea K de caja automática (AD4)", "g": "ficha"}, "J7": {"val": "pin 10", "desc": "Punto para soldar el cable del pin 10 de la ficha: Línea L (Fenix 5 y otras)", "g": "ficha"}, "R5": {"val": "510", "desc": "Resistencia 510 Ω 1/2 W: pull-up de la línea K", "g": "k"}, "U3": {"val": "ESP32 J3 ancha", "desc": "Tira hembra de 22 pines: fila para placas ESP32 de 25,4 mm entre filas", "g": "esp"}, "F1": {"val": "PTC 0,5 A", "desc": "Fusible rearmable PTC 0,5 A, 30 V o más (MF-R050 / RXEF050)", "g": "fuente"}, "R22": {"val": "330", "desc": "Resistencia 330 Ω 1/4 W: limita la corriente del LED", "g": "luz"}, "J6": {"val": "pin 9", "desc": "Punto para soldar el cable del pin 9 de la ficha: Datos de la ECU: Renix / Siemens / Fenix 1 a 3B, 62500 baudios", "g": "ficha"}, "R11": {"val": "4,7k", "desc": "Resistencia 4,7 kΩ 1/4 W", "g": "l"}, "R1": {"val": "10k", "desc": "Resistencia 10 kΩ 1/4 W: limita la corriente hacia el transistor", "g": "renix"}, "D1": {"val": "1N5819", "desc": "Diodo Schottky 1N5819: protege si se conecta al revés", "g": "fuente"}, "Q2": {"val": "BC337", "desc": "Transistor NPN BC337: transmite por la línea K", "g": "k"}};
+const LISTA="6 × Resistencia 4,7 kΩ (4K7) 1/4 W\n1 × Resistencia 10 kΩ 1/4 W\n1 × Resistencia 33 kΩ 1/4 W\n2 × Resistencia 47 kΩ 1/4 W\n1 × Resistencia 100 kΩ 1/4 W\n1 × Resistencia 330 Ω 1/4 W\n2 × Resistencia 510 Ω de 1/2 W (Tiene que ser de 1/2 W (más gorda). Si no hay 510, sirve 560 Ω.)\n1 × Capacitor cerámico 220 pF\n1 × Capacitor cerámico 100 nF 50 V\n1 × Capacitor electrolítico 47 µF × 50 V (No más de 6,3 mm de diámetro. Si hay de 105 °C, mejor.)\n1 × Capacitor electrolítico 22 µF × 16 V o 25 V (No más de 5 mm de diámetro.)\n2 × Diodo 1N4148\n2 × Diodo Schottky 1N5819 (Si no hay, sirve 1N5817, 1N5818 o SB140.)\n1 × Supresor de picos (TVS) P6KE24A (Que sea «A» sola (unidireccional), no «CA». Si no hay, sirve 1.5KE24A.)\n2 × Transistor BC547 (Sirven BC546, BC548, BC549 y BC550 (mismas patas). No el 2N3904: tiene las patas al revés.)\n2 × Transistor BC337 (BC337-25 o BC337-40. Sirve BC338.)\n1 × Fusible rearmable (PTC, «polyswitch») de 0,5 A, 30 V o más (Se piden como RXEF050, MF-R050 o «polyswitch 500 mA». Si no hay: 0,75 A.)\n1 × Regulador de 12 V a 5 V — ver las tres opciones abajo\n1 × LED de 3 mm, el color que quieras\n1 × Placa ESP32-S3 de 44 pines con USB-C, tipo «ESP32-S3-DevKitC-1» / «NodeMCU ESP32-S3», con los pines ya soldados (La que elegimos en MercadoLibre. Si se puede elegir memoria: N16R8 (16 MB) o N8R2. Dos puertos USB-C es lo normal.)\n2 × Tira de pines hembra de 2,54 mm, 1 × 40 (de las comunes, no torneadas) (Se cortan dos tramos de 22 pines (al cortar se pierde un pin). Son el zócalo donde se enchufa el ESP32.)\n1 × Tira de pines macho de 2,54 mm, 1 × 40 (Se usan 9 pines: los puentes de las líneas K y L.)\n2 × Puente (jumper) de 2,54 mm (De los de las placas de PC. Llevar alguno de más.)\n1 × Placa FENIXOBD v2 (82,5 × 32 mm, 2 capas, 1,6 mm) (Se manda a fabricar con el archivo fenixobd_v2_gerbers.zip. El mínimo suele ser 5 placas.)\n1 × Cable multifilar de 0,35 a 0,5 mm², 1 m (mejor 3 colores: rojo, negro y otro) (Del tipo que se usa en instalaciones de autos. Va de la placa a los pines de la ficha.)\n1 × Termocontraíble de 2 a 3 mm, 30 cm\n1 × Estaño de 0,7 a 1 mm con resina (Si ya tenés, no hace falta.)\n\nRegulador, una de estas opciones:\n- A — la mejor: Regulador conmutado con patas de 7805: K7805-500R3 (Mornsun), R-78E5.0-0.5 (Recom) o cualquier «reemplazo de 7805 conmutado / DC-DC 7805» de 0,5 A o más\n- B — si no hay A: Mini módulo reductor (step-down) MP1584EN, de los de 22 × 17 mm con tornillito de ajuste\n- C — solo para probar: Regulador lineal 7805 común (L7805CV, encapsulado TO-220)";
+(function(){
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
 
-/* ---------- ficha ---------- */
-const PINS=[
- {n:'9',f:'Datos de la ECU: Renix, Siemens, Fenix 1 a 3B (lo que usa tu Clio)',j:'J1',col:'#f2c200',cn:'amarillo'},
- {n:'8',f:'Línea L o testigo de falla, según el modelo: se mide',j:'J2',col:'#f4f4f4',cn:'blanco'},
- {n:'10',f:'Línea L: despierta a ECUs más nuevas',j:'J3',col:'#2f6fe0',cn:'azul'},
- {n:'11',f:'Línea K de inyección (ECUs más nuevas)',j:'J4',col:'#1f9d55',cn:'verde'},
- {n:'1',f:'Línea K de caja automática',j:'J5',col:'#9aa0a6',cn:'gris'},
- {n:'7',f:'Línea K de otros módulos',j:'J6',col:'#8b5a2b',cn:'marrón'},
- {n:'2',f:'Masa',j:'J7',col:'#111',cn:'negro'},
- {n:'6',f:'+12 V de batería, permanente',j:'J8',col:'#d62828',cn:'rojo'}];
-$('#pinT').innerHTML=PINS.map(p=>`<tr><td><b>${p.n}</b></td><td>${p.f}</td><td>${p.j}</td><td><span class="dot" style="background:${p.col}"></span>${p.cn}</td></tr>`).join('');
-const GRID=[['1','2','3'],['4','5','6'],['7','8','9'],['10','11','12']];
-const byN=Object.fromEntries(PINS.map(p=>[p.n,p]));
-let g='';
-GRID.forEach((row,r)=>row.forEach((n,c)=>{const x=100+c*80,y=70+r*80,p=byN[n];
- if(n==='3'){g+=`<circle cx="${x}" cy="${y}" r="13" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/><text x="${x}" y="${y+34}" text-anchor="middle" font-size="13" fill="currentColor">guía</text>`;return}
- g+=p?`<rect x="${x-20}" y="${y-8}" width="40" height="16" rx="3" fill="${p.col}" stroke="currentColor" stroke-width="1.5"/><text x="${x}" y="${y-16}" text-anchor="middle" font-size="17" font-weight="700" fill="currentColor">${n}</text>`
-   :`<rect x="${x-20}" y="${y-8}" width="40" height="16" rx="3" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="1.5"/><text x="${x}" y="${y-16}" text-anchor="middle" font-size="15" fill="currentColor" fill-opacity=".5">${n}</text>`}));
-$('#fichaPins').innerHTML=g;
+// ---- colores de las resistencias ----
+const BAND={negro:'#111',marron:'#7b3f00',rojo:'#e02020',naranja:'#ff8c00',amarillo:'#ffd60a',verde:'#2e9e4f',violeta:'#8a3fc0'};
+const RCOL={'4,7k':['amarillo','violeta','rojo'],'10k':['marron','negro','naranja'],'33k':['naranja','naranja','naranja'],'47k':['amarillo','violeta','naranja'],'100k':['marron','negro','amarillo'],'330':['naranja','naranja','marron'],'510':['verde','marron','marron']};
+const RNAME={'4,7k':'4,7 kΩ','10k':'10 kΩ','33k':'33 kΩ','47k':'47 kΩ','100k':'100 kΩ','330':'330 Ω','510':'510 Ω ½ W'};
+const nice=c=>c==='marron'?'marrón':c;
+const colTxt=v=>RCOL[v].map(nice).join(', ')+' y dorado';
+const resSvg=(v,h)=>{const c=RCOL[v];return `<svg viewBox="0 0 220 ${h||60}" aria-hidden="true"><line x1="10" y1="30" x2="210" y2="30" stroke="#aaa" stroke-width="4"/><rect x="60" y="${v==='510'?11:15}" width="100" height="${v==='510'?38:30}" rx="12" fill="#dcc08f" stroke="#8a6a3a" stroke-width="2"/>${c.map((k,i)=>`<rect x="${78+i*18}" y="${v==='510'?11:15}" width="10" height="${v==='510'?38:30}" fill="${BAND[k]}"/>`).join('')}<rect x="138" y="${v==='510'?11:15}" width="8" height="${v==='510'?38:30}" fill="#d4af37"/></svg>`;};
 
-/* ---------- diagrama de bloques ---------- */
-const B=[
- {x:150,y:20,w:330,h:92,t:'Fuente protegida',s:['PTC 0,5 A → diodo 1N5819 (polaridad)','supresor 24 V + 47 µF (picos)','K7805 conmutado → 5 V → diodo → XIAO'],c:'var(--red)'},
- {x:150,y:128,w:330,h:72,t:'Canal pin 9 (Renix / Fenix)',s:['10k / 100k + 220 pF → BC547','pull-up 4,7k a 3,3 V'],c:'var(--gold2)'},
- {x:150,y:216,w:330,h:92,t:'Línea K (jumper 11 / 1 / 7)',s:['pull-up 510 Ω a batería','recibe: 33k / 10k → BC547','transmite: BC337'],c:'var(--blue)'},
- {x:150,y:324,w:330,h:54,t:'Línea L (pin 10)',s:['transmite: BC337 + pull-up 510 Ω'],c:'var(--blue)'},
- {x:150,y:394,w:330,h:72,t:'Mediciones',s:['batería: 100k / 22k','pin 8: 100k / 22k'],c:'var(--grn)'}];
-const IN=[['6  +12 V',66],['2  masa',96],['9  datos',164],['11 · 1 · 7  K',262],['10  L',351],['8',438]];
-const X={x:640,y:20,w:200,h:446};
-const OUT=[['5V',66],['GPIO3',164],['GPIO5 rx',245],['GPIO6 tx',280],['GPIO7',351],['GPIO1',418],['GPIO2',448]];
-let s='';
-B.forEach(b=>{s+=`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="10" fill="var(--bg)" stroke="${b.c}" stroke-width="2.5"/><text x="${b.x+14}" y="${b.y+24}" font-weight="700" font-size="16">${b.t}</text>`+b.s.map((l,i)=>`<text x="${b.x+14}" y="${b.y+46+i*20}" fill-opacity=".8">${l}</text>`).join('')});
-IN.forEach(([t,y])=>{s+=`<text x="10" y="${y+5}" font-weight="600">${t}</text><line x1="110" y1="${y}" x2="148" y2="${y}" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar)"/>`});
-s+=`<rect x="${X.x}" y="${X.y}" width="${X.w}" height="${X.h}" rx="12" fill="var(--navy)" stroke="currentColor" stroke-width="1.5"/><text x="${X.x+145}" y="${X.y+210}" text-anchor="middle" font-weight="800" font-size="20" fill="#fff">XIAO</text><text x="${X.x+145}" y="${X.y+232}" text-anchor="middle" font-size="14" fill="#c3cde0">ESP32-S3</text><text x="${X.x+145}" y="${X.y+252}" text-anchor="middle" font-size="14" fill="#c3cde0">WiFi</text>`;
-OUT.forEach(([t,y])=>{const tx=t==='GPIO6 tx'||t==='GPIO7';s+=tx?`<line x1="${X.x-2}" y1="${y}" x2="482" y2="${y}" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar)"/>`:`<line x1="482" y1="${y}" x2="${X.x-2}" y2="${y}" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar)"/>`;s+=`<text x="${X.x+10}" y="${y+5}" font-size="13" fill="#fff">${t}</text>`});
-const R=[['GPIO8 → luz verde ECU',90],['GPIO9 → luz roja REC',130],['GPIO44 ← botón Marcar',170],['GPIO4 ← sonda cuentavueltas',250],['USB-C ↔ computadora',330]];
-R.forEach(([t,y])=>{s+=`<line x1="${X.x+X.w}" y1="${y}" x2="${X.x+X.w+18}" y2="${y}" stroke="currentColor" stroke-width="1.6"/><text x="${X.x+X.w+24}" y="${y+5}" font-size="14">${t}</text>`});
-$('#blk').innerHTML=s;
+// ---- info de cada pieza ----
+const EXTRA={
+ R:v=>` Colores: <b>${colTxt(v)}</b>. No tiene sentido de colocación: va para cualquiera de los dos lados.`,
+ D:()=>' Tiene polaridad: la <b>banda</b> del diodo va del mismo lado que la banda dibujada en la placa (el de la isla cuadrada).',
+ Q:()=>' Tiene posición: la <b>cara plana</b> mira hacia el fondo de la placa, igual que la media luna dibujada. Patas C, B, E.',
+ CE:()=>' Tiene polaridad: la <b>pata larga</b> (positivo) va en la isla cuadrada marcada con +. La raya del capacitor queda del lado pintado de blanco.',
+ C:()=>' No tiene polaridad.',
+};
+const INFO={
+ ficha:{t:'Ficha de diagnóstico Renault de 12 vías',m:'Está en el vano motor, con tapa plástica. Es por donde el concesionario enchufaba la valija XR25. El dibujo la muestra <b>de frente</b>, como la ves en el auto. Si la numeración de tu ficha no coincide con el dibujo, mandá una foto antes de conectar nada.'},
+ pin2:{t:'Pin 2: masa',m:'El negativo del auto. Con el tester en continuidad, entre este pin y cualquier tornillo del chasis tiene que pitar. Cable negro, al punto <b>2</b> de la placa.'},
+ pin6:{t:'Pin 6: +12 V de batería',m:'12 V permanentes (no cortan con la llave). Alimenta toda la placa. Cable rojo, al punto <b>6</b>. En la placa pasa primero por el fusible rearmable y por el diodo que protege si se conecta al revés.'},
+ pin9:{t:'Pin 9: datos de la ECU',m:'Por acá las inyecciones Renix, Siemens y Fenix 1 a 3B mandan solas, todo el tiempo, las RPM, temperaturas, avance y demás. Es lo que lee el Clio Williams. Cable amarillo, al punto <b>9</b>.'},
+ pin1:{t:'Pin 1: línea K de la caja automática',m:'Solo en autos con caja AD4. Va al punto <b>1</b> de la placa y se elige con el puente <b>K1</b>. En el Williams no se usa.'},
+ pin7:{t:'Pin 7: línea K de otros módulos',m:'Va al punto <b>7</b> y se elige con el puente <b>K7</b>. En el Williams no se usa.'},
+ pin8:{t:'Pin 8: línea L o testigo',m:'Según el modelo es la línea L o la salida del testigo de inyección. Va al punto <b>8</b> y se elige con el puente <b>L8</b>.'},
+ pin10:{t:'Pin 10: línea L',m:'Línea L de las inyecciones Fenix 5, Marelli y Motronic. Va al punto <b>10</b> y se elige con el puente <b>L10</b>.'},
+ pin11:{t:'Pin 11: línea K de inyección',m:'Línea K de Fenix 5, Sagem, Marelli y Motronic, y también de ABS y airbag. Va al punto <b>11</b> y se elige con el puente <b>K11</b>.'},
+ pinx:{t:'Pines que no se usan',m:'El 3 es la guía de la ficha. El 4, el 5 y el 12 no tienen uso documentado. No se conectan.'},
+ esp:{t:'ESP32-S3 de 44 pines',m:'El cerebro: un microcontrolador con WiFi. Va <b>enchufado</b> en las tiras hembra, con los dos <b>USB hacia adelante</b> (lado de los cables) y la <b>antena hacia el fondo</b>, sobresaliendo de la placa. De sus 44 pines la placa usa nueve: 5V, G, 3V3 y los GPIO 14, 15, 16, 17 y 18 (más el 4 y el 5 en los puntos libres).'},
+};
+Object.keys(PARTS).forEach(ref=>{
+  const p=PARTS[ref];let k='';
+  if(/^R\d/.test(ref))k=EXTRA.R(p.val);else if(/^D\d/.test(ref))k=EXTRA.D();else if(/^Q/.test(ref))k=EXTRA.Q();
+  else if(ref==='C1'||ref==='C3')k=EXTRA.CE();else if(/^C\d/.test(ref)||ref==='F1')k=EXTRA.C();
+  else if(ref==='LED1')k=' La <b>pata corta</b> (lado chato del LED) va en la isla cuadrada, la que está del lado del regulador.';
+  else if(ref==='U1')k=' La cara con las letras mira hacia los capacitores. Las opciones están más abajo, en «El regulador».';
+  else if(ref==='U4')k=' Es la fila de más adentro. Se usa solo si tu ESP32 es de los angostos.';
+  const nm=/^J\d/.test(ref)?'Punto de soldar «'+p.val.replace('pin ','')+'»':(ref==='J9'?'Puntos libres':ref+' · '+(RNAME[p.val]||p.val));
+  INFO[ref]={t:nm,m:p.desc+'.'+k};
+});
 
-/* ---------- pasos de soldado ---------- */
-const RC={'4,7k':['#f2c200','#7b2fbf','#d62828'],'10k':['#8b5a2b','#111','#ff8c1a'],'100k':['#8b5a2b','#111','#f2c200'],'47k':['#f2c200','#7b2fbf','#ff8c1a'],'33k':['#ff8c1a','#ff8c1a','#ff8c1a'],'22k':['#d62828','#d62828','#ff8c1a'],'330':['#ff8c1a','#ff8c1a','#8b5a2b'],'510':['#1f9d55','#8b5a2b','#8b5a2b']};
+// ---- pasos ----
+const R47=['R4','R3','R9','R10','R6','R11'];
+const C=a=>a.map(r=>'c_'+r);
 const STEPS=[
- {t:'Resistencias',refs:/^R\d+$/,b:`<p>Van paradas: el cuerpo sobre el agujero marcado con un círculo y la otra pata doblada hacia abajo. No tienen sentido. El valor está escrito al lado de cada una; los colores de las bandas son:</p><div class="chips" id="rcol"></div><p>R5 y R13 (510 Ω) son de 1/2 W, un poco más gordas.</p>`},
- {t:'Diodos chicos 1N4148',refs:/^D[456]$/,b:`<p>Tienen sentido. Van parados con la banda negra arriba: la pata que baja desde la banda entra en el agujero cuadrado.</p>`},
- {t:'Capacitores cerámicos',refs:/^C[25678]$/,b:`<p>Sin sentido. Vienen marcados con números: <b>104</b> = 100 nF (C2, C6, C7), <b>221</b> = 220 pF (C5), <b>103</b> = 10 nF (C8).</p>`},
- {t:'Transistores',refs:/^Q\d$/,b:`<p>La cara plana mira hacia donde la dibuja la serigrafía. <b>BC547</b> en Q1, Q3 y Q5. <b>BC337</b> en Q2 y Q4. Están impresos en la cara plana: no los mezcles. Dejalos 3 a 4 mm por encima de la placa.</p>`},
- {t:'Jumper de la línea K',refs:/^JP1$/,b:`<p>Un pedazo de tira de pines macho de 2 × 3, con la parte corta hacia la placa. El puente va en la fila de arriba (pin 11).</p>`},
- {t:'Fuente',refs:/^(F1|D[123]|C[13]|U1)$/,b:`<p><b>F1</b> (fusible, sin sentido). <b>D1 y D3</b> (1N5819) y <b>D2</b> (P6KE24A): parados, banda arriba, la pata de la banda al agujero cuadrado. <b>C1</b> 47 µF y <b>C3</b> 22 µF: la pata larga (+) al agujero cuadrado; la franja del costado del capacitor marca el −. <b>U1</b> regulador: la pata 1 (marcada con un punto o con «+Vin») al agujero cuadrado, con la pata 1 en el cuadrado, las letras quedan mirando al borde de abajo de la placa.</p>`},
- {t:'Luces y botón',refs:/^(LED[12]|SW1)$/,b:`<p>LED1 verde, LED2 rojo. La pata corta (y el lado plano del LED) al agujero cuadrado. <b>Dejá unos 10 mm entre la placa y el LED</b>, para que asome por el agujero de la tapa: usá un taquito de cartón como guía. El pulsador entra de una sola forma; apretalo contra la placa al soldar.</p>`},
- {t:'XIAO ESP32-S3',refs:/^U[23]$/,b:`<p>Va soldado directo con sus tiras de pines, sin zócalo, para que el USB quede a la altura de su ventana. Poné las dos tiras en la placa con lo largo hacia abajo, apoyá el XIAO encima con el USB hacia el borde derecho, soldá los 14 pines del lado del XIAO y después los de abajo. Conectá la antena. <b>Hacé las pruebas con el tester antes de este paso.</b></p>`},
- {t:'Cables de la ficha y sonda',refs:/^J\d+$/,b:`<p>Del J1 al J8, cada cable al punto del número del pin que dice la serigrafía (ver tabla de la ficha). J9 es la sonda del cuentavueltas (opcional) y J10 queda libre para el futuro.</p>`}];
-let done={};try{done=JSON.parse(localStorage.getItem('fenixobd-pasos')||'{}')}catch(e){}
-let cur=0,view='top',trk=false,sel=null,P=null;
-const stepOf=ref=>STEPS.findIndex(s=>s.refs.test(ref));
-function drawSteps(){
- $('#steps').innerHTML=STEPS.map((st,i)=>{const n=P?P.fps.filter(f=>st.refs.test(f.ref)).length:'';
-  return `<li class="step${done[i]?' done':''}" aria-current="${i===cur}"><div class="hd"><button data-s="${i}" aria-expanded="${i===cur}"><span class="n">${i+1}</span><span><b>${st.t}</b>${n?` <span class="mut small">· ${n} ${n===1?'pieza':'piezas'}</span>`:''}</span></button><label><input type="checkbox" id="paso${i}" data-d="${i}" ${done[i]?'checked':''}>hecho</label></div>${i===cur?`<div class="bd">${st.b}</div>`:''}</li>`}).join('');
- const rc=$('#rcol');if(rc)rc.innerHTML=Object.entries(RC).map(([v,c])=>`<span>${v}<span class="bands">${c.map(x=>`<i style="background:${x}"></i>`).join('')}<i style="background:#c9a227"></i></span></span>`).join('');
-}
-$('#steps').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;cur=+b.dataset.s;sel=null;drawSteps();drawMap();info()});
-$('#steps').addEventListener('change',e=>{const c=e.target.closest('input[data-d]');if(!c)return;done[c.dataset.d]=c.checked;try{localStorage.setItem('fenixobd-pasos',JSON.stringify(done))}catch(x){}
- if(c.checked&&+c.dataset.d===cur&&cur<STEPS.length-1)cur++;drawSteps();drawMap();info()});
+ {t:'Lo que vas a armar',show:[],focus:[],
+  m:'Esta es la placa vacía, vista de arriba. Adelante (izquierda) están los ocho puntos donde se sueldan los cables que van a la ficha del auto. En el medio van las piezas, y arriba de todo se enchufa el ESP32. Cada lugar tiene impreso <b>el valor de la pieza que lleva</b>: no hay que mirar ningún plano.',
+  why:'Se suelda de lo más bajo a lo más alto: primero resistencias y diodos, que van acostados; al final los zócalos y el regulador. Así la placa apoya plana en la mesa mientras soldás.'},
+ {t:'Seis resistencias de 4,7 kΩ',show:C(R47),focus:C(R47),
+  m:'Las de bandas <b>amarillo, violeta, rojo</b>. Doblá las patas a 90°, pasalas por los agujeros donde dice <b>4k7</b>, apoyá la resistencia contra la placa, soldá del otro lado y cortá lo que sobra.',
+  why:'Las resistencias no tienen sentido: van para cualquier lado. Son todas las «pull-up» (mantienen una línea en alto) y las que limitan la corriente hacia los transistores.'},
+ {t:'El resto de las resistencias chicas',show:C(['R1','R2','R8','R7','R12','R22']),focus:C(['R1','R2','R8','R7','R12','R22']),
+  m:'<ul><li><b>10k</b>: marrón, negro, naranja (1)</li><li><b>100k</b>: marrón, negro, amarillo (1)</li><li><b>33k</b>: naranja, naranja, naranja (1)</li><li><b>47k</b>: amarillo, violeta, naranja (2)</li><li><b>330</b>: naranja, naranja, marrón (1)</li></ul>',
+  why:'Ojo con las que se parecen: 10k y 100k se diferencian solo en la tercera banda (naranja o amarilla), y 4k7 y 47k también (roja o naranja). Si dudás, medilas con el tester antes de soldar.'},
+ {t:'Dos resistencias de 510 Ω (las gordas)',show:C(['R5','R13']),focus:C(['R5','R13']),
+  m:'Son de <b>½ W</b>, más grandes que las otras: verde, marrón, marrón. Van en los dos lugares largos que dicen <b>510</b>.',
+  why:'Son las que levantan a 12 V las líneas K y L. Son de ½ W porque cuando la línea está en cero disipan casi 0,3 W y una chica se recalentaría.'},
+ {t:'Dos diodos 1N4148',show:C(['D4','D5']),focus:C(['D4','D5']),
+  m:'Los de <b>vidrio naranja</b>. Van donde dice <b>4148</b>. Tienen una <b>banda negra</b> en una punta: esa punta va del lado donde la placa tiene dibujada la banda (la isla cuadrada).',
+  why:'Un diodo deja pasar corriente en un solo sentido. Estos recortan los picos negativos para que no lleguen a los transistores. Puesto al revés, la señal no llega: es el error más común.'},
+ {t:'Dos diodos 1N5819 y el supresor P6KE',show:C(['D1','D3','D2']),focus:C(['D1','D3','D2']),
+  m:'Los tres son negros con una <b>banda plateada</b>. El más gordo es el <b>P6KE24A</b> y va en el lugar más grande. Los dos <b>5819</b> van al lado. En los tres, la banda queda hacia el borde de arriba de la placa, como en el dibujo.',
+  why:'Un 5819 protege si la placa se conecta al revés; el otro impide que el USB alimente al regulador cuando conectás el ESP32 a la computadora. El P6KE absorbe los picos de tensión del auto.'},
+ {t:'Los dos cerámicos y el fusible',show:C(['C5','C2','F1']),focus:C(['C5','C2','F1']),
+  m:'<ul><li>Lenteja con el número <b>221</b> → donde dice <b>220p</b>.</li><li>Lenteja con el número <b>104</b> → donde dice <b>100n</b>.</li><li>El disco amarillo (fusible rearmable) → donde dice <b>PTC</b>.</li></ul>Ninguno tiene polaridad.',
+  why:'El fusible rearmable corta si algo se pone en corto y se rearma solo al enfriarse: protege el cableado del auto. Empujá el de 220p bien abajo, porque queda debajo del ESP32.'},
+ {t:'Cuatro transistores',show:C(['Q1','Q3','Q2','Q4']),focus:C(['Q1','Q3','Q2','Q4']),
+  m:'Dos <b>BC547</b> y dos <b>BC337</b>: son iguales por fuera, leé las letras con buena luz y poné cada uno donde dice su nombre. La <b>cara plana</b> mira hacia el fondo de la placa, igual que la media luna dibujada.',
+  why:'Cada BC547 baja una señal de 12 V a los 3,3 V que tolera el ESP32. Los BC337 son los que transmiten por las líneas K y L. Dejalos bajos: del lomo a la placa no más de 9 mm, porque arriba va el ESP32.'},
+ {t:'Dos capacitores electrolíticos',show:C(['C1','C3']),focus:C(['C1','C3']),
+  m:'El más grande (<b>47 µF</b>) va donde dice <b>47u</b>; el otro (<b>22 µF</b>) donde dice <b>22u</b>. Tienen polaridad: la <b>pata larga</b> va en la isla cuadrada marcada con <b>+</b>. La raya del costado del capacitor queda del lado pintado de blanco.',
+  why:'Guardan energía y alisan la tensión antes y después del regulador. Al revés se hinchan y pueden reventar: revisalos dos veces antes de soldar.'},
+ {t:'El LED',show:['c_LED1'],focus:['c_LED1'],
+  m:'Va donde dice <b>LED</b>. La <b>pata corta</b> (del lado chato del LED) va en la isla cuadrada, la que está del lado del regulador; la pata larga en la redonda.',
+  why:'Es la luz de estado: un destello cada dos segundos es «prendido, esperando datos»; fijo es «leyendo la ECU». Está adelante, fuera de la sombra del ESP32, para que se vea desde arriba.'},
+ {t:'Las tiras de pines de los puentes',show:['c_JP1','c_JP2','jmpK','jmpL'],focus:['c_JP1','c_JP2'],
+  m:'Cortá de la tira macho <b>tres tramos de 3 pines</b>. Dos van juntos en el lugar de la izquierda, el de <b>K11, K1, K7</b>; el otro en el de la derecha, el de <b>L10, L8</b>. Los puentes azules se calzan después, a presión.',
+  why:'Con un puente elegís a qué pin de la ficha va la línea K y con otro la línea L, según el auto. <b>Para el Clio Williams no hace falta ninguno</b>: podés dejarlos sin poner. En el dibujo están en K11 y L10, la posición para Fenix 5 y Marelli.'},
+ {t:'Los zócalos del ESP32',show:['c_U2','c_U3'],focus:['c_U2','c_U3'],
+  m:'Cortá dos tramos de <b>22 pines</b> de tira hembra. El truco para que queden derechos: <b>enchufalos primero en los pines del ESP32</b>, presentá todo sobre la placa, y soldá las tiras con el ESP32 puesto. La de arriba va siempre en la fila de arriba. La de abajo cae sola en la fila que corresponde a tu ESP32: hay dos porque vienen en dos anchos.',
+  why:'Con zócalos el ESP32 se puede sacar para grabarlo por USB o cambiarlo. Soldá primero un pin de cada punta, mirá que la tira esté bien apoyada y recién ahí el resto. La fila que no uses queda vacía.'},
+ {t:'El regulador de 5 V',show:['c_U1'],focus:['c_U1'],
+  m:'Va en los tres agujeros <b>IN, G, OUT</b>. Si es un regulador conmutado tipo 7805 (opción A) o un 7805 común (opción C), entra directo: la cara con las letras mira hacia los capacitores. Si es un mini módulo (opción B), se une con tres cablecitos cortos: su entrada a IN, su masa a G y su salida a OUT.',
+  why:'Baja los 12 V del auto a los 5 V que necesita el ESP32. Si usás un mini módulo con tornillito, <b>regulalo a 5,0 V con el tester antes de conectarlo</b>: mal regulado quema el ESP32.'},
+ {t:'Los tres cables que siempre van',show:['w2b','w2','w6','w9'],focus:['w6','w2','w9','pin2','pin6','pin9'],
+  m:'<ul><li><b>Negro</b>: del punto <b>2</b> de la placa al <b>pin 2</b> de la ficha (masa).</li><li><b>Rojo</b>: del punto <b>6</b> al <b>pin 6</b> (+12 V).</li><li><b>Amarillo</b>: del punto <b>9</b> al <b>pin 9</b> (datos).</li></ul>Pelá 3 mm, pasá el cable por el agujero y soldalo. Con estos tres ya funciona en el Clio Williams.',
+  why:'El dibujo muestra la ficha de frente, como se ve en el auto. Antes de enchufar nada, confirmá con el tester: entre pin 6 y pin 2 tiene que haber unos 12 V.'},
+ {t:'Los cables para otros autos (opcional)',show:['w1','w7','w8','w10','w11'],focus:['w1','w7','w8','w10','w11'],
+  m:'Si la querés usar en otros Renault con esta ficha, sumá los cables de los puntos <b>1, 7, 8, 10 y 11</b> a los pines del mismo número. Si es solo para el Williams, salteá este paso.',
+  why:'Por estos pines van las líneas K y L de las inyecciones más nuevas, la caja automática, el ABS y el airbag. La placa ya trae toda esa electrónica; el programa para hablar por K y L llega con una actualización.'},
+ {t:'Probar con el tester, todavía sin el ESP32',show:['tester'],focus:['tester'],
+  m:'Alimentá la placa con 12 V (punto 6 al positivo, punto 2 al negativo; puede ser la ficha del auto). Con el tester en volts de continua, puntas en los agujeros <b>5V</b> y <b>G</b> del zócalo de arriba: tiene que marcar <b>entre 4,6 y 5 V</b>.',
+  why:'Marca un poco menos de 5 porque pasa por un diodo; está bien así. Si marca 0: revisá el sentido de los diodos y del regulador. Si marca más de 5,2 V: <b>no enchufes el ESP32</b> y revisá el regulador.'},
+ {t:'Grabar el programa en el ESP32',show:[],focus:[],
+  m:'Con el ESP32 <b>suelto</b>, conectalo por USB a una computadora. En Chrome abrí <code>espressif.github.io/esptool-js</code>, tocá Connect, elegí el puerto, poné la dirección <code>0x0</code>, elegí el archivo <code>fenixobd_esp32s3_merged.bin</code> y tocá Program.',
+  why:'Se hace una sola vez. Una vez enchufado en la placa, el USB queda del lado de los cables: las actualizaciones siguientes se hacen por WiFi desde el tablero. Si no aparece el puerto, probá el otro USB o mantené apretado BOOT mientras lo conectás.'},
+ {t:'Enchufar el ESP32',show:['esp'],focus:['esp'],
+  m:'Sin alimentación, enchufalo en los zócalos con los <b>dos USB hacia adelante</b> (lado de los cables) y la <b>antena hacia el fondo</b>, como dice la placa. Mirá de costado que los 44 pines hayan entrado, sin correrse un lugar.',
+  why:'Al revés o corrido un agujero, los 5 V terminan en un pin que no los aguanta y el ESP32 se quema. Las marcas 5V, G y 3V3 de la placa tienen que coincidir con las del ESP32.'},
+ {t:'Probar en el auto',show:['wifi'],focus:['c_LED1','esp'],
+  m:'Enchufá la ficha. El LED hace <b>un destello cada 2 segundos</b>. Poné contacto: cuando la ECU empieza a transmitir, el LED queda <b>fijo</b>. En el celular: WiFi <b>FENIXOBD</b>, clave <b>williams2000</b>, y en Chrome abrís <b>192.168.4.1</b>.',
+  why:'El tablero es una página que vive dentro del ESP32: no hay que instalar nada ni tener internet. Desde ahí se graban recorridos, se ponen marcas y se actualiza el programa.'},
+];
 
-const GCOL={renix:'#e3b64c',k:'#7ea2ff',l:'#7ea2ff',fuente:'#ff6b6b',medir:'#3fd88a',taco:'#c08cff',panel:'#ffd27a',mcu:'#ffffff',ficha:'#ffffff',mec:'#999'};
-function drawMap(){
- if(!P)return;const svg=$('#map'),bot=view==='bot',W=P.w,H=P.h;
- let o=`<g transform="${bot?`translate(${W},0) scale(-1,1)`:''}">`;
- o+=`<rect x="0" y="0" width="${W}" height="${H}" rx="3" fill="${bot?'#174a2f':'#1b5e3a'}"/>`;
- if(trk||bot){for(const t of P.tracks){const mine=(t.l==='F')!==bot;o+=`<line x1="${t.a[0]}" y1="${t.a[1]}" x2="${t.b[0]}" y2="${t.b[1]}" stroke="${mine?'#4fbf7f':'#2f8a58'}" stroke-opacity="${mine?.95:.35}" stroke-width="${t.w}" stroke-linecap="round"/>`}
-  for(const v of P.vias)o+=`<circle cx="${v.p[0]}" cy="${v.p[1]}" r="${v.d/2}" fill="#d9c27a"/>`}
- const st=STEPS[cur];
- for(const f of P.fps){
-  const on=st.refs.test(f.ref),isSel=sel===f.ref,[x,y,w,h]=f.bb;
-  const dim=!on&&!isSel;
-  o+=`<g class="fp" data-r="${esc(f.ref)}" opacity="${bot?1:dim?.45:1}">`;
-  if(!bot&&f.g!=='mec')o+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx=".6" fill="${on||isSel?'rgba(227,182,76,.28)':'rgba(0,0,0,.18)'}" stroke="${isSel?'#fff':on?'#e3b64c':'rgba(255,255,255,.35)'}" stroke-width="${isSel||on?.35:.15}"/>`;
-  for(const p of f.pads){
-   if(f.g==='mec'){o+=`<circle cx="${p.p[0]}" cy="${p.p[1]}" r="2.3" fill="#0b1220" stroke="#d9c27a" stroke-width=".4"/>`;continue}
-   const r=p.sh==='r';const sx=Math.max(p.sx,1.2),sy=Math.max(p.sy,1.2);
-   o+=r?`<rect x="${p.p[0]-sx/2}" y="${p.p[1]-sy/2}" width="${sx}" height="${sy}" fill="#e6cf86"/>`:`<ellipse cx="${p.p[0]}" cy="${p.p[1]}" rx="${sx/2}" ry="${sy/2}" fill="#e6cf86"/>`;
-   o+=`<circle cx="${p.p[0]}" cy="${p.p[1]}" r="${Math.max(p.drill/2,.3)}" fill="#0b1220"/>`}
-  o+=`</g>`}
- o+=`</g>`;
- // etiquetas, sin espejar el texto
- for(const f of P.fps){if(f.g==='mec')continue;const on=st.refs.test(f.ref)||sel===f.ref;if(bot&&!on)continue;
-  const cx=f.bb[0]+f.bb[2]/2,cy=f.bb[1]+f.bb[3]/2,X=bot?W-cx:cx;
-  const lab=f.ref.startsWith('U')?(f.ref==='U2'?'XIAO':''):f.ref;if(!lab)continue;
-  o+=`<text x="${X}" y="${cy+.55}" text-anchor="middle" font-size="${on?1.55:1.2}" font-weight="${on?700:500}" fill="${on?'#fff':'rgba(255,255,255,.75)'}" pointer-events="none" style="paint-order:stroke" stroke="rgba(0,0,0,.55)" stroke-width=".35">${esc(lab)}</text>`}
- if(!bot)o+=`<text x="${W-1}" y="${H/2+.5}" text-anchor="end" font-size="1.4" fill="#fff" pointer-events="none">USB →</text>`;
- o+=`<text x="${W/2}" y="${H+1.6}" text-anchor="middle" font-size="1.5" fill="currentColor" style="color:var(--mut)">${bot?'cara de abajo: se ve espejada, como al darla vuelta':'66 × 46 mm · cara de los componentes'}</text>`;
- svg.innerHTML=o;
+let cur=0;
+function show(id,on){const e=document.getElementById(id);if(!e)return;e.classList.toggle('hid',!on);e.classList.toggle('vis',on);
+  if(on&&e.classList.contains('wire')&&!e.dataset.drawn){e.classList.add('draw');e.dataset.drawn=1;}
+  if(!on){e.classList.remove('draw');delete e.dataset.drawn;}}
+function render(scroll){
+  $$('.glow').forEach(e=>e.classList.remove('glow'));
+  const shown=new Set();STEPS.slice(0,cur+1).forEach(s=>s.show.forEach(id=>shown.add(id)));
+  // el tester solo se ve en su paso; los puentes se ven con sus tiras
+  if(STEPS[cur].show.indexOf('tester')<0)shown.delete('tester');
+  const all=new Set();STEPS.forEach(s=>s.show.forEach(id=>all.add(id)));
+  all.forEach(id=>show(id,shown.has(id)));
+  const s=STEPS[cur];
+  s.focus.forEach(id=>{const e=document.getElementById(id);if(e)e.classList.add('glow');});
+  const last=cur===STEPS.length-1;
+  $('#stepBox').innerHTML=`<h2><span>${cur+1}</span>${s.t}</h2>${s.m.startsWith('<ul')?s.m:'<p>'+s.m+'</p>'}<p class="why">${s.why}</p>`+
+    (cur===0?'<div class="tip">Esta placa todavía no se fabricó ni se probó. El diseño pasó el control de errores, pero la primera tanda es de prueba: armá una, probala, y recién después el resto.</div>':'')+
+    (last?'<div class="tip">Si el LED sigue destellando con el contacto puesto: en el tablero, Config → «Invertir la polaridad de la señal». Si sigue igual, revisá con el tester el cable amarillo (pin 9) y la masa.</div>':'');
+  $('#bar').style.width=((cur+1)/STEPS.length*100)+'%';
+  $('#prev').disabled=cur===0;$('#next').disabled=last;
+  const l=$('#ledBody');if(l)l.classList.toggle('on',last);
+  const el=$('#espLed');if(el)el.classList.toggle('on',last);
+  $('#infoBox').classList.remove('on');
+  // en celular el dibujo es mas ancho que la pantalla: lo centro en la pieza del paso
+  const stage=$('.stage'),f=s.focus.length?document.getElementById(s.focus[0]):null;
+  if(scroll!==false&&stage.scrollWidth>stage.clientWidth+4){
+    let left=0;
+    if(f){const r=f.getBoundingClientRect(),sr=stage.getBoundingClientRect();left=stage.scrollLeft+r.left-sr.left+r.width/2-stage.clientWidth/2;}
+    try{stage.scrollTo({left:Math.max(0,left),behavior:'smooth'});}catch(e){stage.scrollLeft=Math.max(0,left);}
+  }
 }
-function info(){
- const el=$('#info');if(!P)return;
- if(!sel){const f=P.fps.filter(f=>STEPS[cur].refs.test(f.ref)).sort((a,b)=>a.ref.localeCompare(b.ref,'es',{numeric:true}));el.innerHTML=`<b>Paso ${cur+1}: ${STEPS[cur].t}</b><br><span class="mut">${f.map(x=>esc(x.ref)+(x.val&&!/^pin|XIAO/.test(x.val)?' '+esc(x.val):'')).join(' · ')}</span>`;return}
- const f=P.fps.find(x=>x.ref===sel);const i=stepOf(sel);
- el.innerHTML=`<b>${esc(f.ref)} · ${esc(f.val)}</b><br>${esc(f.desc||'Agujero de fijación de la caja')}${i>=0?`<br><span class="mut">Se suelda en el paso ${i+1}: ${STEPS[i].t}</span>`:''}`;
-}
-$('#map').addEventListener('click',e=>{const g=e.target.closest('.fp');sel=g?g.dataset.r:null;const i=sel?stepOf(sel):-1;if(i>=0&&i!==cur){cur=i;drawSteps()}drawMap();info()});
-const setV=v=>{view=v;$('#vTop').setAttribute('aria-pressed',v==='top');$('#vBot').setAttribute('aria-pressed',v==='bot');drawMap()};
-$('#vTop').onclick=()=>setV('top');$('#vBot').onclick=()=>setV('bot');
-$('#vTrk').onclick=()=>{trk=!trk;$('#vTrk').setAttribute('aria-pressed',trk);drawMap()};
-drawSteps();
-fetch('placa.json').then(r=>r.json()).then(d=>{P=d;drawSteps();drawMap();info()}).catch(()=>{$('#info').textContent='No se pudo cargar el mapa de la placa.'});
+const go=n=>{cur=Math.max(0,Math.min(STEPS.length-1,n));render();};
+$('#prev').onclick=()=>go(cur-1);
+$('#next').onclick=()=>go(cur+1);
+$('#all').onclick=()=>go(STEPS.length-1);
+$('#zoom').onclick=()=>{$('.stage').classList.toggle('zoom');render();};
+document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea,select'))return;if(e.key==='ArrowRight')go(cur+1);else if(e.key==='ArrowLeft')go(cur-1);});
 
-/* ---------- compras ---------- */
-fetch('bom.json').then(r=>r.json()).then(d=>{
- $('#bomT tbody').innerHTML=d.rows.map(r=>`<tr><td class="num"><b>${esc(r.cant)}</b></td><td>${esc(r.item)}</td><td>${esc(r.refs)}</td><td>${esc(r.donde)}</td><td>${esc(r.nota)}</td></tr>`).join('');
- $('#bomT').dataset.rows=JSON.stringify(d.rows);
- $('#bomTot').textContent=`≈ USD ${Math.round(d.total)} por equipo, sin envíos`;
-}).catch(()=>{$('#bomT tbody').innerHTML='<tr><td colspan="5">No se pudo cargar la lista.</td></tr>'});
-addEventListener('claude:export',e=>{try{const rows=JSON.parse($('#bomT').dataset.rows||'[]');e.detail.setRows('#bomT',rows.map(r=>({'Cant.':String(r.cant),'Componente':r.item,'En la placa':r.refs,'Dónde':r.donde,'Ojo con':r.nota})))}catch(x){}});
-}
+// ---- tocar piezas ----
+$('#svg').addEventListener('click',ev=>{
+  let el=ev.target;while(el&&el!==ev.currentTarget&&!(el.dataset&&el.dataset.info))el=el.parentNode;
+  if(!el||el===ev.currentTarget)return;
+  const i=INFO[el.dataset.info];if(!i)return;
+  $('#infoBox').innerHTML=`<button class="x" aria-label="cerrar">✕</button><h3>${i.t}</h3><p>${i.m}</p>`;$('#infoBox').classList.add('on');
+  $('#infoBox').querySelector('.x').onclick=()=>$('#infoBox').classList.remove('on');
+  $('#infoBox').scrollIntoView({behavior:'smooth',block:'nearest'});
+});
+
+// ---- las piezas, con dibujos ----
+const cnt={};Object.keys(PARTS).forEach(r=>{const v=PARTS[r].val;if(RCOL[v])cnt[v]=(cnt[v]||0)+1;});
+const PICS={
+ res:'<div class="rvs">'+['4,7k','10k','33k','47k','100k','330','510'].map(v=>`<div class="rv">${resSvg(v)}<span><b>${RNAME[v]}</b> × ${cnt[v]||0}<br><span class="mut">${colTxt(v)}</span></span></div>`).join('')+'</div>',
+ d4148:`<svg viewBox="0 0 220 60" aria-hidden="true"><line x1="10" y1="30" x2="210" y2="30" stroke="#aaa" stroke-width="4"/><rect x="70" y="18" width="80" height="24" rx="8" fill="#ff8c42" stroke="#b35a1a" stroke-width="2"/><rect x="80" y="18" width="10" height="24" fill="#111"/><text x="20" y="56" fill="#8b9bb0" font-size="11">banda = isla cuadrada</text></svg>`,
+ d5819:`<svg viewBox="0 0 220 60" aria-hidden="true"><line x1="10" y1="30" x2="210" y2="30" stroke="#aaa" stroke-width="5"/><rect x="60" y="14" width="100" height="32" rx="5" fill="#1b1d21" stroke="#5d6670" stroke-width="2"/><rect x="70" y="14" width="13" height="32" fill="#cfd6dc"/><text x="121" y="35" fill="#ddd" font-size="12" text-anchor="middle">1N5819</text></svg>`,
+ p6ke:`<svg viewBox="0 0 220 70" aria-hidden="true"><line x1="10" y1="35" x2="210" y2="35" stroke="#aaa" stroke-width="6"/><rect x="50" y="12" width="120" height="46" rx="6" fill="#1b1d21" stroke="#5d6670" stroke-width="2"/><rect x="62" y="12" width="15" height="46" fill="#cfd6dc"/><text x="124" y="40" fill="#ddd" font-size="13" text-anchor="middle">P6KE24A</text></svg>`,
+ q:`<svg viewBox="0 0 220 120" aria-hidden="true"><path d="M70 20 H150 V80 H70 Z" fill="#1a1a1a" stroke="#555" stroke-width="2"/><path d="M70 20 A40 40 0 0 1 150 20" fill="#2a2a2a" stroke="#555" stroke-width="2"/><text x="110" y="48" fill="#ddd" font-size="13" text-anchor="middle" font-weight="700">BC547</text><text x="110" y="66" fill="#8b9bb0" font-size="11" text-anchor="middle">o BC337</text><g stroke="#aaa" stroke-width="4"><line x1="85" y1="80" x2="85" y2="108"/><line x1="110" y1="80" x2="110" y2="108"/><line x1="135" y1="80" x2="135" y2="108"/></g><g fill="#ffd60a" font-size="13" font-weight="700" text-anchor="middle"><text x="85" y="119">C</text><text x="110" y="119">B</text><text x="135" y="119">E</text></g><text x="8" y="50" fill="#8b9bb0" font-size="11">cara</text><text x="8" y="64" fill="#8b9bb0" font-size="11">plana →</text></svg>`,
+ ce:`<svg viewBox="0 0 220 120" aria-hidden="true"><rect x="80" y="10" width="60" height="70" rx="6" fill="#1d2d52" stroke="#0e1830" stroke-width="2"/><rect x="122" y="10" width="18" height="70" rx="4" fill="#cfd6dc"/><text x="131" y="50" fill="#111" font-size="18" text-anchor="middle" font-weight="700">−</text><text x="101" y="50" fill="#e6edf3" font-size="12" text-anchor="middle">47µF</text><g stroke="#aaa" stroke-width="4"><line x1="98" y1="80" x2="98" y2="116"/><line x1="124" y1="80" x2="124" y2="104"/></g><text x="20" y="106" fill="#ffd60a" font-size="12" font-weight="700">larga = +</text></svg>`,
+ cc:`<svg viewBox="0 0 220 100" aria-hidden="true"><g stroke="#aaa" stroke-width="3"><line x1="58" y1="50" x2="58" y2="92"/><line x1="82" y1="50" x2="82" y2="92"/><line x1="140" y1="52" x2="140" y2="92"/><line x1="176" y1="52" x2="176" y2="92"/></g><ellipse cx="70" cy="36" rx="26" ry="22" fill="#c98a2b" stroke="#8a5a14" stroke-width="2"/><text x="70" y="41" fill="#111" font-size="14" text-anchor="middle" font-weight="700">104</text><ellipse cx="158" cy="34" rx="36" ry="26" fill="#e8b730" stroke="#9a7410" stroke-width="2"/><text x="158" y="39" fill="#111" font-size="13" text-anchor="middle" font-weight="700">PTC</text></svg>`,
+ reg:`<svg viewBox="0 0 220 120" aria-hidden="true"><rect x="60" y="8" width="100" height="72" rx="5" fill="#15181d" stroke="#6b7480" stroke-width="2"/><text x="110" y="40" fill="#e6edf3" font-size="14" text-anchor="middle" font-weight="700">K7805</text><text x="110" y="58" fill="#8b9bb0" font-size="11" text-anchor="middle">de frente</text><g stroke="#aaa" stroke-width="4"><line x1="85" y1="80" x2="85" y2="104"/><line x1="110" y1="80" x2="110" y2="104"/><line x1="135" y1="80" x2="135" y2="104"/></g><g fill="#ffd60a" font-size="12" font-weight="700" text-anchor="middle"><text x="82" y="117">IN</text><text x="110" y="117">G</text><text x="140" y="117">OUT</text></g></svg>`,
+ zoc:`<svg viewBox="0 0 220 70" aria-hidden="true"><rect x="14" y="22" width="192" height="26" rx="3" fill="#15181d" stroke="#555e69" stroke-width="2"/>${Array.from({length:11},(_,i)=>`<rect x="${22+i*17}" y="29" width="11" height="12" rx="1" fill="#05070a" stroke="#8a7332"/>`).join('')}</svg>`,
+ esp:`<svg viewBox="0 0 220 110" aria-hidden="true"><rect x="16" y="20" width="184" height="70" rx="6" fill="#12161c" stroke="#3b5068" stroke-width="2"/><rect x="128" y="30" width="60" height="50" rx="3" fill="#aab4bf"/><path d="M192 30v10h8v-10h8v50" fill="none" stroke="#d9b45b" stroke-width="3"/><rect x="8" y="30" width="24" height="18" rx="4" fill="#c3cbd4"/><rect x="8" y="62" width="24" height="18" rx="4" fill="#c3cbd4"/><g fill="#d9b45b">${Array.from({length:11},(_,i)=>`<circle cx="${40+i*13}" cy="25" r="2.6"/><circle cx="${40+i*13}" cy="85" r="2.6"/>`).join('')}</g><text x="22" y="14" fill="#8b9bb0" font-size="11">USB: adelante</text><text x="150" y="104" fill="#8b9bb0" font-size="11">antena: fondo</text></svg>`,
+ led:`<svg viewBox="0 0 220 110" aria-hidden="true"><path d="M80 60V34a30 30 0 0 1 60 0v26z" fill="#ff5a5a" stroke="#a11" stroke-width="2"/><rect x="74" y="60" width="72" height="8" rx="2" fill="#d94444"/><g stroke="#aaa" stroke-width="4"><line x1="96" y1="68" x2="96" y2="96"/><line x1="124" y1="68" x2="124" y2="108"/></g><text x="8" y="92" fill="#8b9bb0" font-size="11">corta = isla</text><text x="8" y="105" fill="#8b9bb0" font-size="11">cuadrada</text></svg>`,
+};
+const LEG=[
+ ['Resistencias',PICS.res,'Limitan la corriente. No tienen sentido de colocación. Se leen por las bandas de color, empezando por la punta contraria a la dorada.'],
+ ['Diodo 1N4148 × 2',PICS.d4148,'De vidrio naranja. Deja pasar corriente en un solo sentido. La banda negra marca el cátodo.'],
+ ['Diodo 1N5819 × 2',PICS.d5819,'Schottky negro con banda plateada. Uno protege contra conexión al revés; el otro separa el USB del regulador.'],
+ ['Supresor P6KE24A × 1',PICS.p6ke,'Parece un diodo gordo. Absorbe los picos de tensión del auto. Pedí la versión «A», no «CA».'],
+ ['Transistores × 4',PICS.q,'Dos BC547 y dos BC337. Llaves electrónicas de tres patas. Mirando la cara plana con las patas hacia abajo: C, B, E.'],
+ ['Electrolíticos × 2',PICS.ce,'47 µF 50 V y 22 µF 16 V. Tienen polaridad: la raya es el negativo y la pata larga el positivo.'],
+ ['Cerámicos y fusible',PICS.cc,'220 pF (dice 221), 100 nF (dice 104) y el fusible rearmable PTC de 0,5 A. Ninguno tiene polaridad.'],
+ ['Regulador de 5 V',PICS.reg,'Baja los 12 V del auto a 5 V. Mirándolo de frente con las patas hacia abajo: entrada, masa, salida.'],
+ ['LED de 3 mm',PICS.led,'La luz de estado. La pata corta y el lado chato son el negativo.'],
+ ['Tira hembra × 2',PICS.zoc,'Dos tramos de 22 pines: el zócalo donde se enchufa el ESP32. Se cortan de una tira de 40 (se pierde un pin en el corte).'],
+ ['ESP32-S3 de 44 pines',PICS.esp,'La placa con WiFi que hace todo el trabajo. Va enchufada, con los USB hacia adelante y la antena hacia el fondo.'],
+];
+$('#legend').innerHTML=LEG.map(([n,pic,txt],i)=>`<div class="card${i?'':' wide'}"><h3>${n}</h3>${pic}<p>${txt}</p></div>`).join('');
+
+// ---- copiar la lista ----
+$('#copy').onclick=()=>{const ok=()=>{$('#copyS').textContent='Lista copiada.';},no=()=>{$('#copyS').textContent='No se pudo copiar: seleccioná la tabla de abajo y copiala a mano.';};
+  try{navigator.clipboard.writeText('FENIXOBD v2 - lista de compras\n\n'+LISTA).then(ok,no);}catch(e){no();}};
+
+// ---- arranque (recuerda el paso si la pagina se recarga por una version nueva) ----
+const hot=window.claude&&window.claude.hot;
+const start=d=>{if(d&&Number.isInteger(d.cur))cur=Math.max(0,Math.min(STEPS.length-1,d.cur));render(false);};
+if(hot&&hot.snapshot)try{hot.snapshot(()=>({cur}));}catch(e){}
+if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data||{});
+})();
+
 </script>
 </body>
 </html>

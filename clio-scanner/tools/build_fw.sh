@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compila el firmware para las tres placas y deja los .bin en firmware/bin.
+# Compila el firmware para las dos placas y deja los .bin en firmware/bin.
 # Uso: tools/build_fw.sh   (necesita arduino-cli con el core esp32 instalado)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -15,7 +15,6 @@ build() {  # fqbn nombre [particiones]
   cp "$OUT/$2/clio_scanner.ino.merged.bin" "firmware/bin/fenixobd_$2_merged.bin"
   cp "$OUT/$2/clio_scanner.ino.bin" "firmware/bin/fenixobd_$2_app.bin"
 }
-build esp32:esp32:XIAO_ESP32S3 xiao firmware/particiones_xiao.csv "--build-property upload.maximum_size=2097152"
 build esp32:esp32:esp32s3 esp32s3
 build esp32:esp32:esp32 esp32
 ls -la firmware/bin

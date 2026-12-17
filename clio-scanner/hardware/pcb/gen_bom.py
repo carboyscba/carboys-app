@@ -1,11 +1,12 @@
-"""Lista de materiales (BOM) de FENIXOBD v1, generada desde circuito.py.
+"""Lista de compras de FENIXOBD v2 (placa portadora), generada desde circuito.py.
 
 Salidas:
-  ../BOM.md         lista para comprar, en castellano
-  fabricacion/bom.csv
-  ../bom.json       (la usa la guia de armado)
+  ../BOM.md               lista para llevar al local, en castellano
+  fabricacion/bom.csv     lo mismo para abrir en una planilla
+  ../guia/bom.json        (la usa la guia de armado)
 
-Los precios son aproximados (USD, fines de 2026) y solo orientativos.
+No lleva precios: cambian todas las semanas. La columna "como pedirlo" es lo
+que hay que decir en el mostrador.
 """
 import csv
 import json
@@ -16,88 +17,104 @@ import circuito as c
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-# valor -> (nombre de compra, donde, precio unitario aprox USD, nota)
-COMPRA = {
-    "4,7k": ("Resistencia 4,7 kΩ 1/4 W", "electrónica local / ML", 0.02, ""),
-    "10k": ("Resistencia 10 kΩ 1/4 W", "electrónica local / ML", 0.02, ""),
-    "100k": ("Resistencia 100 kΩ 1/4 W", "electrónica local / ML", 0.02, ""),
-    "47k": ("Resistencia 47 kΩ 1/4 W", "electrónica local / ML", 0.02, ""),
-    "33k": ("Resistencia 33 kΩ 1/4 W", "electrónica local / ML", 0.02, ""),
-    "22k": ("Resistencia 22 kΩ 1/4 W", "electrónica local / ML", 0.02, ""),
-    "330": ("Resistencia 330 Ω 1/4 W", "electrónica local / ML", 0.02, ""),
-    "510": ("Resistencia 510 Ω 1/2 W", "electrónica local / ML", 0.05, "1/2 W: con la línea en corto disipa ~0,3 W"),
-    "220pF": ("Capacitor cerámico 220 pF 50 V (código 221)", "electrónica local", 0.05, ""),
-    "10nF": ("Capacitor cerámico 10 nF 50 V (código 103)", "electrónica local", 0.05, ""),
-    "100nF": ("Capacitor cerámico 100 nF 50 V (código 104)", "electrónica local", 0.05, ""),
-    "47µF 50V": ("Electrolítico 47 µF 50 V, 6,3 mm de diámetro, paso 2,5 mm", "electrónica local", 0.15, "105 °C si se consigue"),
-    "22µF 16V": ("Electrolítico 22 µF 16 V (o 25 V), 5 mm, paso 2 mm", "electrónica local", 0.10, ""),
-    "1N4148": ("Diodo 1N4148", "electrónica local", 0.03, ""),
-    "1N5819": ("Diodo Schottky 1N5819 (1 A 40 V)", "electrónica local", 0.10, ""),
-    "P6KE24A": ("Supresor TVS P6KE24A (unidireccional, 600 W)", "electrónica local / ML / AliExpress", 0.30, "NO la versión CA (bidireccional)"),
-    "BC547": ("Transistor NPN BC547 (o BC548 / 2N3904)", "electrónica local", 0.05, ""),
-    "BC337": ("Transistor NPN BC337-40", "electrónica local", 0.06, ""),
-    "PTC 0,5 A": ("Fusible rearmable PTC 0,5 A, 30 V o más (MF-R050 / RXEF050 / 60V050)", "electrónica local / ML", 0.20, "≥ 30 V"),
-    "K7805-500R3": ("Regulador conmutado 7805: Mornsun K7805-500R3 o RECOM R-78HB5.0-0.5", "ML / AliExpress / Mouser", 3.50, "Entrada ≥ 36 V. NO usar un 7805 lineal común (calienta) ni módulos de 24 V máx."),
-    "verde": ("LED verde 3 mm difuso", "electrónica local", 0.05, ""),
-    "rojo": ("LED rojo 3 mm difuso", "electrónica local", 0.05, ""),
-    "MARCAR": ("Pulsador táctil 6×6 mm, 4 patas, 13 mm de alto", "electrónica local / ML", 0.10, "La altura importa: 13 mm"),
-    "K: 11/1/7": ("Tira de pines macho 2,54 mm (cortar 2×3) + 1 jumper", "electrónica local", 0.15, ""),
-}
+# valor en circuito.py -> (como pedirlo, nota, colores/marca para reconocerlo)
+COMPRA = OrderedDict([
+    ("4,7k", ("Resistencia 4,7 kΩ (4K7) 1/4 W", "", "amarillo · violeta · rojo · dorado")),
+    ("10k", ("Resistencia 10 kΩ 1/4 W", "", "marrón · negro · naranja · dorado")),
+    ("33k", ("Resistencia 33 kΩ 1/4 W", "", "naranja · naranja · naranja · dorado")),
+    ("47k", ("Resistencia 47 kΩ 1/4 W", "", "amarillo · violeta · naranja · dorado")),
+    ("100k", ("Resistencia 100 kΩ 1/4 W", "", "marrón · negro · amarillo · dorado")),
+    ("330", ("Resistencia 330 Ω 1/4 W", "", "naranja · naranja · marrón · dorado")),
+    ("510", ("Resistencia 510 Ω de 1/2 W", "Tiene que ser de 1/2 W (más gorda). Si no hay 510, sirve 560 Ω.",
+             "verde · marrón · marrón · dorado")),
+    ("220pF", ("Capacitor cerámico 220 pF", "", "lenteja con el número 221")),
+    ("100nF", ("Capacitor cerámico 100 nF 50 V", "", "lenteja con el número 104")),
+    ("47µF 50V", ("Capacitor electrolítico 47 µF × 50 V", "No más de 6,3 mm de diámetro. Si hay de 105 °C, mejor.",
+                  "cilindro, la raya marca el negativo")),
+    ("22µF 16V", ("Capacitor electrolítico 22 µF × 16 V o 25 V", "No más de 5 mm de diámetro.",
+                  "cilindro, la raya marca el negativo")),
+    ("1N4148", ("Diodo 1N4148", "", "vidrio naranja chiquito, banda negra")),
+    ("1N5819", ("Diodo Schottky 1N5819", "Si no hay, sirve 1N5817, 1N5818 o SB140.", "negro, banda plateada")),
+    ("P6KE24A", ("Supresor de picos (TVS) P6KE24A", "Que sea «A» sola (unidireccional), no «CA». Si no hay, sirve 1.5KE24A.",
+                 "negro, más gordo que un diodo común, banda plateada")),
+    ("BC547", ("Transistor BC547", "Sirven BC546, BC548, BC549 y BC550 (mismas patas). No el 2N3904: tiene las patas al revés.",
+               "media caña negra, 3 patas")),
+    ("BC337", ("Transistor BC337", "BC337-25 o BC337-40. Sirve BC338.", "media caña negra, 3 patas")),
+    ("PTC 0,5 A", ("Fusible rearmable (PTC, «polyswitch») de 0,5 A, 30 V o más",
+                   "Se piden como RXEF050, MF-R050 o «polyswitch 500 mA». Si no hay: 0,75 A.", "disco amarillo o naranja, 2 patas")),
+    ("REG 5V", ("Regulador de 12 V a 5 V — ver las tres opciones abajo", "", "")),
+    ("LED", ("LED de 3 mm, el color que quieras", "", "la pata larga es el positivo")),
+])
 
 EXTRA = [
-    ("XIAO", 1, "Seeed Studio XIAO ESP32-S3 (con antena U.FL y tiras de pines)", "Mouser / DigiKey / AliExpress (tienda Seeed) / ML", 7.50,
-     "La versión común, NO la «Sense» (cámara) ni la «Plus». Viene con la antena: no perderla."),
-    ("PCB", 1, "Placa FENIXOBD v1 (66 × 46 mm, 2 capas, 1,6 mm)", "JLCPCB / PCBWay / fabricante local", 1.00,
-     "Se piden mínimo 5 (≈ USD 2–5 más envío)."),
-    ("LAM", 8, "Terminales macho planos 2,8 mm (tipo faston/Junior Timer) para crimpar", "casa de repuestos eléctricos del auto / ML", 0.10,
-     "Para el enchufe impreso. Llevar 2 o 3 de más."),
-    ("CAB", 1, "Cable multifilar 0,35–0,5 mm² (≈ 1 m en total, varios colores)", "electrónica / casa de electricidad del automotor", 1.00,
-     "Rojo pin 6, negro pin 2, amarillo pin 9: ver guía."),
-    ("TERM", 1, "Termocontraíble 2–3 mm", "electrónica", 0.50, ""),
-    ("TOR", 3, "Tornillo M2 × 12 mm, cabeza de 4 mm o menos (autorroscante para plástico o común)", "bulonera / ML", 0.05,
-     "Entra por abajo, pasa la base y la placa y rosca en el poste de la tapa: cierra todo junto"),
-    ("GOM", 4, "Gomitas autoadhesivas 8 mm", "ferretería", 0.05, "Opcional"),
-    ("FIL", 1, "Filamento PETG o ASA (≈ 40 g)", "ML", 1.00, "PLA se deforma en un auto al sol"),
+    ("ESP32", 1, "Placa ESP32-S3 de 44 pines con USB-C, tipo «ESP32-S3-DevKitC-1» / «NodeMCU ESP32-S3», con los pines ya soldados",
+     "La que elegimos en MercadoLibre. Si se puede elegir memoria: N16R8 (16 MB) o N8R2. Dos puertos USB-C es lo normal.", ""),
+    ("ZOCALO", 2, "Tira de pines hembra de 2,54 mm, 1 × 40 (de las comunes, no torneadas)",
+     "Se cortan dos tramos de 22 pines (al cortar se pierde un pin). Son el zócalo donde se enchufa el ESP32.", ""),
+    ("PINES", 1, "Tira de pines macho de 2,54 mm, 1 × 40", "Se usan 9 pines: los puentes de las líneas K y L.", ""),
+    ("JUMPER", 2, "Puente (jumper) de 2,54 mm", "De los de las placas de PC. Llevar alguno de más.", ""),
+    ("PCB", 1, "Placa FENIXOBD v2 (82,5 × 32 mm, 2 capas, 1,6 mm)",
+     "Se manda a fabricar con el archivo fenixobd_v2_gerbers.zip. El mínimo suele ser 5 placas.", ""),
+    ("CABLE", 1, "Cable multifilar de 0,35 a 0,5 mm², 1 m (mejor 3 colores: rojo, negro y otro)",
+     "Del tipo que se usa en instalaciones de autos. Va de la placa a los pines de la ficha.", ""),
+    ("TERMO", 1, "Termocontraíble de 2 a 3 mm, 30 cm", "", ""),
+    ("ESTAÑO", 1, "Estaño de 0,7 a 1 mm con resina", "Si ya tenés, no hace falta.", ""),
+]
+
+REGULADOR = [
+    ("A — la mejor", "Regulador conmutado con patas de 7805: K7805-500R3 (Mornsun), R-78E5.0-0.5 (Recom) o cualquier «reemplazo de 7805 conmutado / DC-DC 7805» de 0,5 A o más",
+     "Entra directo en los tres agujeros, no calienta y aguanta los picos del auto. Es lo que conviene si se consigue."),
+    ("B — si no hay A", "Mini módulo reductor (step-down) MP1584EN, de los de 22 × 17 mm con tornillito de ajuste",
+     "Se regula a 5,0 V con el tester ANTES de conectarlo a la placa, y se une con tres cablecitos a los agujeros IN, G y OUT. No usar el «Mini360»: aguanta poca tensión."),
+    ("C — solo para probar", "Regulador lineal 7805 común (L7805CV, encapsulado TO-220)",
+     "Entra en los mismos agujeros y funciona, pero calienta mucho: sirve para probar en la mesa; para dejarlo en el auto necesita un disipador chico."),
 ]
 
 
 def grupos():
-    g = OrderedDict()
+    g = OrderedDict((k, []) for k in COMPRA)
     for p in c.PARTS:
-        v = p["val"]
-        if v not in COMPRA:
-            continue
-        g.setdefault(v, []).append(p["ref"])
+        if p["val"] in g:
+            g[p["val"]].append(p["ref"])
     return g
 
 
 def main():
     rows = []
     for v, refs in grupos().items():
-        nombre, donde, precio, nota = COMPRA[v]
-        rows.append(dict(cant=len(refs), item=nombre, refs=" ".join(refs), donde=donde, usd=precio, nota=nota, valor=v))
-    for code, n, nombre, donde, precio, nota in EXTRA:
-        rows.append(dict(cant=n, item=nombre, refs="", donde=donde, usd=precio, nota=nota, valor=code))
-    total = sum(r["cant"] * r["usd"] for r in rows)
+        nombre, nota, pista = COMPRA[v]
+        rows.append(dict(cant=len(refs), item=nombre, refs=" ".join(refs), nota=nota, pista=pista, valor=v))
+    for code, n, nombre, nota, pista in EXTRA:
+        rows.append(dict(cant=n, item=nombre, refs="", nota=nota, pista=pista, valor=code))
 
-    out_csv = os.path.join(HERE, "fabricacion", "bom.csv")
-    with open(out_csv, "w", newline="", encoding="utf-8") as f:
+    os.makedirs(os.path.join(HERE, "fabricacion"), exist_ok=True)
+    with open(os.path.join(HERE, "fabricacion", "bom.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["Cantidad", "Componente", "Referencias en la placa", "Dónde", "USD aprox c/u", "Nota"])
+        w.writerow(["Cantidad", "Cómo pedirlo", "Cómo reconocerlo", "Nota"])
         for r in rows:
-            w.writerow([r["cant"], r["item"], r["refs"], r["donde"], f'{r["usd"]:.2f}', r["nota"]])
+            w.writerow([r["cant"], r["item"], r["pista"], r["nota"]])
+        w.writerow([])
+        w.writerow(["", "Regulador: una de estas tres opciones", "", ""])
+        for k, que, nota in REGULADOR:
+            w.writerow([1, f"Opción {k}: {que}", "", nota])
 
-    md = ["# FENIXOBD v1 — Lista de materiales", "",
-          "Generada por `hardware/pcb/gen_bom.py` desde `circuito.py`. Precios aproximados en USD, solo orientativos.", "",
-          "| Cant. | Componente | En la placa | Dónde | Nota |", "|---:|---|---|---|---|"]
+    md = ["# FENIXOBD v2 — Lista de compras", "",
+          "Placa portadora para ficha de diagnóstico Renault de 12 vías (OBD1) con un ESP32-S3 de 44 pines enchufado arriba.",
+          "Generada por `hardware/pcb/gen_bom.py` desde `circuito.py`.", "",
+          "| Cant. | Cómo pedirlo | Cómo reconocerlo | Nota |", "|---:|---|---|---|"]
     for r in rows:
-        md.append(f'| {r["cant"]} | {r["item"]} | {r["refs"]} | {r["donde"]} | {r["nota"]} |')
-    md += ["", f"**Total aproximado por equipo: USD {total:.0f}** (sin envíos; la mitad es el XIAO y el regulador).", ""]
+        md.append(f'| {r["cant"]} | {r["item"]} | {r["pista"]} | {r["nota"]} |')
+    md += ["", "## El regulador: una de estas tres opciones", "", "| Opción | Qué pedir | Nota |", "|---|---|---|"]
+    for k, que, nota in REGULADOR:
+        md.append(f"| {k} | {que} | {nota} |")
+    n = sum(r["cant"] for r in rows if r["refs"])
+    md += ["", f"En la placa se sueldan {n} componentes, más las dos tiras del zócalo y los puentes.", ""]
     with open(os.path.join(HERE, "..", "BOM.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(md))
-    with open(os.path.join(HERE, "..", "bom.json"), "w", encoding="utf-8") as f:
-        json.dump(dict(rows=rows, total=round(total, 1)), f, ensure_ascii=False, indent=1)
-    print(f"{len(rows)} líneas, total ≈ USD {total:.1f}")
+    os.makedirs(os.path.join(HERE, "..", "guia"), exist_ok=True)
+    with open(os.path.join(HERE, "..", "guia", "bom.json"), "w", encoding="utf-8") as f:
+        json.dump(dict(rows=rows, regulador=[dict(k=k, que=q, nota=nt) for k, q, nt in REGULADOR]), f, ensure_ascii=False, indent=1)
+    print(f"{len(rows)} renglones, {n} componentes soldados")
 
 
 if __name__ == "__main__":

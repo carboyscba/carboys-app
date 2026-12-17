@@ -1,40 +1,44 @@
-# FENIXOBD v1 — Lista de materiales
+# FENIXOBD v2 — Lista de compras
 
-Generada por `hardware/pcb/gen_bom.py` desde `circuito.py`. Precios aproximados en USD, solo orientativos.
+Placa portadora para ficha de diagnóstico Renault de 12 vías (OBD1) con un ESP32-S3 de 44 pines enchufado arriba.
+Generada por `hardware/pcb/gen_bom.py` desde `circuito.py`.
 
-| Cant. | Componente | En la placa | Dónde | Nota |
-|---:|---|---|---|---|
-| 1 | Fusible rearmable PTC 0,5 A, 30 V o más (MF-R050 / RXEF050 / 60V050) | F1 | electrónica local / ML | ≥ 30 V |
-| 2 | Diodo Schottky 1N5819 (1 A 40 V) | D1 D3 | electrónica local |  |
-| 1 | Supresor TVS P6KE24A (unidireccional, 600 W) | D2 | electrónica local / ML / AliExpress | NO la versión CA (bidireccional) |
-| 1 | Electrolítico 47 µF 50 V, 6,3 mm de diámetro, paso 2,5 mm | C1 | electrónica local | 105 °C si se consigue |
-| 3 | Capacitor cerámico 100 nF 50 V (código 104) | C2 C7 C6 | electrónica local |  |
-| 1 | Regulador conmutado 7805: Mornsun K7805-500R3 o RECOM R-78HB5.0-0.5 | U1 | ML / AliExpress / Mouser | Entrada ≥ 36 V. NO usar un 7805 lineal común (calienta) ni módulos de 24 V máx. |
-| 1 | Electrolítico 22 µF 16 V (o 25 V), 5 mm, paso 2 mm | C3 | electrónica local |  |
-| 6 | Resistencia 4,7 kΩ 1/4 W | R4 R3 R6 R10 R11 R21 | electrónica local / ML |  |
-| 2 | Resistencia 10 kΩ 1/4 W | R1 R9 | electrónica local / ML |  |
-| 5 | Resistencia 100 kΩ 1/4 W | R2 R16 R14 R18 R19 | electrónica local / ML |  |
-| 1 | Capacitor cerámico 220 pF 50 V (código 221) | C5 | electrónica local |  |
-| 3 | Diodo 1N4148 | D4 D5 D6 | electrónica local |  |
-| 3 | Transistor NPN BC547 (o BC548 / 2N3904) | Q1 Q3 Q5 | electrónica local |  |
-| 1 | Tira de pines macho 2,54 mm (cortar 2×3) + 1 jumper | JP1 | electrónica local |  |
-| 2 | Resistencia 510 Ω 1/2 W | R5 R13 | electrónica local / ML | 1/2 W: con la línea en corto disipa ~0,3 W |
-| 2 | Transistor NPN BC337-40 | Q2 Q4 | electrónica local |  |
-| 3 | Resistencia 47 kΩ 1/4 W | R7 R12 R20 | electrónica local / ML |  |
-| 1 | Resistencia 33 kΩ 1/4 W | R8 | electrónica local / ML |  |
-| 2 | Resistencia 22 kΩ 1/4 W | R17 R15 | electrónica local / ML |  |
-| 1 | Capacitor cerámico 10 nF 50 V (código 103) | C8 | electrónica local |  |
-| 2 | Resistencia 330 Ω 1/4 W | R22 R23 | electrónica local / ML |  |
-| 1 | LED verde 3 mm difuso | LED1 | electrónica local |  |
-| 1 | LED rojo 3 mm difuso | LED2 | electrónica local |  |
-| 1 | Pulsador táctil 6×6 mm, 4 patas, 13 mm de alto | SW1 | electrónica local / ML | La altura importa: 13 mm |
-| 1 | Seeed Studio XIAO ESP32-S3 (con antena U.FL y tiras de pines) |  | Mouser / DigiKey / AliExpress (tienda Seeed) / ML | La versión común, NO la «Sense» (cámara) ni la «Plus». Viene con la antena: no perderla. |
-| 1 | Placa FENIXOBD v1 (66 × 46 mm, 2 capas, 1,6 mm) |  | JLCPCB / PCBWay / fabricante local | Se piden mínimo 5 (≈ USD 2–5 más envío). |
-| 8 | Terminales macho planos 2,8 mm (tipo faston/Junior Timer) para crimpar |  | casa de repuestos eléctricos del auto / ML | Para el enchufe impreso. Llevar 2 o 3 de más. |
-| 1 | Cable multifilar 0,35–0,5 mm² (≈ 1 m en total, varios colores) |  | electrónica / casa de electricidad del automotor | Rojo pin 6, negro pin 2, amarillo pin 9: ver guía. |
-| 1 | Termocontraíble 2–3 mm |  | electrónica |  |
-| 3 | Tornillo M2 × 12 mm, cabeza de 4 mm o menos (autorroscante para plástico o común) |  | bulonera / ML | Entra por abajo, pasa la base y la placa y rosca en el poste de la tapa: cierra todo junto |
-| 4 | Gomitas autoadhesivas 8 mm |  | ferretería | Opcional |
-| 1 | Filamento PETG o ASA (≈ 40 g) |  | ML | PLA se deforma en un auto al sol |
+| Cant. | Cómo pedirlo | Cómo reconocerlo | Nota |
+|---:|---|---|---|
+| 6 | Resistencia 4,7 kΩ (4K7) 1/4 W | amarillo · violeta · rojo · dorado |  |
+| 1 | Resistencia 10 kΩ 1/4 W | marrón · negro · naranja · dorado |  |
+| 1 | Resistencia 33 kΩ 1/4 W | naranja · naranja · naranja · dorado |  |
+| 2 | Resistencia 47 kΩ 1/4 W | amarillo · violeta · naranja · dorado |  |
+| 1 | Resistencia 100 kΩ 1/4 W | marrón · negro · amarillo · dorado |  |
+| 1 | Resistencia 330 Ω 1/4 W | naranja · naranja · marrón · dorado |  |
+| 2 | Resistencia 510 Ω de 1/2 W | verde · marrón · marrón · dorado | Tiene que ser de 1/2 W (más gorda). Si no hay 510, sirve 560 Ω. |
+| 1 | Capacitor cerámico 220 pF | lenteja con el número 221 |  |
+| 1 | Capacitor cerámico 100 nF 50 V | lenteja con el número 104 |  |
+| 1 | Capacitor electrolítico 47 µF × 50 V | cilindro, la raya marca el negativo | No más de 6,3 mm de diámetro. Si hay de 105 °C, mejor. |
+| 1 | Capacitor electrolítico 22 µF × 16 V o 25 V | cilindro, la raya marca el negativo | No más de 5 mm de diámetro. |
+| 2 | Diodo 1N4148 | vidrio naranja chiquito, banda negra |  |
+| 2 | Diodo Schottky 1N5819 | negro, banda plateada | Si no hay, sirve 1N5817, 1N5818 o SB140. |
+| 1 | Supresor de picos (TVS) P6KE24A | negro, más gordo que un diodo común, banda plateada | Que sea «A» sola (unidireccional), no «CA». Si no hay, sirve 1.5KE24A. |
+| 2 | Transistor BC547 | media caña negra, 3 patas | Sirven BC546, BC548, BC549 y BC550 (mismas patas). No el 2N3904: tiene las patas al revés. |
+| 2 | Transistor BC337 | media caña negra, 3 patas | BC337-25 o BC337-40. Sirve BC338. |
+| 1 | Fusible rearmable (PTC, «polyswitch») de 0,5 A, 30 V o más | disco amarillo o naranja, 2 patas | Se piden como RXEF050, MF-R050 o «polyswitch 500 mA». Si no hay: 0,75 A. |
+| 1 | Regulador de 12 V a 5 V — ver las tres opciones abajo |  |  |
+| 1 | LED de 3 mm, el color que quieras | la pata larga es el positivo |  |
+| 1 | Placa ESP32-S3 de 44 pines con USB-C, tipo «ESP32-S3-DevKitC-1» / «NodeMCU ESP32-S3», con los pines ya soldados |  | La que elegimos en MercadoLibre. Si se puede elegir memoria: N16R8 (16 MB) o N8R2. Dos puertos USB-C es lo normal. |
+| 2 | Tira de pines hembra de 2,54 mm, 1 × 40 (de las comunes, no torneadas) |  | Se cortan dos tramos de 22 pines (al cortar se pierde un pin). Son el zócalo donde se enchufa el ESP32. |
+| 1 | Tira de pines macho de 2,54 mm, 1 × 40 |  | Se usan 9 pines: los puentes de las líneas K y L. |
+| 2 | Puente (jumper) de 2,54 mm |  | De los de las placas de PC. Llevar alguno de más. |
+| 1 | Placa FENIXOBD v2 (82,5 × 32 mm, 2 capas, 1,6 mm) |  | Se manda a fabricar con el archivo fenixobd_v2_gerbers.zip. El mínimo suele ser 5 placas. |
+| 1 | Cable multifilar de 0,35 a 0,5 mm², 1 m (mejor 3 colores: rojo, negro y otro) |  | Del tipo que se usa en instalaciones de autos. Va de la placa a los pines de la ficha. |
+| 1 | Termocontraíble de 2 a 3 mm, 30 cm |  |  |
+| 1 | Estaño de 0,7 a 1 mm con resina |  | Si ya tenés, no hace falta. |
 
-**Total aproximado por equipo: USD 18** (sin envíos; la mitad es el XIAO y el regulador).
+## El regulador: una de estas tres opciones
+
+| Opción | Qué pedir | Nota |
+|---|---|---|
+| A — la mejor | Regulador conmutado con patas de 7805: K7805-500R3 (Mornsun), R-78E5.0-0.5 (Recom) o cualquier «reemplazo de 7805 conmutado / DC-DC 7805» de 0,5 A o más | Entra directo en los tres agujeros, no calienta y aguanta los picos del auto. Es lo que conviene si se consigue. |
+| B — si no hay A | Mini módulo reductor (step-down) MP1584EN, de los de 22 × 17 mm con tornillito de ajuste | Se regula a 5,0 V con el tester ANTES de conectarlo a la placa, y se une con tres cablecitos a los agujeros IN, G y OUT. No usar el «Mini360»: aguanta poca tensión. |
+| C — solo para probar | Regulador lineal 7805 común (L7805CV, encapsulado TO-220) | Entra en los mismos agujeros y funciona, pero calienta mucho: sirve para probar en la mesa; para dejarlo en el auto necesita un disipador chico. |
+
+En la placa se sueldan 30 componentes, más las dos tiras del zócalo y los puentes.

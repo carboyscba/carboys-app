@@ -16,14 +16,19 @@
  *      borra la grabacion mas vieja que no este protegida. Marcas (/mark) en
  *      la columna "evento". Actualizacion de firmware por WiFi (/update).
  *
- * Placas: "ESP32 Dev Module" (ESP32 clasico, WROOM) y "ESP32S3 Dev Module"
- * (ESP32-S3 DevKitC). El mismo codigo compila para las dos.
+ * Placas: "ESP32S3 Dev Module" (ESP32-S3 de 44 pines, suelto o enchufado en
+ * la placa portadora FENIXOBD v2: ver hardware/) y "ESP32 Dev Module" (ESP32
+ * clasico, WROOM). El mismo codigo compila para las dos.
  *
- * Pines por defecto:
- *   GPIO16        <- salida del adaptador de nivel (señal de la ECU)
+ * Pines:
+ *   GPIO16        <- señal de la ECU ya bajada a 3,3 V (pin 9 de la ficha)
  *   GPIO4         <- sonda del cuentavueltas (opcional; sin sonda no molesta)
- *   LED           -> ESP32 clasico: LED azul en GPIO2. ESP32-S3: LED RGB de
- *                    la placa (GPIO48). Titila sin señal, fijo con sincronismo.
+ *   Solo ESP32-S3:
+ *   GPIO14        -> LED de estado de la placa portadora
+ *   GPIO17/18/15  -> linea K (TX, RX) y linea L (TX): reservadas, en reposo
+ *   LED           -> ESP32 clasico: LED azul en GPIO2. ESP32-S3: ademas del
+ *                    GPIO14, el LED RGB de la placa (GPIO48) si lo tiene.
+ *                    Destello sin señal, fijo con sincronismo.
  */
 
 #include <DNSServer.h>
@@ -42,24 +47,20 @@
 #include "index_html.h"
 
 // ---------------------------------------------------------------- config ----
-#define FW_VERSION "0.6.0"
-// Placa: la propia FENIXOBD v1 (Seeed XIAO ESP32-S3) o una placa de desarrollo
-// con el circuito armado aparte (ESP32-S3 DevKitC / ESP32 clasico).
-#if defined(ARDUINO_XIAO_ESP32S3)
-#define BOARD_NAME "FENIXOBD v1"
+#define FW_VERSION "0.7.0"
+// Placas:
+//  - ESP32-S3 de 44 pines (tipo DevKitC-1), suelto o enchufado en la placa
+//    portadora FENIXOBD v2. Los pines son los mismos en los dos casos.
+//  - ESP32 clasico de desarrollo, con el circuito armado aparte.
+#if defined(CONFIG_IDF_TARGET_ESP32S3)
+#define BOARD_NAME "FENIXOBD v2"
 #define BOARD_FENIXOBD 1
-#define PIN_KLINE_RX 3     // D2  linea Renix / Fenix (pin 9 del conector)
-#define PIN_TACH_IN 4      // D3  sonda del cuentavueltas
-#define PIN_K_RX 5         // D4  linea K (reservado)
-#define PIN_K_TX 6         // D5  linea K (reservado)
-#define PIN_L_TX 7         // D8  linea L (reservado)
-#define PIN_LED_ECU 8      // D9  luz verde
-#define PIN_LED_REC 9      // D10 luz roja
-#define PIN_BTN 44         // D7  pulsador MARCAR (a masa)
-#define PIN_ADC_VBAT 1     // D0  bateria, divisor 100k/22k despues del diodo
-#define PIN_ADC_P8 2       // D1  pin 8 del conector, divisor 100k/22k
-#define ADC_FACTOR (122.0f / 22.0f)
-#define VBAT_DIODE 0.30f   // caida del 1N5819 de entrada
+#define PIN_KLINE_RX 16    // datos del pin 9 de la ficha (Renix / Siemens / Fenix)
+#define PIN_TACH_IN 4      // sonda del cuentavueltas (punto libre "4" de la placa)
+#define PIN_K_TX 17        // linea K, transmision (reservado: queda en reposo)
+#define PIN_K_RX 18        // linea K, recepcion (reservado)
+#define PIN_L_TX 15        // linea L (reservado: queda en reposo)
+#define PIN_LED_ECU 14     // LED de estado de la placa portadora
 #else
 #define BOARD_NAME "placa de desarrollo"
 #define PIN_KLINE_RX 16
@@ -308,70 +309,48 @@ static void rec_auto_tick() {
   else if (rec_on && rec_auto_started && last_len > 0 && (millis() - last_frame_ms) > 60000UL) rec_stop();
 }
 
-// LED de estado: en el ESP32-S3 DevKitC es un LED RGB direccionable (GPIO48);
-// en el ESP32 clasico es un LED comun en GPIO2.
+// LED de estado. En el ESP32-S3 hay dos: el LED comun de la placa portadora
+// (GPIO14) y el RGB que trae la placa del ESP32 (GPIO48 en la mayoria; en
+// algunas no esta conectado de fabrica). En el ESP32 clasico, el de GPIO2.
+static uint32_t mark_flash_ms = 0;
 static void led_set(bool on) {
 #if defined(BOARD_FENIXOBD)
   digitalWrite(PIN_LED_ECU, on ? HIGH : LOW);
-#elif defined(RGB_BUILTIN)
+#endif
+#if defined(RGB_BUILTIN)
   if (on) rgbLedWrite(RGB_BUILTIN, 0, 24, 0);   // verde fijo = sincronizado
   else rgbLedWrite(RGB_BUILTIN, 0, 0, 0);
-#else
+#elif defined(PIN_LED)
   digitalWrite(PIN_LED, on ? HIGH : LOW);
 #endif
 }
 static void led_blink(uint32_t now) {
 #if defined(BOARD_FENIXOBD)
   digitalWrite(PIN_LED_ECU, (now % 2000) < 80);   // destello corto cada 2 s = esperando a la ECU
-#elif defined(RGB_BUILTIN)
+#endif
+#if defined(RGB_BUILTIN)
   rgbLedWrite(RGB_BUILTIN, ((now / 250) % 2) ? 24 : 0, 0, ((now / 250) % 2) ? 0 : 12); // rojo/azul = sin señal
-#else
+#elif defined(PIN_LED)
   digitalWrite(PIN_LED, (now / 250) % 2);
 #endif
 }
 
 // --------------------------------------------- placa FENIXOBD: extras ----
-static float vin_v = 0, p8_v = 0;
-static uint32_t mark_flash_ms = 0;
+static float vin_v = 0, p8_v = 0;   // la v2 no mide tensiones: quedan en 0
 static void handle_mark_text(const char *t);
 #if defined(BOARD_FENIXOBD)
 static void board_init() {
   pinMode(PIN_LED_ECU, OUTPUT);
-  pinMode(PIN_LED_REC, OUTPUT);
-  pinMode(PIN_BTN, INPUT_PULLUP);
-  analogSetAttenuation(ADC_11db);
-  // la linea K y la L quedan en reposo (transistores apagados)
+  // la linea K y la L quedan en reposo (transistores apagados): asi la placa
+  // no molesta a la ECU aunque los puentes esten puestos
   pinMode(PIN_K_TX, OUTPUT); digitalWrite(PIN_K_TX, LOW);
   pinMode(PIN_L_TX, OUTPUT); digitalWrite(PIN_L_TX, LOW);
   pinMode(PIN_K_RX, INPUT);
 }
 static void board_tick(uint32_t now) {
-  // tensiones, promediadas
-  static uint32_t adc_mark = 0;
-  if (now - adc_mark >= 100) {
-    adc_mark = now;
-    float v = analogReadMilliVolts(PIN_ADC_VBAT) / 1000.0f * ADC_FACTOR;
-    float q = analogReadMilliVolts(PIN_ADC_P8) / 1000.0f * ADC_FACTOR;
-    if (v > 1.0f) v += VBAT_DIODE;
-    vin_v = vin_v == 0 ? v : vin_v * 0.8f + v * 0.2f;
-    p8_v = p8_v == 0 ? q : p8_v * 0.8f + q * 0.2f;
-  }
-  // pulsador: toque corto = marca, apretado 2 s = grabar / dejar de grabar
-  static bool prev = true;
-  static uint32_t down_ms = 0;
-  static bool long_done = false;
-  bool b = digitalRead(PIN_BTN);
-  if (prev && !b) { down_ms = now; long_done = false; }
-  if (!b && !long_done && now - down_ms > 2000) {
-    long_done = true;
-    if (rec_on) { rec_stop(); rec_user_stopped = true; } else rec_start(false);
-  }
-  if (!prev && b && !long_done && now - down_ms > 40) handle_mark_text("BOTON");
-  prev = b;
-  // luz roja: fija grabando, parpadeo rapido al marcar
-  bool red = rec_on;
-  if (now - mark_flash_ms < 600) red = ((now - mark_flash_ms) / 100) % 2 == 0;
-  digitalWrite(PIN_LED_REC, red ? HIGH : LOW);
+  // al marcar, el LED parpadea rapido un momento
+  if (mark_flash_ms && now - mark_flash_ms < 600) digitalWrite(PIN_LED_ECU, ((now - mark_flash_ms) / 100) % 2 == 0);
+  else if (mark_flash_ms) { mark_flash_ms = 0; if (synced_now()) digitalWrite(PIN_LED_ECU, HIGH); }
 }
 #else
 static void board_init() {}
@@ -601,9 +580,8 @@ void setup() {
   Serial.begin(USB_BAUD);
   delay(200);
   Serial.printf("\n[FENIXOBD] firmware %s, %s\n", FW_VERSION, BOARD_NAME);
-#if defined(BOARD_FENIXOBD)
   board_init();
-#elif !defined(RGB_BUILTIN)
+#if defined(PIN_LED)
   pinMode(PIN_LED, OUTPUT);
 #endif
 

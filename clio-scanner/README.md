@@ -196,3 +196,7 @@ Los umbrales se afinaron con los primeros logs reales (`logs/2026-12-10/`).
 - Etapa 2 (opcional): entradas analógicas directas al ESP32 para leer la
   sonda lambda y el TPS "a pelo" y compararlos con lo que dice la ECU, y
   medir el avance de encendido por hardware. Solo si hace falta.
+
+## Placa propia
+
+En `hardware/` está la placa portadora FENIXOBD v2 (un ESP32-S3 de 44 pines enchufado sobre una plaqueta con todo el circuito), su lista de compras y la guía de armado. Ver `hardware/README.md`.
