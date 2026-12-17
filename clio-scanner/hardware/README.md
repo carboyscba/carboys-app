@@ -17,7 +17,9 @@ Qué trae:
 | `pcb/gen_pcb.py` | Genera la placa KiCad (`place`, ruteo con Freerouting, `finish`) |
 | `pcb/fenixobd.kicad_pcb` | Placa terminada (KiCad 7) |
 | `pcb/fabricar.sh` → `pcb/fabricacion/fenixobd_v2_gerbers.zip` | Lo que se manda al fabricante de placas |
-| `pcb/gen_bom.py` → `BOM.md`, `pcb/fabricacion/bom.csv` | Lista de compras |
+| `pcb/gen_bom.py` → `BOM.md`, `pcb/fabricacion/bom.csv`, `lista_de_compras.html` | Lista de compras |
+| `pcb/lista_pdf.cjs` → `lista_de_compras.pdf` | La lista para imprimir o ver en el celular |
+| `pcb/img/placa_fenixobd_v2.png` | Dibujo de la placa: serigrafía y pistas de las dos caras |
 | `pcb/export_geo.py` → `guia/placa.json` | Geometría para la guía de armado |
 | `guia/build_guia.py` → `guia/index.html` | Guía interactiva de armado paso a paso |
 
