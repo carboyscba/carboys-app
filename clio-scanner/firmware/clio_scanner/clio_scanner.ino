@@ -42,10 +42,30 @@
 #include "index_html.h"
 
 // ---------------------------------------------------------------- config ----
-#define FW_VERSION "0.5.0"
+#define FW_VERSION "0.6.0"
+// Placa: la propia FENIXOBD v1 (Seeed XIAO ESP32-S3) o una placa de desarrollo
+// con el circuito armado aparte (ESP32-S3 DevKitC / ESP32 clasico).
+#if defined(ARDUINO_XIAO_ESP32S3)
+#define BOARD_NAME "FENIXOBD v1"
+#define BOARD_FENIXOBD 1
+#define PIN_KLINE_RX 3     // D2  linea Renix / Fenix (pin 9 del conector)
+#define PIN_TACH_IN 4      // D3  sonda del cuentavueltas
+#define PIN_K_RX 5         // D4  linea K (reservado)
+#define PIN_K_TX 6         // D5  linea K (reservado)
+#define PIN_L_TX 7         // D8  linea L (reservado)
+#define PIN_LED_ECU 8      // D9  luz verde
+#define PIN_LED_REC 9      // D10 luz roja
+#define PIN_BTN 44         // D7  pulsador MARCAR (a masa)
+#define PIN_ADC_VBAT 1     // D0  bateria, divisor 100k/22k despues del diodo
+#define PIN_ADC_P8 2       // D1  pin 8 del conector, divisor 100k/22k
+#define ADC_FACTOR (122.0f / 22.0f)
+#define VBAT_DIODE 0.30f   // caida del 1N5819 de entrada
+#else
+#define BOARD_NAME "placa de desarrollo"
 #define PIN_KLINE_RX 16
 #define PIN_LED 2
 #define PIN_TACH_IN 4
+#endif
 #define KLINE_BAUD 62500
 #define AP_SSID "FENIXOBD"
 #define AP_PASS "williams2000" // minimo 8 caracteres; cambiar si se quiere
@@ -280,16 +300,20 @@ static void rec_row() {
 }
 
 // Grabacion automatica: arranca cuando hay sincronismo, para a los 60 s sin señal.
+static bool rec_user_stopped = false;   // parada a mano: no rearrancar hasta perder la señal
 static void rec_auto_tick() {
+  if (!synced_now()) rec_user_stopped = false;
   if (!cfg_autorec) return;
-  if (!rec_on && synced_now()) rec_start(true);
+  if (!rec_on && synced_now() && !rec_user_stopped) rec_start(true);
   else if (rec_on && rec_auto_started && last_len > 0 && (millis() - last_frame_ms) > 60000UL) rec_stop();
 }
 
 // LED de estado: en el ESP32-S3 DevKitC es un LED RGB direccionable (GPIO48);
 // en el ESP32 clasico es un LED comun en GPIO2.
 static void led_set(bool on) {
-#ifdef RGB_BUILTIN
+#if defined(BOARD_FENIXOBD)
+  digitalWrite(PIN_LED_ECU, on ? HIGH : LOW);
+#elif defined(RGB_BUILTIN)
   if (on) rgbLedWrite(RGB_BUILTIN, 0, 24, 0);   // verde fijo = sincronizado
   else rgbLedWrite(RGB_BUILTIN, 0, 0, 0);
 #else
@@ -297,12 +321,62 @@ static void led_set(bool on) {
 #endif
 }
 static void led_blink(uint32_t now) {
-#ifdef RGB_BUILTIN
+#if defined(BOARD_FENIXOBD)
+  digitalWrite(PIN_LED_ECU, (now % 2000) < 80);   // destello corto cada 2 s = esperando a la ECU
+#elif defined(RGB_BUILTIN)
   rgbLedWrite(RGB_BUILTIN, ((now / 250) % 2) ? 24 : 0, 0, ((now / 250) % 2) ? 0 : 12); // rojo/azul = sin señal
 #else
   digitalWrite(PIN_LED, (now / 250) % 2);
 #endif
 }
+
+// --------------------------------------------- placa FENIXOBD: extras ----
+static float vin_v = 0, p8_v = 0;
+static uint32_t mark_flash_ms = 0;
+static void handle_mark_text(const char *t);
+#if defined(BOARD_FENIXOBD)
+static void board_init() {
+  pinMode(PIN_LED_ECU, OUTPUT);
+  pinMode(PIN_LED_REC, OUTPUT);
+  pinMode(PIN_BTN, INPUT_PULLUP);
+  analogSetAttenuation(ADC_11db);
+  // la linea K y la L quedan en reposo (transistores apagados)
+  pinMode(PIN_K_TX, OUTPUT); digitalWrite(PIN_K_TX, LOW);
+  pinMode(PIN_L_TX, OUTPUT); digitalWrite(PIN_L_TX, LOW);
+  pinMode(PIN_K_RX, INPUT);
+}
+static void board_tick(uint32_t now) {
+  // tensiones, promediadas
+  static uint32_t adc_mark = 0;
+  if (now - adc_mark >= 100) {
+    adc_mark = now;
+    float v = analogReadMilliVolts(PIN_ADC_VBAT) / 1000.0f * ADC_FACTOR;
+    float q = analogReadMilliVolts(PIN_ADC_P8) / 1000.0f * ADC_FACTOR;
+    if (v > 1.0f) v += VBAT_DIODE;
+    vin_v = vin_v == 0 ? v : vin_v * 0.8f + v * 0.2f;
+    p8_v = p8_v == 0 ? q : p8_v * 0.8f + q * 0.2f;
+  }
+  // pulsador: toque corto = marca, apretado 2 s = grabar / dejar de grabar
+  static bool prev = true;
+  static uint32_t down_ms = 0;
+  static bool long_done = false;
+  bool b = digitalRead(PIN_BTN);
+  if (prev && !b) { down_ms = now; long_done = false; }
+  if (!b && !long_done && now - down_ms > 2000) {
+    long_done = true;
+    if (rec_on) { rec_stop(); rec_user_stopped = true; } else rec_start(false);
+  }
+  if (!prev && b && !long_done && now - down_ms > 40) handle_mark_text("BOTON");
+  prev = b;
+  // luz roja: fija grabando, parpadeo rapido al marcar
+  bool red = rec_on;
+  if (now - mark_flash_ms < 600) red = ((now - mark_flash_ms) / 100) % 2 == 0;
+  digitalWrite(PIN_LED_REC, red ? HIGH : LOW);
+}
+#else
+static void board_init() {}
+static void board_tick(uint32_t) {}
+#endif
 
 // ------------------------------------------------------------- handlers ----
 static void handle_root() {
@@ -327,7 +401,7 @@ static void handle_data() {
       "\"f0\":%u,\"f1\":%u,\"f2\":%u,\"f3\":%u,\"f4\":%u,\"fug\":%u,\"t\":%lu,"
       "\"rec\":%d,\"recfile\":\"%s\",\"recrows\":%lu,\"free\":%lu,\"total\":%lu,"
       "\"ok\":%u,\"bad\":%u,\"rejected\":%lu,\"reflen\":%d,"
-      "\"tach\":%d,\"tach_e\":%lu,\"tach_i\":%lu,\"tppr\":%u,\"raw\":\"%s\"}",
+      "\"tach\":%d,\"tach_e\":%lu,\"tach_i\":%lu,\"tppr\":%u,\"vin\":%.2f,\"p8\":%.2f,\"raw\":\"%s\"}",
       synced_now() ? 1 : 0, fps, bps, sync_state.sync_errors, sync_state.frames, last_len, data.complete,
       data.program_vrsn, data.calib_vrsn, data.rpm, data.throttle_pct, data.advance_deg, data.map_mbar,
       data.injection_us / 1000.0f, data.lambda_mv, data.temp_water_c, data.temp_air_c, data.batt_v,
@@ -336,7 +410,7 @@ static void handle_data() {
       data.fault4, data.fault_fugitive, (unsigned long)millis(), rec_on ? 1 : 0, rec_on ? rec_name.c_str() : "",
       (unsigned long)rec_rows, (unsigned long)fs_free(), (unsigned long)(fs_ok ? LittleFS.totalBytes() : 0),
       ok_ps, bad_ps, (unsigned long)validator.rejected, validator.ref_len,
-      tach_rpm, (unsigned long)tach_edges_ps, (unsigned long)tach_ign_ps, (unsigned)cfg_tppr, raw);
+      tach_rpm, (unsigned long)tach_edges_ps, (unsigned long)tach_ign_ps, (unsigned)cfg_tppr, vin_v, p8_v, raw);
   (void)n;
   server.sendHeader("Cache-Control", "no-cache");
   server.sendHeader("Access-Control-Allow-Origin", "*");
@@ -363,11 +437,11 @@ static void handle_config() {
   char buf[420];
   snprintf(buf, sizeof(buf),
            "{\"invert\":%d,\"rawdump\":%d,\"autorec\":%d,\"hz\":%u,\"tppr\":%u,\"fw\":\"%s\",\"ip\":\"%s\",\"rxpin\":%d,\"baud\":%d,"
-           "\"chip\":\"%s\",\"flash\":%lu,\"fs\":%lu,\"app_max\":%lu,\"ssid\":\"%s\"}",
+           "\"chip\":\"%s\",\"flash\":%lu,\"fs\":%lu,\"app_max\":%lu,\"ssid\":\"%s\",\"board\":\"%s\"}",
            cfg_invert, cfg_rawdump, cfg_autorec, (unsigned)cfg_rec_hz, (unsigned)cfg_tppr, FW_VERSION,
            WiFi.softAPIP().toString().c_str(), PIN_KLINE_RX, KLINE_BAUD, ESP.getChipModel(),
            (unsigned long)flash_real_size(), (unsigned long)(fs_ok ? LittleFS.totalBytes() : 0),
-           (unsigned long)ESP.getFreeSketchSpace(), AP_SSID);
+           (unsigned long)ESP.getFreeSketchSpace(), AP_SSID, BOARD_NAME);
   server.send(200, "application/json", buf);
 }
 
@@ -376,7 +450,7 @@ static void handle_config() {
 // /rec?stop=1     -> detener
 static void handle_rec() {
   if (server.hasArg("start")) rec_start(false);
-  if (server.hasArg("stop")) rec_stop();
+  if (server.hasArg("stop")) { rec_stop(); rec_user_stopped = true; }
   char buf[200];
   snprintf(buf, sizeof(buf), "{\"on\":%d,\"file\":\"%s\",\"rows\":%lu,\"free\":%lu,\"total\":%lu}", rec_on ? 1 : 0,
            rec_on ? rec_name.c_str() : "", (unsigned long)rec_rows, (unsigned long)fs_free(),
@@ -464,10 +538,9 @@ static void handle_log_protect() {
 }
 
 // /mark?x=texto  -> se escribe en la columna "evento" de la proxima fila grabada
-static void handle_mark() {
-  String x = server.arg("x");
+static void handle_mark_text(const char *x) {
   size_t j = 0;
-  for (size_t i = 0; i < x.length() && j < sizeof(pending_mark) - 1; i++) {
+  for (size_t i = 0; x[i] && j < sizeof(pending_mark) - 1; i++) {
     char c = x[i];
     if (c == ',') c = ';';
     else if (c == '\n' || c == '\r' || c == '"') c = ' ';
@@ -475,7 +548,11 @@ static void handle_mark() {
   }
   pending_mark[j] = 0;
   pending_mark_ms = millis();
+  mark_flash_ms = pending_mark_ms;
   if (!rec_on && synced_now()) rec_start(false);  // una marca sin grabar no sirve: arranca
+}
+static void handle_mark() {
+  handle_mark_text(server.arg("x").c_str());
   server.send(200, "application/json", String("{\"ok\":1,\"rec\":") + (rec_on ? 1 : 0) + "}");
 }
 
@@ -523,8 +600,10 @@ static void handle_not_found() {
 void setup() {
   Serial.begin(USB_BAUD);
   delay(200);
-  Serial.printf("\n[FENIXOBD] firmware %s\n", FW_VERSION);
-#ifndef RGB_BUILTIN
+  Serial.printf("\n[FENIXOBD] firmware %s, %s\n", FW_VERSION, BOARD_NAME);
+#if defined(BOARD_FENIXOBD)
+  board_init();
+#elif !defined(RGB_BUILTIN)
   pinMode(PIN_LED, OUTPUT);
 #endif
 
@@ -633,6 +712,7 @@ void loop() {
   static bool led_state = false;
   if (synced_now()) { if (!led_state) { led_set(true); led_state = true; } }
   else { led_state = false; led_blink(now); }
+  board_tick(now);
 
   // 4. Red
   dns.processNextRequest();
